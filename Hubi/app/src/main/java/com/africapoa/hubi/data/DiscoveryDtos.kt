@@ -1,0 +1,34 @@
+package com.africapoa.hubi.data
+
+import com.google.gson.annotations.SerializedName
+
+data class DiscoveryResponseDto(
+    @SerializedName("areas") val areas: List<DiscoveryAreaDto>,
+    @SerializedName("providers") val providers: List<DiscoveryProviderDto>
+)
+
+data class DiscoveryAreaDto(
+    val id: Int,
+    val name: String,
+    val subtitle: String,
+    @SerializedName("image_key") val imageKey: String?,
+    @SerializedName("image_url") val imageUrl: String?
+)
+
+data class DiscoveryProviderDto(
+    val id: Int,
+    val name: String,
+    val category: String,
+    val since: String,
+    @SerializedName("distance_km") val distanceKm: Double,
+    @SerializedName("travel_time_minutes") val travelTimeMinutes: Int,
+    @SerializedName("price_label") val priceLabel: String,
+    @SerializedName("is_open_now") val isOpenNow: Boolean,
+    val rating: Double,
+    @SerializedName("area_id") val areaId: Int?,
+    @SerializedName("area_name") val areaName: String?,
+    @SerializedName("image_key") val imageKey: String?,
+    @SerializedName("image_url") val imageUrl: String?,
+    @SerializedName("latitude") val latitude: Double?,
+    @SerializedName("longitude") val longitude: Double?
+)

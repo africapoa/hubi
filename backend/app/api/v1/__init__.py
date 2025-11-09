@@ -1,0 +1,26 @@
+from fastapi import APIRouter
+
+from app.api.v1 import (
+    auth,
+    categories,
+    chat,
+    discovery,
+    jobs,
+    payments,
+    providers,
+    reviews,
+    uploads,
+    users,
+)
+
+router = APIRouter(prefix="/v1")
+router.include_router(auth.router)
+router.include_router(users.router)
+router.include_router(providers.router)
+router.include_router(categories.router)
+router.include_router(jobs.router)
+router.include_router(payments.router)
+router.include_router(chat.router)
+router.include_router(reviews.router)
+router.include_router(uploads.router)
+router.include_router(discovery.router)

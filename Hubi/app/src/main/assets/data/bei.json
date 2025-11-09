@@ -1,0 +1,463 @@
+[
+  {
+    "item": "Rice",
+    "quantity": 1,
+    "price": 3,
+    "units": "Kg",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Flour (Unga)",
+    "quantity": 1.32,
+    "price": 1,
+    "units": "Kg",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Beans",
+    "quantity": 1,
+    "price": 3.7,
+    "units": "Count",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Maize Flour",
+    "quantity": 1,
+    "price": 4.6,
+    "units": "Kg",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Sunflower Oil",
+    "quantity": 1,
+    "price": 25,
+    "shop_place": "Kariakoo",
+    "units": "Litres",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Sugar",
+    "quantity": 4.39,
+    "price": 4,
+    "shop_place": "Kariakoo",
+    "units": "Kg",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Eggs",
+    "quantity": 6.9,
+    "price": 1.5,
+    "units": "pcs",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Milk",
+    "quantity": 4.6,
+    "price": 2.5,
+    "units": "litres",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Chicken",
+    "quantity": 2.7,
+    "price": 7,
+    "units": "Kg",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Beef",
+    "quantity": 4.5,
+    "price": 12,
+    "units": "Kg",
+    "shop_place": "Kariakoo",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Goat Meat",
+    "quantity": 1,
+    "price": 13,
+    "shop_place": "Mbezi",
+    "units": "Kg",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Tilapia Fish (kg)",
+    "quantity": 1,
+    "price": 8,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Tomatoes (kg)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Onions (kg)",
+    "quantity": 1,
+    "price": 1.5,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Potatoes (kg)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Carrots (kg)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Cabbage (head)",
+    "quantity": 1,
+    "price": 1,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Spinach (bunch)",
+    "quantity": 1,
+    "price": 0.2,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Bananas (bunch)",
+    "quantity": 1,
+    "price": 1,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Oranges (kg)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Mbezi",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Avocado (piece)",
+    "quantity": 1,
+    "price": 0.5,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Mango (kg)",
+    "quantity": 1,
+    "price": 1.5,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Apples (kg)",
+    "quantity": 1,
+    "price": 4,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Bread (loaf)",
+    "quantity": 1,
+    "price": 0.7,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Yogurt (500 ml)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Cheese (200 g)",
+    "quantity": 1,
+    "price": 3,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Salt (kg)",
+    "quantity": 1,
+    "price": 1,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Tea Leaves (250 g)",
+    "quantity": 1,
+    "price": 4,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Coffee Beans (kg)",
+    "quantity": 1,
+    "price": 20,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Ground Coffee (250 g)",
+    "quantity": 1,
+    "price": 6,
+    "shop_place": "Kimara",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Soap Bar",
+    "quantity": 1,
+    "price": 0.3,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Detergent (kg)",
+    "quantity": 1,
+    "price": 6,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Petrol (litre)",
+    "quantity": 1,
+    "price": 3.037,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Diesel (litre)",
+    "quantity": 1,
+    "price": 2.885,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Water Bottle (1.5 L)",
+    "quantity": 1,
+    "price": 0.5,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Soft Drink (1.5 L)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Biscuits (packet)",
+    "quantity": 1,
+    "price": 1.5,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Maize Cob (piece)",
+    "quantity": 1,
+    "price": 0.5,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Groundnuts (kg)",
+    "quantity": 1,
+    "price": 3.9,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Cashews (kg)",
+    "quantity": 1,
+    "price": 18,
+    "shop_place": "Sinza",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Brown Sugar (kg)",
+    "quantity": 1,
+    "price": 4,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Palm Oil (litre)",
+    "quantity": 1,
+    "price": 20,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Lentils (kg)",
+    "quantity": 1,
+    "price": 3,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Premium Rice (kg)",
+    "quantity": 1,
+    "price": 4,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Pasta (500 g)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Spaghetti (500 g)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Juice Carton (1 L)",
+    "quantity": 1,
+    "price": 3,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Sugar Cubes (kg)",
+    "quantity": 1,
+    "price": 4,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Cooking Onions (kg)",
+    "quantity": 1,
+    "price": 2,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  },
+  {
+    "item": "Ground Pepper (250 g)",
+    "quantity": 1,
+    "price": 3,
+    "shop_place": "Gerezani",
+    "latitude": 1745223746243,
+    "longitude": 172938234,
+    "reported_time": 1745223746243
+  }
+]

@@ -1,0 +1,218 @@
+import random
+import secrets
+import string
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
+from jose import jwt
+from sqlalchemy.orm import Session
+
+from app import deps
+from app.config import get_settings
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    hash_password,
+    verify_and_update_password,
+    verify_password,
+)
+from app.models.otp import OTP
+from app.models.user import AuthProvider, User, UserRole
+from app.schemas.user import (
+    GoogleOAuthRequest,
+    OTPRequest,
+    OTPVerify,
+    RefreshTokenRequest,
+    TokenPair,
+    UserCreate,
+    UserLogin,
+)
+from app.services.sms import get_sms_provider
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+settings = get_settings()
+
+
+def _generate_otp() -> str:
+    return "".join(random.choices(string.digits, k=6))
+
+
+@router.post("/signup", response_model=TokenPair, status_code=201)
+def signup(payload: UserCreate, db: Session = Depends(deps.get_db_session)):
+    exists = db.query(User).filter(
+        (User.email == payload.email) | (User.phone == payload.phone)
+    ).first()
+    if exists:
+        raise HTTPException(status_code=400, detail="User already exists")
+
+    hashed = hash_password(payload.password)
+    user = User(
+        name=payload.name,
+        email=payload.email,
+        phone=payload.phone,
+        hashed_password=hashed,
+        role=UserRole(payload.role),
+        auth_provider=AuthProvider.PASSWORD,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    return TokenPair(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )
+
+
+@router.post("/login", response_model=TokenPair)
+def login(payload: UserLogin, db: Session = Depends(deps.get_db_session)):
+    user = db.query(User).filter(User.email == payload.email).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    verified, new_hash = verify_and_update_password(payload.password, user.hashed_password)
+    if not verified:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+
+    if new_hash:
+        user.hashed_password = new_hash
+        db.add(user)
+        db.commit()
+
+    return TokenPair(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )
+
+
+@router.post("/oauth/google", response_model=TokenPair)
+def google_oauth(payload: GoogleOAuthRequest, db: Session = Depends(deps.get_db_session)):
+    if not settings.google_client_id:
+        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+
+    try:
+        id_info = google_id_token.verify_oauth2_token(
+            payload.id_token,
+            google_requests.Request(),
+            settings.google_client_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail="Invalid Google token") from exc
+
+    subject = id_info.get("sub")
+    email = id_info.get("email")
+    name = id_info.get("name") or (email.split("@")[0] if email else "Google User")
+    avatar = id_info.get("picture")
+    email_verified = bool(id_info.get("email_verified"))
+
+    if not subject:
+        raise HTTPException(status_code=400, detail="Google token missing subject")
+    if not email:
+        raise HTTPException(status_code=400, detail="Google account missing email scope")
+
+    user = (
+        db.query(User)
+        .filter(User.auth_provider == AuthProvider.GOOGLE, User.provider_subject == subject)
+        .first()
+    )
+
+    if not user:
+        user = db.query(User).filter(User.email == email).first()
+
+    if user:
+        user.provider_subject = user.provider_subject or subject
+        user.auth_provider = AuthProvider.GOOGLE
+        if avatar:
+            user.avatar_url = avatar
+        if email_verified:
+            user.is_verified = True
+        if not user.name and name:
+            user.name = name
+    else:
+        random_secret = secrets.token_urlsafe(32)
+        user = User(
+            name=name,
+            email=email,
+            phone=None,
+            hashed_password=hash_password(random_secret),
+            role=UserRole.CUSTOMER,
+            avatar_url=avatar,
+            is_verified=email_verified,
+            auth_provider=AuthProvider.GOOGLE,
+            provider_subject=subject,
+        )
+        db.add(user)
+
+    db.commit()
+    db.refresh(user)
+
+    return TokenPair(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )
+
+
+@router.post("/otp/request", status_code=202)
+def request_otp(payload: OTPRequest, db: Session = Depends(deps.get_db_session)):
+    code = _generate_otp()
+    hashed = hash_password(code)
+
+    otp = OTP(phone=payload.phone, code_hash=hashed)
+    db.add(otp)
+    db.commit()
+
+    sms = get_sms_provider()
+    sms.send(payload.phone, f"Hubi OTP: {code}")
+    return {"message": "OTP sent"}
+
+
+@router.post("/otp/verify", response_model=TokenPair)
+def verify_otp(payload: OTPVerify, db: Session = Depends(deps.get_db_session)):
+    otp = (
+        db.query(OTP)
+        .filter(OTP.phone == payload.phone)
+        .order_by(OTP.id.desc())
+        .first()
+    )
+    if not otp or otp.expires_at < datetime.utcnow():
+        raise HTTPException(status_code=400, detail="OTP expired")
+
+    if not verify_password(payload.code, otp.code_hash):
+        otp.attempts += 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    user = db.query(User).filter(User.phone == payload.phone).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    user.is_verified = True
+    db.delete(otp)
+    db.commit()
+    return TokenPair(
+        access_token=create_access_token(str(user.id)),
+        refresh_token=create_refresh_token(str(user.id)),
+    )
+
+
+@router.post("/refresh", response_model=TokenPair)
+def refresh_token(payload: RefreshTokenRequest):
+    try:
+        token_payload = jwt.decode(
+            payload.refresh_token,
+            settings.jwt_refresh_secret,
+            algorithms=[settings.jwt_algorithm],
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=401, detail="Invalid refresh token") from exc
+
+    if token_payload.get("type") != "refresh":
+        raise HTTPException(status_code=401, detail="Invalid token type")
+
+    user_id = token_payload.get("sub")
+    return TokenPair(
+        access_token=create_access_token(user_id),
+        refresh_token=create_refresh_token(user_id),
+    )
