@@ -58,7 +58,7 @@ fun JobStatusScreen(
             providerName = provider.name,
             onResult = { confirmation ->
                 confirmation?.let { currentStatus = it }
-                    ?: run { lastError = "Hakuna masasisho bado." }
+                    ?: run { lastError = "Hakuna mrejesho" }
             },
             onLoading = { isRefreshing = it }
         )
@@ -173,7 +173,7 @@ fun JobStatusScreen(
                                 currentStatus = it
                                 lastError = null
                             } ?: run {
-                                lastError = "Hakuna masasisho bado."
+                                lastError = "Hakuna mrejesho"
                             }
                         },
                         onLoading = { isRefreshing = it }
