@@ -1,6 +1,7 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -34,10 +35,45 @@ fun DiscoverScreen(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategories by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var showSearchSuggestions by remember { mutableStateOf(false) }
 
     // Get available categories
     val categories = remember(topProviders) {
         topProviders.map { it.category }.distinct().sorted()
+    }
+
+    // Generate search suggestions based on query
+    val searchSuggestions = remember(searchQuery, topProviders) {
+        if (searchQuery.length < 2) {
+            emptyList()
+        } else {
+            buildList {
+                // Add matching provider names
+                topProviders.filter {
+                    it.name.contains(searchQuery, ignoreCase = true)
+                }.take(3).forEach { add(it.name) }
+
+                // Add matching categories
+                categories.filter {
+                    it.contains(searchQuery, ignoreCase = true)
+                }.take(2).forEach { add(it) }
+
+                // Add matching areas
+                topProviders.mapNotNull { it.areaName }
+                    .distinct()
+                    .filter { it.contains(searchQuery, ignoreCase = true) }
+                    .take(2)
+                    .forEach { add(it) }
+
+                // Add matching sub-services
+                topProviders.flatMap { it.subServices }
+                    .map { it.name }
+                    .distinct()
+                    .filter { it.contains(searchQuery, ignoreCase = true) }
+                    .take(2)
+                    .forEach { add(it) }
+            }.distinct().take(5)
+        }
     }
 
     // Filter providers by selected categories and search query
@@ -121,59 +157,120 @@ fun DiscoverScreen(
 
                 // Elevated Search Card (overlapping header)
                 item {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
                     ) {
-                        Spacer(Modifier.height(0.dp)) // Adjust overlap
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
-                        ) {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = {
-                                    searchQuery = it
-                                    onSearch(it)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(4.dp),
-                                placeholder = { Text("Tafuta huduma au eneo...") },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Search, contentDescription = null)
-                                },
-                                singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    unfocusedContainerColor = Color.Transparent,
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedBorderColor = Color.Transparent,
-                                    focusedBorderColor = Color.Transparent
-                                ),
-                                shape = RoundedCornerShape(24.dp)
-                            )
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        // "Karibu nami" chip
-                        AssistChip(
-                            onClick = { /* TODO: Near me filter */ },
-                            label = { Text("Karibu nami") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.LocationOn,
-                                    contentDescription = null
+                        Column {
+                            Spacer(Modifier.height(0.dp)) // Adjust overlap
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                                shape = RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White)
+                            ) {
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = {
+                                        searchQuery = it
+                                        showSearchSuggestions = it.isNotBlank()
+                                        onSearch(it)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(4.dp),
+                                    placeholder = { Text("Tafuta huduma au eneo...") },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Search, contentDescription = null)
+                                    },
+                                    trailingIcon = if (searchQuery.isNotBlank()) {
+                                        {
+                                            IconButton(onClick = {
+                                                searchQuery = ""
+                                                showSearchSuggestions = false
+                                                onSearch("")
+                                            }) {
+                                                Icon(Icons.Default.Close, contentDescription = "Futa")
+                                            }
+                                        }
+                                    } else null,
+                                    singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        unfocusedContainerColor = Color.Transparent,
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedBorderColor = Color.Transparent,
+                                        focusedBorderColor = Color.Transparent
+                                    ),
+                                    shape = RoundedCornerShape(24.dp)
                                 )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                labelColor = MaterialTheme.colorScheme.primary,
-                                leadingIconContentColor = MaterialTheme.colorScheme.primary
-                            )
-                        )
+                            }
+
+                            // Search Suggestions Dropdown
+                            if (showSearchSuggestions && searchSuggestions.isNotEmpty()) {
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    ) {
+                                        searchSuggestions.forEach { suggestion ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        searchQuery = suggestion
+                                                        showSearchSuggestions = false
+                                                        onSearch(suggestion)
+                                                    }
+                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Search,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Spacer(Modifier.width(12.dp))
+                                                Text(
+                                                    suggestion,
+                                                    style = MaterialTheme.typography.bodyLarge
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+                        }
                     }
+                }
+
+                // "Karibu nami" chip
+                item {
+                    AssistChip(
+                        onClick = { /* TODO: Near me filter */ },
+                        label = { Text("Karibu nami") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.LocationOn,
+                                contentDescription = null
+                            )
+                        },
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            labelColor = MaterialTheme.colorScheme.primary,
+                            leadingIconContentColor = MaterialTheme.colorScheme.primary
+                        ),
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
 
                 // Category Filter Chips
