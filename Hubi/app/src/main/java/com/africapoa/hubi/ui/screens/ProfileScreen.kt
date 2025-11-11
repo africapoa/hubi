@@ -52,8 +52,9 @@ fun ProfileScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(280.dp)
-                        .background(ProfileGradient),
+                        .background(ProfileGradient)
+                        .statusBarsPadding()
+                        .padding(vertical = 40.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(

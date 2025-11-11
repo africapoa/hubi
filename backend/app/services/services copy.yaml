@@ -1,0 +1,89 @@
+ususi_wa_nywele:
+  - "Rasta za moto, tsh 10000"
+  - "Nywele za mabutu, tsh 5000"
+  - "Mistari mafungu matatu, tsh 2000"
+  - "Weaving full head, tsh 15000"
+
+ushonaji_wa_nguo:
+  - "Kushona gauni la kienyeji, tsh 25000"
+  - "Kusimba suruali ya kitenge, tsh 15000"
+  - "Kufupisha suruali/gauni, tsh 5000"
+  - "Kushona uniform ya shule (seti), tsh 20000"
+
+chakula_mitani_mama_ntilie:
+  - "Chakula cha mchana (wali+maharage/maharage+mboga), tsh 3000"
+  - "Chapati na maharage, tsh 1500"
+  - "Uji wa asubuhi kikombe, tsh 500"
+  - "Chipsi mayai sahani, tsh 3500"
+
+biashara_ndogo_ndogo_mitaani:
+  - "Matunda yaliyokatwa bakuli, tsh 1000"
+  - "Vitumbua 3, tsh 500"
+  - "Karanga kijiko kikubwa, tsh 200"
+  - "Mahindi ya kuchoma moja, tsh 1000"
+
+usafiri_bodaboda_bajaji:
+  - "Safari fupi ndani ya mtaa, tsh 1000"
+  - "Safari ndani ya kata (3–5km), tsh 2000 –3000"
+  - "Safari usiku (bei ya juu kidogo), tsh 3000–5000"
+  - "Kufikisha mzigo mdogo sokoni, tsh 2000"
+
+ufundi_sim_na_vifaa_vya_kielektroniki:
+  - "Kubadilisha screen ya simu ndogo, tsh 15000"
+  - "Kuflash simu ya kawaida, tsh 5000"
+  - "Kusafisha charging system, tsh 3000"
+  - "Kufunga tempered glass, tsh 2000"
+
+ufundi_magari_na_pikipiki:
+  - "Kubadilisha mafuta ya injini (labour tu), tsh 7000"
+  - "Kufunga tairi jipya pikipiki, tsh 3000"
+  - "Kurekebisha breki ndogo, tsh 5000"
+  - "Jump start gari (msaada wa haraka), tsh 5000"
+
+uoshaji_wa_magari_na_pikipiki:
+  - "Kuosha pikipiki, tsh 2000"
+  - "Kuosha gari dogo nje tu, tsh 4000"
+  - "Kuosha gari nje na ndani, tsh 7000"
+  - "Kuosha coaster/hiace, tsh 10000"
+
+useremala_na_furniture_ndogo:
+  - "Kutengeneza kiti kimoja cha mbao, tsh 35000"
+  - "Meza ndogo ya sebuleni, tsh 60000"
+  - "Kurekebisha mlango ulioteleza, tsh 10000"
+  - "Kusuka fremu ya kitanda, tsh 80000"
+
+ufundi_umeme_wa_nyumbani:
+  - "Kufunga bulb/mpya, tsh 2000"
+  - "Kurekebisha soketi moja, tsh 5000"
+  - "Kuunganisha mfumo mdogo wa umeme chumbani, tsh 20000"
+  - "Kukagua wiring ya nyumba ndogo, tsh 30000"
+
+usalon_wa_urembo_na_makeup:
+  - "Kupaka uso (facial) rahisi, tsh 10000"
+  - "Makeup ya tukio la mchana, tsh 20000"
+  - "Kuweka kucha bandia seti, tsh 15000"
+  - "Kusafisha na kupaka rangi kucha, tsh 5000"
+
+udobi_na_kupiga_pass:
+  - "Kufua nguo ndogo ndogo ndoo moja, tsh 3000"
+  - "Kupiga pasi shati moja/suruali, tsh 500"
+  - "Kufua na kupiga pasi seti ya sare, tsh 4000"
+  - "Kufua mashuka mawili, tsh 3000"
+
+usafi_wa_nyumba_na_vyumba_vya_kupanga:
+  - "Kusafisha chumba kimoja, tsh 5000"
+  - "Kusafisha sebule na korido, tsh 8000"
+  - "Kusafisha vyoo viwili na bafu, tsh 7000"
+  - "Kusafisha nyumba nzima ndogo, tsh 20000"
+
+huduma_za_mwenyekiti_mtaa_kero_ndogo:
+  - "Kuandika barua ya utambulisho, tsh 2000"
+  - "Kuthibitisha makazi (residence letter), tsh 3000"
+  - "Kusaini fomu ndogo za mtaa, tsh 1000"
+  - "Kupatanisha mgogoro mdogo wa majirani, tsh 5000"
+
+masaji_na_afya_asili:
+  - "Masaji ya mgongo dakika 30, tsh 15000"
+  - "Masaji ya mwili mzima saa 1, tsh 30000"
+  - "Kupaka dawa za asili kwa maumivu ya viungo, tsh 10000"
+  - "Huduma ya ‘steam’ ya mitishamba, tsh 15000"

@@ -25,6 +25,9 @@ import com.africapoa.hubi.ui.screens.*
 import com.africapoa.hubi.ui.theme.HubiTheme
 import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.data.booking.JobStatus
+import com.africapoa.hubi.preferences.UserPreferences
+import com.africapoa.hubi.preferences.UserProfile
+import androidx.compose.runtime.collectAsState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,6 +35,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             HubiTheme {
+                val userPreferences = remember { UserPreferences(applicationContext) }
+                val userProfile by userPreferences.profile.collectAsState(
+                    initial = UserProfile(
+                        name = "Mtumiaji wa Hubi",
+                        email = "user@hubi.co.tz",
+                        phone = ""
+                    )
+                )
+
                 var discoveryData by remember {
                     mutableStateOf(DiscoveryResult(emptyList(), emptyList()))
                 }
@@ -160,7 +172,9 @@ class MainActivity : ComponentActivity() {
                                         initialSelectedProviderId = selectedProvider.id
                                         currentAreaName = selectedProvider.areaName
                                         currentScreen = Screen.Map
-                                    }
+                                    },
+                                    userName = userProfile.name,
+                                    userPhone = userProfile.phone
                                 )
                             }
                         }
@@ -187,9 +201,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Screen.Profile -> ProfileScreen(
-                            userName = "Mtumiaji wa Hubi", // TODO: Get from user profile
-                            userEmail = "user@hubi.co.tz", // TODO: Get from user profile
-                            userPhotoUrl = null,
+                            userName = userProfile.name.ifBlank { "Mtumiaji wa Hubi" },
+                            userEmail = userProfile.email.ifBlank { "user@hubi.co.tz" },
+                            userPhotoUrl = userProfile.photoUrl,
                             onNavigate = { destination ->
                                 when (destination) {
                                     ProfileDestination.MyBookings -> {

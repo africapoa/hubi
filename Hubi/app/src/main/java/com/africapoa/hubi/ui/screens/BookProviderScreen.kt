@@ -41,15 +41,19 @@ fun BookProviderScreen(
     provider: ServiceProvider,
     onBack: () -> Unit,
     onBookingComplete: (ServiceProvider, BookingConfirmation) -> Unit,
-    onViewMap: ((ServiceProvider) -> Unit)? = null
+    onViewMap: ((ServiceProvider) -> Unit)? = null,
+    userName: String = "",
+    userPhone: String = ""
 ) {
     var description by rememberSaveable { mutableStateOf("") }
     var dateInput by rememberSaveable { mutableStateOf("") }
     var timeInput by rememberSaveable { mutableStateOf("") }
-    var contactName by rememberSaveable { mutableStateOf("") }
-    var contactPhone by rememberSaveable { mutableStateOf(provider.phoneNumber.orEmpty()) }
+    var contactName by rememberSaveable { mutableStateOf(userName) }
+    var contactPhone by rememberSaveable {
+        mutableStateOf(userPhone.ifBlank { provider.phoneNumber.orEmpty() })
+    }
     var priceExpectation by rememberSaveable {
-        mutableStateOf(provider.subServices.firstOrNull()?.price.orEmpty())
+        mutableStateOf("")
     }
     var selectedServices by remember {
         mutableStateOf(provider.subServices.mapIndexed { index, _ -> index to false }.toMap())
@@ -64,6 +68,25 @@ fun BookProviderScreen(
     val timePickerState = rememberTimePickerState()
 
     val coroutineScope = rememberCoroutineScope()
+
+    // Calculate total price from selected services
+    LaunchedEffect(selectedServices) {
+        val selectedServicesList = provider.subServices
+            .filterIndexed { index, _ -> selectedServices[index] == true }
+
+        if (selectedServicesList.isNotEmpty()) {
+            val totalPrice = selectedServicesList
+                .mapNotNull { service ->
+                    // Extract numeric value from price string (e.g., "TSh 50,000" -> 50000)
+                    service.price.replace(Regex("[^0-9]"), "").toIntOrNull()
+                }
+                .sum()
+
+            if (totalPrice > 0) {
+                priceExpectation = "TSh ${String.format("%,d", totalPrice)}"
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
