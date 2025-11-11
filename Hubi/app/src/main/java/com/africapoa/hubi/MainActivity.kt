@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             if (provider == null) {
                                 currentScreen = Screen.Discover
                             } else {
-                                BookProviderScreenEnhanced(
+                                BookProviderScreen(
                                     provider = provider,
                                     onBack = {
                                         bookingProvider = null

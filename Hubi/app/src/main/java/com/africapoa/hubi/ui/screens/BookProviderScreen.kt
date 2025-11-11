@@ -1,0 +1,638 @@
+package com.africapoa.hubi.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.africapoa.hubi.R
+import com.africapoa.hubi.data.booking.BookingConfirmation
+import com.africapoa.hubi.data.booking.BookingRepository
+import com.africapoa.hubi.data.booking.CreateBookingRequest
+import com.africapoa.hubi.data.booking.buildScheduledAt
+import com.africapoa.hubi.ui.theme.BookingGradient
+import com.africapoa.hubi.ui.theme.HubiTheme
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BookProviderScreen(
+    provider: ServiceProvider,
+    onBack: () -> Unit,
+    onBookingComplete: (ServiceProvider, BookingConfirmation) -> Unit,
+    onViewMap: ((ServiceProvider) -> Unit)? = null
+) {
+    var description by rememberSaveable { mutableStateOf("") }
+    var dateInput by rememberSaveable { mutableStateOf("") }
+    var timeInput by rememberSaveable { mutableStateOf("") }
+    var contactName by rememberSaveable { mutableStateOf("") }
+    var contactPhone by rememberSaveable { mutableStateOf(provider.phoneNumber.orEmpty()) }
+    var priceExpectation by rememberSaveable {
+        mutableStateOf(provider.subServices.firstOrNull()?.price.orEmpty())
+    }
+    var selectedServices by remember {
+        mutableStateOf(provider.subServices.mapIndexed { index, _ -> index to false }.toMap())
+    }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+    var confirmation by remember { mutableStateOf<BookingConfirmation?>(null) }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
+    val timePickerState = rememberTimePickerState()
+
+    val coroutineScope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .background(BookingGradient)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Rudi",
+                                    tint = Color.White
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Omba huduma",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        // View on Map button
+                        if (onViewMap != null) {
+                            OutlinedButton(
+                                onClick = { onViewMap(provider) },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.White
+                                ),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Place,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    "Ramani",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Spacer(Modifier.height(8.dp))
+
+            // Provider Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AsyncImage(
+                        model = provider.imageUrl,
+                        contentDescription = provider.name,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                        error = painterResource(R.drawable.hubi),
+                        placeholder = painterResource(R.drawable.hubi)
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            provider.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                "${provider.category} · ${String.format("%.1f km", provider.distanceKm)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            "${provider.category} · Tangu ${provider.since}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "⭐ ${provider.rating} · ${String.format("%.1f", provider.distanceKm)} km",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            // Services Checklist Section
+            if (provider.subServices.isNotEmpty()) {
+                Text(
+                    "Chagua huduma unazotaka",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        provider.subServices.forEachIndexed { index, subService ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = confirmation == null) {
+                                        selectedServices = selectedServices.toMutableMap().apply {
+                                            this[index] = !(this[index] ?: false)
+                                        }
+                                    }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Checkbox(
+                                    checked = selectedServices[index] ?: false,
+                                    onCheckedChange = { checked ->
+                                        selectedServices = selectedServices.toMutableMap().apply {
+                                            this[index] = checked
+                                        }
+                                    },
+                                    enabled = confirmation == null
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = subService.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = subService.price,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        if (!subService.duration.isNullOrBlank()) {
+                                            Text("•", style = MaterialTheme.typography.bodySmall)
+                                            Text(
+                                                text = subService.duration,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    if (!subService.availableFrom.isNullOrBlank() && !subService.availableTo.isNullOrBlank()) {
+                                        Text(
+                                            text = "Upatikanaji: ${subService.availableFrom} - ${subService.availableTo}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            if (index < provider.subServices.size - 1) {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            }
+                        }
+
+                        // Selected services summary
+                        val selectedCount = selectedServices.values.count { it }
+                        if (selectedCount > 0) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Huduma zilizochaguliwa:",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "$selectedCount",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Form Section 1: Service Details
+            Text(
+                "Maelezo ya huduma",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            OutlinedTextField(
+                value = description,
+                onValueChange = { description = it },
+                label = { Text("Eleza ombi lako") },
+                placeholder = { Text("mf. Safisha kwa undani nyumba ya vyumba 2") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                enabled = confirmation == null,
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            // Form Section 2: Date & Time
+            Text(
+                "Tarehe na muda",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = dateInput,
+                    onValueChange = {},
+                    label = { Text("Tarehe") },
+                    placeholder = { Text("Chagua tarehe") },
+                    leadingIcon = {
+                        Icon(Icons.Default.CalendarToday, contentDescription = null)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(enabled = confirmation == null) {
+                            showDatePicker = true
+                        },
+                    enabled = false,
+                    readOnly = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+                OutlinedTextField(
+                    value = timeInput,
+                    onValueChange = {},
+                    label = { Text("Muda") },
+                    placeholder = { Text("Chagua muda") },
+                    leadingIcon = {
+                        Icon(Icons.Default.AccessTime, contentDescription = null)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(enabled = confirmation == null) {
+                            showTimePicker = true
+                        },
+                    enabled = false,
+                    readOnly = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledBorderColor = MaterialTheme.colorScheme.outline,
+                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+
+            // Form Section 3: Contact Info
+            Text(
+                "Mawasiliano",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            OutlinedTextField(
+                value = contactName,
+                onValueChange = { contactName = it },
+                label = { Text("Jina lako") },
+                placeholder = { Text("Juma Mohamed") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = confirmation == null,
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            OutlinedTextField(
+                value = contactPhone,
+                onValueChange = { contactPhone = it },
+                label = { Text("Namba ya simu") },
+                placeholder = { Text("+255...") },
+                leadingIcon = {
+                    Icon(Icons.Default.Phone, contentDescription = null)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = confirmation == null,
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            // Form Section 4: Budget
+            Text(
+                "Bajeti",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            OutlinedTextField(
+                value = priceExpectation,
+                onValueChange = { priceExpectation = it },
+                label = { Text("Matarajio ya bei") },
+                placeholder = { Text("TSh 50,000") },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = confirmation == null,
+                shape = RoundedCornerShape(12.dp)
+            )
+
+            errorMessage?.let {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = it,
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            if (confirmation == null) {
+                Button(
+                    onClick = {
+                        val validation = validateBookingInputs(description, contactPhone)
+                        if (validation != null) {
+                            errorMessage = validation
+                            return@Button
+                        }
+                        val scheduledAt = buildScheduledAt(dateInput.trim(), timeInput.trim())
+                        val selectedServiceNames = provider.subServices
+                            .filterIndexed { index, _ -> selectedServices[index] == true }
+                            .map { it.name }
+                            .takeIf { it.isNotEmpty() }
+                        val request = CreateBookingRequest(
+                            providerId = provider.id,
+                            providerName = provider.name,
+                            category = provider.category,
+                            description = description.trim(),
+                            priceExpectation = priceExpectation.takeIf { it.isNotBlank() },
+                            scheduledAt = scheduledAt,
+                            contactName = contactName.takeIf { it.isNotBlank() },
+                            contactPhone = contactPhone.takeIf { it.isNotBlank() },
+                            selectedServices = selectedServiceNames
+                        )
+                        coroutineScope.launch {
+                            isSubmitting = true
+                            errorMessage = null
+                            val result = runCatching { BookingRepository.createBooking(request) }
+                            isSubmitting = false
+                            result.onSuccess { confirmation = it }
+                                .onFailure { throwable ->
+                                    errorMessage = throwable.message ?: "Ombi la huduma limeshindikana."
+                                }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(12.dp),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                ) {
+                    if (isSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color.White
+                        )
+                    } else {
+                        Text(
+                            "Wasilisha ombi",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = confirmation != null,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                confirmation?.let { state ->
+                    BookingConfirmationCard(
+                        confirmation = state,
+                        onDismiss = {
+                            confirmation = null
+                            onBookingComplete(provider, state)
+                        }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
+    // Date Picker Dialog
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val selectedMillis = datePickerState.selectedDateMillis
+                    if (selectedMillis != null) {
+                        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                            .format(java.util.Date(selectedMillis))
+                        dateInput = date
+                    }
+                    showDatePicker = false
+                }) {
+                    Text("Sawa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Futa")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+
+    // Time Picker Dialog
+    if (showTimePicker) {
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Chagua muda") },
+            text = {
+                TimePicker(state = timePickerState)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val hour = timePickerState.hour
+                    val minute = timePickerState.minute
+                    timeInput = String.format("%02d:%02d", hour, minute)
+                    showTimePicker = false
+                }) {
+                    Text("Sawa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Futa")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BookingConfirmationCard(
+    confirmation: BookingConfirmation,
+    onDismiss: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(48.dp)
+            )
+            Text(
+                text = "Ombi limetumwa!",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Text(
+                text = confirmation.message
+                    ?: "Tutakujulisha ${confirmation.providerName} atakapojibu.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Text(
+                text = "Rejea: ${confirmation.jobId}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+            ) {
+                Text("Sawa", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+private fun validateBookingInputs(
+    description: String,
+    phone: String
+): String? {
+    if (description.isBlank()) return "Tafadhali eleza huduma unayohitaji."
+    if (phone.isBlank()) return "Ongeza namba ya simu ili mtoa huduma aweze kuwasiliana nawe."
+    return null
+}
