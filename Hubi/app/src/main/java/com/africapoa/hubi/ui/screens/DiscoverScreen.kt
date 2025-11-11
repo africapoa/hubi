@@ -1,37 +1,23 @@
 package com.africapoa.hubi.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.africapoa.hubi.ui.theme.HubiTheme
+import com.africapoa.hubi.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,100 +29,265 @@ fun DiscoverScreen(
     onOpenNow: (ServiceProvider) -> Unit,
     onAreaOpenNow: (Area) -> Unit,
     onSearch: (String) -> Unit,
+    onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCategories by rememberSaveable { mutableStateOf(setOf<String>()) }
+
+    // Get available categories
+    val categories = remember(topProviders) {
+        topProviders.map { it.category }.distinct().sorted()
+    }
+
+    // Filter providers by selected categories
+    val filteredProviders = remember(topProviders, selectedCategories) {
+        if (selectedCategories.isEmpty()) {
+            topProviders
+        } else {
+            topProviders.filter { selectedCategories.contains(it.category) }
+        }
+    }
 
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Discover services") },
-                actions = {
-                    IconButton(onClick = { /* TODO notifications */ }) {
-                        Icon(Icons.Default.NotificationsNone, contentDescription = "Notifications")
-                    }
-                    IconButton(onClick = { /* TODO filters */ }) {
-                        Icon(Icons.Default.Tune, contentDescription = "Filters")
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
+        bottomBar = { BottomNavigationBar(selectedTab = 0, onTabSelected = onBottomNavigation) }
+    ) { paddingValues ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .padding(paddingValues)
         ) {
-            item {
-                SectionHeader(
-                    title = "Recent shared areas",
-                    actionLabel = "View all",
-                    onActionClick = { /* TODO */ }
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(recentAreas, key = { it.id }) { area ->
-                        RecentAreaCard(
-                            area = area,
-                            onClick = {
-                                onSelectArea(area)
-                                onAreaOpenNow(area)
+            // Content with gradient header
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Gradient Header
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .background(DiscoverGradient)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
+                        ) {
+                            // Top bar with icons
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Gundua huduma",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    IconButton(onClick = { /* TODO notifications */ }) {
+                                        Icon(
+                                            Icons.Default.NotificationsNone,
+                                            contentDescription = "Arifa",
+                                            tint = Color.White
+                                        )
+                                    }
+                                    IconButton(onClick = { /* TODO settings */ }) {
+                                        Icon(
+                                            Icons.Default.Tune,
+                                            contentDescription = "Vichujio",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
                             }
-                        )
+                        }
                     }
                 }
-            }
 
-            item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = {
-                        searchQuery = it
-                        onSearch(it)
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null)
-                    },
-                    trailingIcon = {
+                // Elevated Search Card (overlapping header)
+                item {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        Spacer(Modifier.height(0.dp)) // Adjust overlap
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                        ) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = {
+                                    searchQuery = it
+                                    onSearch(it)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(4.dp),
+                                placeholder = { Text("Tafuta huduma au eneo...") },
+                                leadingIcon = {
+                                    Icon(Icons.Default.Search, contentDescription = null)
+                                },
+                                singleLine = true,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    unfocusedContainerColor = Color.Transparent,
+                                    focusedContainerColor = Color.Transparent,
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedBorderColor = Color.Transparent
+                                ),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        // "Karibu nami" chip
                         AssistChip(
                             onClick = { /* TODO: Near me filter */ },
-                            label = { Text("Near me") },
+                            label = { Text("Karibu nami") },
                             leadingIcon = {
                                 Icon(
                                     Icons.Default.LocationOn,
                                     contentDescription = null
                                 )
-                            }
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                labelColor = MaterialTheme.colorScheme.primary,
+                                leadingIconContentColor = MaterialTheme.colorScheme.primary
+                            )
                         )
-                    },
-                    shape = RoundedCornerShape(32.dp),
-                    placeholder = { Text("Search by place or service…") }
+                    }
+                }
+
+                // Category Filter Chips
+                if (categories.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(16.dp))
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp)
+                        ) {
+                            item {
+                                FilterChip(
+                                    selected = selectedCategories.isEmpty(),
+                                    onClick = { selectedCategories = setOf() },
+                                    label = { Text("Zote") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = Color.White
+                                    )
+                                )
+                            }
+                            items(categories) { category ->
+                                FilterChip(
+                                    selected = selectedCategories.contains(category),
+                                    onClick = {
+                                        selectedCategories = if (selectedCategories.contains(category)) {
+                                            selectedCategories - category
+                                        } else {
+                                            selectedCategories + category
+                                        }
+                                    },
+                                    label = { Text(category) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor = Color.White
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Recent Areas Section
+                if (recentAreas.isNotEmpty()) {
+                    item {
+                        Spacer(Modifier.height(24.dp))
+                        SectionHeader(
+                            title = "Maeneo ya Dar",
+                            actionLabel = "Tazama yote",
+                            onActionClick = { /* TODO */ },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    item {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp)
+                        ) {
+                            items(recentAreas, key = { it.id }) { area ->
+                                RecentAreaCard(
+                                    area = area,
+                                    onClick = {
+                                        onSelectArea(area)
+                                        onAreaOpenNow(area)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Top Providers Section
+                item {
+                    Spacer(Modifier.height(24.dp))
+                    SectionHeader(
+                        title = "Watoa huduma bora",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                // Provider cards (filtered by selected categories)
+                items(filteredProviders, key = { it.id }) { provider ->
+                    ProviderCard(
+                        provider = provider,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        onClick = { onSelectProvider(provider) },
+                        onOpenNow = { onOpenNow(provider) }
+                    )
+                }
+
+                item { Spacer(Modifier.height(16.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(
+    title: String,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+        if (actionLabel != null && onActionClick != null) {
+            TextButton(onClick = onActionClick) {
+                Text(
+                    actionLabel,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
                 )
             }
-
-            item {
-                SectionHeader(title = "Top service providers")
-            }
-
-            items(topProviders, key = { it.id }) { provider ->
-                ProviderCard(
-                    provider = provider,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    onClick = { onSelectProvider(provider) },
-                    onOpenNow = { onOpenNow(provider) }
-                )
-            }
-
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }

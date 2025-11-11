@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     when (currentScreen) {
-                        Screen.Discover -> DiscoverScreenEnhanced(
+                        Screen.Discover -> DiscoverScreen(
                             recentAreas = discoveryData.areas,
                             topProviders = discoveryData.providers,
                             onSelectArea = { /* future action */ },
