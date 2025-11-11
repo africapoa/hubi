@@ -146,7 +146,7 @@ _AREAS = [
 _PROVIDERS = [
     _provider(
         id=1,
-        name='Rose Connect Kimara',
+        name='Rose Connect',
         category='Ususi wa nywele',
         since='2011',
         distance_km=1.1,
@@ -164,7 +164,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=2,
-        name='Noela Focus Goba',
+        name='Noela Focus',
         category='Ufundi wa umeme wa nyumbani',
         since='2014',
         distance_km=1.5,
@@ -182,7 +182,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=3,
-        name='Mussa Studio Mbezi',
+        name='Mussa Studio',
         category='Ufundi wa simu',
         since='2017',
         distance_km=1.7,
@@ -200,7 +200,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=4,
-        name='Omary Corner Mbezi',
+        name='Omary Corner',
         category='Uoshaji wa magari',
         since='2009',
         distance_km=4.8,
@@ -218,7 +218,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=5,
-        name='Esther Craft Goba',
+        name='Esther Craft',
         category='Uoshaji wa magari',
         since='2011',
         distance_km=1.2,
@@ -236,7 +236,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=6,
-        name='Mwajuma Focus Mbezi',
+        name='Mwajuma Focus',
         category='Usafi wa nyumba',
         since='2011',
         distance_km=3.7,
@@ -254,7 +254,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=7,
-        name='Godwin Express Kimara',
+        name='Godwin Express',
         category='Chakula cha mama ntilie',
         since='2020',
         distance_km=0.6,
@@ -272,7 +272,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=8,
-        name='Agnes Group Kimara',
+        name='Agnes Group',
         category='Ususi wa nywele',
         since='2018',
         distance_km=4.9,
@@ -290,7 +290,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=9,
-        name='Godwin Solutions Kimara',
+        name='Godwin Solutions',
         category='Uoshaji wa magari',
         since='2010',
         distance_km=2.3,
@@ -308,7 +308,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=10,
-        name='Lilian Fundi Kimara',
+        name='Lilian Fundi',
         category='Udobi na pasi',
         since='2022',
         distance_km=3.3,
@@ -326,7 +326,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=11,
-        name='Baraka Point Goba',
+        name='Baraka Point',
         category='Masaji na tiba asili',
         since='2020',
         distance_km=4.1,
@@ -344,7 +344,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=12,
-        name='Omary Fixers Kimara',
+        name='Omary Fixers',
         category='Useremala wa mbao',
         since='2008',
         distance_km=0.8,
@@ -362,7 +362,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=13,
-        name='Mwajuma Express Kimara',
+        name='Mwajuma Express',
         category='Masaji na tiba asili',
         since='2020',
         distance_km=2.8,
@@ -380,7 +380,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=14,
-        name='Lilian Point Kimara',
+        name='Lilian Point',
         category='Ushonaji wa nguo',
         since='2016',
         distance_km=2.7,
@@ -398,7 +398,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=15,
-        name='Happy Express Kimara',
+        name='Happy Express',
         category='Ufundi wa simu',
         since='2021',
         distance_km=2.4,
@@ -416,7 +416,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=16,
-        name='Happy Team Kimara',
+        name='Happy Team',
         category='Ufundi wa umeme wa nyumbani',
         since='2012',
         distance_km=1.5,
@@ -434,7 +434,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=17,
-        name='Hidaya Services Goba',
+        name='Hidaya Services',
         category='Ushonaji wa nguo',
         since='2021',
         distance_km=1.6,
@@ -452,7 +452,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=18,
-        name='Lilian Connect Mbezi',
+        name='Lilian Connect',
         category='Usafiri wa bodaboda',
         since='2010',
         distance_km=3.8,
@@ -470,7 +470,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=19,
-        name='Lilian Studio Mbezi',
+        name='Lilian Studio',
         category='Ushonaji wa nguo',
         since='2010',
         distance_km=2.6,
@@ -488,7 +488,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=20,
-        name='Rose Craft Kimara',
+        name='Rose Craft',
         category='Ushonaji wa nguo',
         since='2012',
         distance_km=1.8,
@@ -506,7 +506,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=21,
-        name='Catherine Corner Kimara',
+        name='Catherine Corner',
         category='Ususi wa nywele',
         since='2018',
         distance_km=5.4,
@@ -524,7 +524,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=22,
-        name='Peter Studio Kimara',
+        name='Peter Studio',
         category='Ususi wa nywele',
         since='2022',
         distance_km=2.2,
@@ -542,7 +542,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=23,
-        name='Rehema Care Goba',
+        name='Rehema Care',
         category='Ufundi wa simu',
         since='2022',
         distance_km=2.1,
@@ -560,7 +560,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=24,
-        name='Janeth Elite Kimara',
+        name='Janeth Elite',
         category='Ufundi wa magari & pikipiki',
         since='2011',
         distance_km=0.5,
@@ -578,7 +578,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=25,
-        name='Hassan Fixers Mbezi',
+        name='Hassan Fixers',
         category='Udobi na pasi',
         since='2008',
         distance_km=1.0,
@@ -596,7 +596,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=26,
-        name='Agnes Group Goba',
+        name='Agnes Group',
         category='Useremala wa mbao',
         since='2019',
         distance_km=3.8,
@@ -614,7 +614,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=27,
-        name='Hussein Elite Goba',
+        name='Hussein Elite',
         category='Ufundi wa simu',
         since='2010',
         distance_km=1.4,
@@ -632,7 +632,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=28,
-        name='Hidaya Hands Mbezi',
+        name='Hidaya Hands',
         category='Masaji na tiba asili',
         since='2015',
         distance_km=2.7,
@@ -650,7 +650,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=29,
-        name='Omary Point Kimara',
+        name='Omary Point',
         category='Udobi na pasi',
         since='2008',
         distance_km=0.6,
@@ -668,7 +668,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=30,
-        name='Juma Corner Kimara',
+        name='Juma Corner',
         category='Ufundi wa umeme wa nyumbani',
         since='2020',
         distance_km=2.6,
@@ -686,7 +686,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=31,
-        name='Hidaya Pro Mbezi',
+        name='Hidaya Pro',
         category='Useremala wa mbao',
         since='2017',
         distance_km=4.6,
@@ -704,7 +704,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=32,
-        name='Happy Hands Kimara',
+        name='Happy Hands',
         category='Useremala wa mbao',
         since='2012',
         distance_km=2.6,
@@ -722,7 +722,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=33,
-        name='Monica Pro Goba',
+        name='Monica Pro',
         category='Ufundi wa simu',
         since='2015',
         distance_km=2.5,
@@ -740,7 +740,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=34,
-        name='Imani Group Goba',
+        name='Imani Group',
         category='Ufundi wa simu',
         since='2016',
         distance_km=4.5,
@@ -758,7 +758,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=35,
-        name='Rehema Crew Goba',
+        name='Rehema Crew',
         category='Useremala wa mbao',
         since='2017',
         distance_km=3.8,
@@ -776,7 +776,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=36,
-        name='Abel Handyman Mbezi',
+        name='Abel Handyman',
         category='Udobi na pasi',
         since='2021',
         distance_km=0.8,
@@ -794,7 +794,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=37,
-        name='Said Hub Kimara',
+        name='Said Hub',
         category='Masaji na tiba asili',
         since='2015',
         distance_km=3.8,
@@ -812,7 +812,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=38,
-        name='Agnes Crew Mbezi',
+        name='Agnes Crew',
         category='Masaji na tiba asili',
         since='2019',
         distance_km=1.4,
@@ -830,7 +830,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=39,
-        name='Godwin Hands Mbezi',
+        name='Godwin Hands',
         category='Ushonaji wa nguo',
         since='2008',
         distance_km=4.7,
@@ -848,7 +848,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=40,
-        name='Yusuph Express Mbezi',
+        name='Yusuph Express',
         category='Useremala wa mbao',
         since='2014',
         distance_km=4.6,
@@ -866,7 +866,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=41,
-        name='Happy Pro Kimara',
+        name='Happy Pro',
         category='Ususi wa nywele',
         since='2015',
         distance_km=1.5,
@@ -884,7 +884,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=42,
-        name='Hussein Express Goba',
+        name='Hussein Express',
         category='Usafi wa nyumba',
         since='2019',
         distance_km=2.9,
@@ -902,7 +902,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=43,
-        name='Rashid Connect Mbezi',
+        name='Rashid Connect',
         category='Ufundi wa umeme wa nyumbani',
         since='2012',
         distance_km=1.6,
@@ -920,7 +920,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=44,
-        name='Hidaya Elite Kimara',
+        name='Hidaya Elite',
         category='Useremala wa mbao',
         since='2021',
         distance_km=1.4,
@@ -938,7 +938,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=45,
-        name='Mussa Salon Goba',
+        name='Mussa Salon',
         category='Ufundi wa magari & pikipiki',
         since='2012',
         distance_km=2.8,
@@ -956,7 +956,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=46,
-        name='Said Fixers Mbezi',
+        name='Said Fixers',
         category='Chakula cha mama ntilie',
         since='2009',
         distance_km=5.5,
@@ -974,7 +974,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=47,
-        name='Mwajuma Solutions Kimara',
+        name='Mwajuma Solutions',
         category='Udobi na pasi',
         since='2017',
         distance_km=5.3,
@@ -992,7 +992,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=48,
-        name='Zainabu Elite Kimara',
+        name='Zainabu Elite',
         category='Masaji na tiba asili',
         since='2011',
         distance_km=1.9,
@@ -1010,7 +1010,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=49,
-        name='Paul Team Kimara',
+        name='Paul Team',
         category='Udobi na pasi',
         since='2008',
         distance_km=1.2,
@@ -1028,7 +1028,7 @@ _PROVIDERS = [
     ),
     _provider(
         id=50,
-        name='Fatma Solutions Kimara',
+        name='Fatma Solutions',
         category='Ufundi wa magari & pikipiki',
         since='2022',
         distance_km=2.6,
