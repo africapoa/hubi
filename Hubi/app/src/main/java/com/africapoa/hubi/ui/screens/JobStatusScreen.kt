@@ -268,7 +268,7 @@ fun JobStatusScreen(
 @Composable
 private fun TimelineView(currentStatus: JobStatus) {
     val timelineSteps = listOf(
-        TimelineStep(JobStatus.REQUESTED, "Limetumwa", "Ombi limewasilishwa"),
+        TimelineStep(JobStatus.REQUESTED, "Limetumwa", "Ombi limefikishwa"),
         TimelineStep(JobStatus.ACCEPTED, "Limekubaliwa", "Mtoa huduma amekubali"),
         TimelineStep(JobStatus.IN_PROGRESS, "Inaendelea", "Huduma inaendelea"),
         TimelineStep(JobStatus.COMPLETED, "Kumalizika", "Huduma imekamilika")
