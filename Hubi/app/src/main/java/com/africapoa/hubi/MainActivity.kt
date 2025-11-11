@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,29 @@ class MainActivity : ComponentActivity() {
                         2 -> Screen.MyBookings
                         3 -> Screen.Profile
                         else -> Screen.Discover
+                    }
+                }
+
+                // Handle Android back button
+                BackHandler(enabled = currentScreen != Screen.Discover) {
+                    when (currentScreen) {
+                        Screen.Book -> {
+                            bookingProvider = null
+                            currentScreen = previousScreen
+                        }
+                        Screen.JobStatus -> {
+                            activeJob = null
+                            currentScreen = Screen.Discover
+                        }
+                        Screen.Map -> {
+                            currentScreen = Screen.Discover
+                        }
+                        Screen.MyBookings, Screen.Profile -> {
+                            currentScreen = Screen.Discover
+                        }
+                        Screen.Discover -> {
+                            // Let the system handle it (exit app)
+                        }
                     }
                 }
 
