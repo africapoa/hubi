@@ -42,9 +42,21 @@ fun BookProviderScreen(
     userName: String = "",
     userPhone: String = ""
 ) {
+    // Calculate default date/time: current time + travel time + 5 minutes
+    val defaultDateTime = remember {
+        val calendar = java.util.Calendar.getInstance()
+        calendar.add(java.util.Calendar.MINUTE, provider.travelTimeMinutes + 5)
+        val dateFormat = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+        val timeFormat = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        Pair(
+            dateFormat.format(calendar.time),
+            timeFormat.format(calendar.time)
+        )
+    }
+
     var description by rememberSaveable { mutableStateOf("") }
-    var dateInput by rememberSaveable { mutableStateOf("") }
-    var timeInput by rememberSaveable { mutableStateOf("") }
+    var dateInput by rememberSaveable { mutableStateOf(defaultDateTime.first) }
+    var timeInput by rememberSaveable { mutableStateOf(defaultDateTime.second) }
     var contactName by rememberSaveable { mutableStateOf(userName) }
     var contactPhone by rememberSaveable {
         mutableStateOf(userPhone.ifBlank { provider.phoneNumber.orEmpty() })
