@@ -7,6 +7,14 @@ data class Area(
     val imageUrl: String? = null
 )
 
+data class ProviderSubService(
+    val name: String,
+    val price: String,
+    val duration: String? = null,
+    val availableFrom: String? = null,
+    val availableTo: String? = null
+)
+
 data class ServiceProvider(
     val id: Int,
     val name: String,
@@ -14,12 +22,40 @@ data class ServiceProvider(
     val since: String,
     val distanceKm: Double,
     val travelTimeMinutes: Int,
-    val priceLabel: String,
     val isOpenNow: Boolean,
     val rating: Double,
     val areaId: Int? = null,
     val areaName: String? = null,
     val imageUrl: String? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
-)
+    val longitude: Double? = null,
+    val phoneNumber: String? = null,
+    val subServices: List<ProviderSubService> = emptyList()
+) {
+    val priceSummary: String
+        get() = if (subServices.isEmpty()) {
+            "Bei inaulizika"
+        } else {
+            subServices.take(2).joinToString(" • ") { subService ->
+                buildString {
+                    append(subService.name)
+                    append(" ")
+                    append(subService.price)
+                    subService.duration?.takeIf { it.isNotBlank() }?.let {
+                        append(" (")
+                        append(it)
+                        append(")")
+                    }
+                }.trim()
+            }
+        }
+
+    val availabilitySummary: String?
+        get() = subServices.firstOrNull()?.let { subService ->
+            if (!subService.availableFrom.isNullOrBlank() && !subService.availableTo.isNullOrBlank()) {
+                "${subService.availableFrom} - ${subService.availableTo}"
+            } else {
+                null
+            }
+        }
+}

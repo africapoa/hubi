@@ -22,7 +22,7 @@ data class DiscoveryProviderDto(
     val since: String,
     @SerializedName("distance_km") val distanceKm: Double,
     @SerializedName("travel_time_minutes") val travelTimeMinutes: Int,
-    @SerializedName("price_label") val priceLabel: String,
+    @SerializedName("sub_services") val subServices: List<ProviderSubServiceDto>?,
     @SerializedName("is_open_now") val isOpenNow: Boolean,
     val rating: Double,
     @SerializedName("area_id") val areaId: Int?,
@@ -30,5 +30,14 @@ data class DiscoveryProviderDto(
     @SerializedName("image_key") val imageKey: String?,
     @SerializedName("image_url") val imageUrl: String?,
     @SerializedName("latitude") val latitude: Double?,
-    @SerializedName("longitude") val longitude: Double?
+    @SerializedName("longitude") val longitude: Double?,
+    @SerializedName("phone_number") val phoneNumber: String?
+)
+
+data class ProviderSubServiceDto(
+    val name: String,
+    val price: String,
+    val duration: String?,
+    @SerializedName("available_from") val availableFrom: String?,
+    @SerializedName("available_to") val availableTo: String?
 )

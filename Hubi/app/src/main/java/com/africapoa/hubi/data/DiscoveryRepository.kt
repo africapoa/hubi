@@ -2,6 +2,7 @@ package com.africapoa.hubi.data
 
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.ui.screens.Area
+import com.africapoa.hubi.ui.screens.ProviderSubService
 import com.africapoa.hubi.ui.screens.ServiceProvider
 import com.africapoa.hubi.utils.get
 import com.google.gson.Gson
@@ -53,14 +54,25 @@ private fun DiscoveryProviderDto.toDomain(
         since = since,
         distanceKm = distanceKm,
         travelTimeMinutes = travelTimeMinutes,
-        priceLabel = priceLabel,
         isOpenNow = isOpenNow,
         rating = rating,
         areaId = areaId,
         areaName = areaName ?: areaNameFromId,
         imageUrl = resolveImageUrl(baseUrl, imageUrl),
         latitude = latitude,
-        longitude = longitude
+        longitude = longitude,
+        phoneNumber = phoneNumber,
+        subServices = subServices?.map { it.toDomain() } ?: emptyList()
+    )
+}
+
+private fun ProviderSubServiceDto.toDomain(): ProviderSubService {
+    return ProviderSubService(
+        name = name,
+        price = price,
+        duration = duration,
+        availableFrom = availableFrom,
+        availableTo = availableTo
     )
 }
 
