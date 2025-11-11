@@ -18,6 +18,8 @@ android {
         buildConfigField("String", "API_URL", "\"${apiUrl}\"")
         val maptilerKey = project.findProperty("MAPTILER_API_KEY") as String? ?: ""
         buildConfigField("String", "MAPTILER_API_KEY", "\"${maptilerKey}\"")
+        val orsKey = project.findProperty("ORS_API_KEY") as String? ?: ""
+        buildConfigField("String", "ORS_API_KEY", "\"${orsKey}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -89,8 +91,10 @@ dependencies {
   implementation(enforcedPlatform(libs.libraries.bom))
   implementation (libs.api.client.google.api.client.android)
   implementation (libs.google.api.services.calendar)
-    implementation(libs.coil.compose)
-    implementation(libs.maplibre.android)
+  implementation(libs.coil.compose)
+  implementation(libs.maplibre.android)
+  implementation(libs.play.services.location)
+  implementation(libs.androidx.datastore.preferences)
 
 
 // For Compose Material (v1.x)
