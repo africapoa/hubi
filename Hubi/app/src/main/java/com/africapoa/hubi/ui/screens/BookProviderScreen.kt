@@ -1,8 +1,5 @@
 package com.africapoa.hubi.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -526,24 +523,19 @@ fun BookProviderScreen(
                 }
             }
 
-            AnimatedVisibility(
-                visible = confirmation != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                confirmation?.let { state ->
-                    BookingConfirmationCard(
-                        confirmation = state,
-                        onDismiss = {
-                            confirmation = null
-                            onBookingComplete(provider, state)
-                        }
-                    )
-                }
-            }
-
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    // Booking confirmation popup dialog
+    confirmation?.let { state ->
+        BookingConfirmationDialog(
+            confirmation = state,
+            onDismiss = {
+                confirmation = null
+                onBookingComplete(provider, state)
+            }
+        )
     }
 
     // Date Picker Dialog
@@ -601,54 +593,65 @@ fun BookProviderScreen(
 }
 
 @Composable
-private fun BookingConfirmationCard(
+private fun BookingConfirmationDialog(
     confirmation: BookingConfirmation,
     onDismiss: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    AlertDialog(
+        onDismissRequest = { /* Don't allow dismissing by tapping outside */ },
+        icon = {
             Icon(
                 Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp)
+                modifier = Modifier.size(64.dp)
             )
+        },
+        title = {
             Text(
                 text = "Ombi limetumwa!",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
-            Text(
-                text = confirmation.message
-                    ?: "Tutakujulisha ${confirmation.providerName} atakapojibu.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Text(
-                text = "Rejea: ${confirmation.jobId}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = confirmation.message
+                        ?: "Tutakujulisha ${confirmation.providerName} atakapojibu.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    Text(
+                        text = "Rejea: ${confirmation.jobId}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
             Button(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth(),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Sawa", style = MaterialTheme.typography.titleMedium)
             }
-        }
-    }
+        },
+        shape = RoundedCornerShape(24.dp)
+    )
 }
 
 private fun validateBookingInputs(
