@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
                             if (jobState == null) {
                                 currentScreen = Screen.Discover
                             } else {
-                                JobStatusScreenEnhanced(
+                                JobStatusScreen(
                                     provider = jobState.provider,
                                     initialConfirmation = jobState.confirmation,
                                     onBack = {
