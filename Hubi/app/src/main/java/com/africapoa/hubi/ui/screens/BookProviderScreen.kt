@@ -70,12 +70,12 @@ fun BookProviderScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
                     .background(BookingGradient)
+                    .statusBarsPadding()
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -632,7 +632,6 @@ private fun validateBookingInputs(
     description: String,
     phone: String
 ): String? {
-    if (description.isBlank()) return "Tafadhali eleza huduma unayohitaji."
     if (phone.isBlank()) return "Ongeza namba ya simu ili mtoa huduma aweze kuwasiliana nawe."
     return null
 }
