@@ -289,5 +289,6 @@ data class BookingItem(
     val category: String,
     val scheduledDate: String,
     val price: String,
-    val status: JobStatus
+    val status: JobStatus,
+    val providerPhone: String? = null
 )

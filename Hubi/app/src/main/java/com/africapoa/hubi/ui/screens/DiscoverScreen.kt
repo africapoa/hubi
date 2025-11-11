@@ -40,12 +40,23 @@ fun DiscoverScreen(
         topProviders.map { it.category }.distinct().sorted()
     }
 
-    // Filter providers by selected categories
-    val filteredProviders = remember(topProviders, selectedCategories) {
-        if (selectedCategories.isEmpty()) {
-            topProviders
-        } else {
-            topProviders.filter { selectedCategories.contains(it.category) }
+    // Filter providers by selected categories and search query
+    val filteredProviders = remember(topProviders, selectedCategories, searchQuery) {
+        topProviders.filter { provider ->
+            // Filter by category
+            val matchesCategory = selectedCategories.isEmpty() || selectedCategories.contains(provider.category)
+
+            // Filter by search query
+            val matchesSearch = if (searchQuery.isBlank()) {
+                true
+            } else {
+                provider.name.contains(searchQuery, ignoreCase = true) ||
+                provider.category.contains(searchQuery, ignoreCase = true) ||
+                provider.areaName?.contains(searchQuery, ignoreCase = true) == true ||
+                provider.subServices.any { it.name.contains(searchQuery, ignoreCase = true) }
+            }
+
+            matchesCategory && matchesSearch
         }
     }
 

@@ -1,5 +1,7 @@
 package com.africapoa.hubi
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -161,21 +163,52 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Screen.Profile -> ProfileScreen(
-                            userName = "User Name", // TODO: Get from user profile
-                            userEmail = "user@example.com", // TODO: Get from user profile
+                            userName = "Mtumiaji wa Hubi", // TODO: Get from user profile
+                            userEmail = "user@hubi.co.tz", // TODO: Get from user profile
                             userPhotoUrl = null,
                             onNavigate = { destination ->
                                 when (destination) {
-                                    ProfileDestination.MyBookings -> currentScreen = Screen.MyBookings
-                                    ProfileDestination.EditProfile -> { /* TODO */ }
-                                    ProfileDestination.Camera -> { /* TODO */ }
-                                    ProfileDestination.Notifications -> { /* TODO */ }
-                                    ProfileDestination.Favorites -> { /* TODO */ }
-                                    ProfileDestination.Payments -> { /* TODO */ }
-                                    ProfileDestination.Reviews -> { /* TODO */ }
-                                    ProfileDestination.Help -> { /* TODO */ }
-                                    ProfileDestination.About -> { /* TODO */ }
-                                    ProfileDestination.Logout -> { /* TODO */ }
+                                    ProfileDestination.MyBookings -> {
+                                        currentScreen = Screen.MyBookings
+                                    }
+                                    ProfileDestination.EditProfile -> {
+                                        Log.d("MainActivity", "Edit profile - Not yet implemented")
+                                        // TODO: Navigate to edit profile screen
+                                    }
+                                    ProfileDestination.Camera -> {
+                                        Log.d("MainActivity", "Camera - Not yet implemented")
+                                        // TODO: Launch camera/gallery picker
+                                    }
+                                    ProfileDestination.Notifications -> {
+                                        Log.d("MainActivity", "Notifications - Not yet implemented")
+                                        // TODO: Navigate to notifications settings
+                                    }
+                                    ProfileDestination.Favorites -> {
+                                        Log.d("MainActivity", "Favorites - Not yet implemented")
+                                        // TODO: Navigate to favorites list
+                                    }
+                                    ProfileDestination.Payments -> {
+                                        Log.d("MainActivity", "Payments - Not yet implemented")
+                                        // TODO: Navigate to payment history
+                                    }
+                                    ProfileDestination.Reviews -> {
+                                        Log.d("MainActivity", "Reviews - Not yet implemented")
+                                        // TODO: Navigate to user reviews
+                                    }
+                                    ProfileDestination.Help -> {
+                                        Log.d("MainActivity", "Help - Not yet implemented")
+                                        // TODO: Navigate to help/FAQ
+                                    }
+                                    ProfileDestination.About -> {
+                                        Log.d("MainActivity", "About - Not yet implemented")
+                                        // TODO: Navigate to about screen
+                                    }
+                                    ProfileDestination.Logout -> {
+                                        Log.d("MainActivity", "Logout requested")
+                                        // TODO: Implement logout flow
+                                        // For now, just go back to Discover
+                                        currentScreen = Screen.Discover
+                                    }
                                 }
                             },
                             onBottomNavigation = handleBottomNavigation
@@ -185,10 +218,18 @@ class MainActivity : ComponentActivity() {
                             bookings = getSampleBookings(), // TODO: Get real bookings
                             onBookingClick = { booking ->
                                 // TODO: Navigate to job status for this booking
+                                Log.d("MainActivity", "Booking clicked: ${booking.jobId}")
                                 currentScreen = Screen.JobStatus
                             },
                             onContactProvider = { booking ->
-                                // TODO: Launch dialer with provider phone number
+                                booking.providerPhone?.let { phone ->
+                                    val intent = Intent(Intent.ACTION_DIAL).apply {
+                                        data = Uri.parse("tel:$phone")
+                                    }
+                                    startActivity(intent)
+                                } ?: run {
+                                    Log.w("MainActivity", "No phone number for provider: ${booking.providerName}")
+                                }
                             },
                             onBottomNavigation = handleBottomNavigation
                         )
@@ -210,7 +251,8 @@ private fun getSampleBookings(): List<BookingItem> {
             category = "Usafi",
             scheduledDate = "15 Nov, 10:00 AM",
             price = "TSh 50,000",
-            status = JobStatus.IN_PROGRESS
+            status = JobStatus.IN_PROGRESS,
+            providerPhone = "+255712345678"
         ),
         BookingItem(
             id = "2",
@@ -220,7 +262,8 @@ private fun getSampleBookings(): List<BookingItem> {
             category = "Mabomba",
             scheduledDate = "14 Nov, 2:00 PM",
             price = "TSh 75,000",
-            status = JobStatus.COMPLETED
+            status = JobStatus.COMPLETED,
+            providerPhone = "+255723456789"
         )
     )
 }
