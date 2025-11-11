@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.MiscellaneousServices
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,10 +32,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.africapoa.hubi.R
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+
+@Composable
+fun BottomNavigationBar(
+    selectedTab: Int = 0,
+    onTabSelected: (Int) -> Unit = {}
+) {
+    NavigationBar(
+        containerColor = Color.White,
+        tonalElevation = 8.dp
+    ) {
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Home, contentDescription = "Gundua") },
+            label = { Text("Gundua") },
+            selected = selectedTab == 0,
+            onClick = { onTabSelected(0) }
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Map, contentDescription = "Ramani") },
+            label = { Text("Ramani") },
+            selected = selectedTab == 1,
+            onClick = { onTabSelected(1) }
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Maudhui") },
+            label = { Text("Maudhui") },
+            selected = selectedTab == 2,
+            onClick = { onTabSelected(2) }
+        )
+        NavigationBarItem(
+            icon = { Icon(Icons.Default.Person, contentDescription = "Mimi") },
+            label = { Text("Mimi") },
+            selected = selectedTab == 3,
+            onClick = { onTabSelected(3) }
+        )
+    }
+}
 
 @Composable
 fun SectionHeader(
@@ -83,7 +128,7 @@ fun RecentAreaCard(
                 if (!imageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = imageUrl,
-                        contentDescription = "${area.name} photo",
+                        contentDescription = "Picha ya ${area.name}",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -94,7 +139,7 @@ fun RecentAreaCard(
                             .align(Alignment.Center),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("PIC", color = Color.Gray)
+                        Text("PICHA", color = Color.Gray)
                     }
                 }
             }
@@ -128,63 +173,95 @@ fun ProviderCard(
     onOpenNow: () -> Unit = {}
 ) {
     Card(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ProviderAvatar(provider.imageUrl)
+            // Enhanced circular avatar
+            AsyncImage(
+                model = provider.imageUrl,
+                contentDescription = provider.name,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                error = painterResource(R.drawable.hubi), // Fallback
+                placeholder = painterResource(R.drawable.hubi)
+            )
 
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = provider.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${provider.category} · Since ${provider.since}",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = provider.category,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(4.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AssistChip(
-                        onClick = {
-                            if (provider.isOpenNow) onOpenNow()
-                        },
-                        label = { Text(if (provider.isOpenNow) "Open now" else "Closed") }
-                    )
-                    AssistChip(
-                        onClick = { /* no-op */ },
-                        label = { Text("⭐ ${provider.rating}") }
-                    )
+                    // Distance
                     Text(
                         text = String.format("%.1f km", provider.distanceKm),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
+                    Text("•", color = MaterialTheme.colorScheme.outline)
+                    // Rating
+                    Text(
+                        text = "⭐ ${provider.rating}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    // Services count
+                    if (provider.subServices.isNotEmpty()) {
+                        Text("•", color = MaterialTheme.colorScheme.outline)
+                        Icon(
+                            Icons.Default.MiscellaneousServices,
+                            contentDescription = "Huduma",
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Text(
+                            text = "${provider.subServices.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
 
             Icon(
                 Icons.Default.ChevronRight,
-                contentDescription = null
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
             )
         }
     }
@@ -199,13 +276,14 @@ fun ServiceOnMapCard(
 ) {
     val borderColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
 
-    Card(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 4.dp else 1.dp)
+        tonalElevation = if (selected) 2.dp else 0.dp,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (selected) 0.55f else 0.4f)
     ) {
         Row(
             modifier = Modifier
@@ -228,7 +306,7 @@ fun ServiceOnMapCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${provider.travelTimeMinutes} min · ${
+                    text = "${provider.travelTimeMinutes} dakika · ${
                         String.format("%.1f km", provider.distanceKm)
                     }",
                     style = MaterialTheme.typography.bodySmall,
@@ -247,17 +325,65 @@ fun ServiceOnMapCard(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (provider.subServices.isNotEmpty()) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.MiscellaneousServices,
+                            contentDescription = "Huduma",
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "${provider.subServices.size} huduma",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 Text(
-                    text = provider.priceLabel,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-                Text(
-                    text = if (provider.isOpenNow) "Open" else "Closed",
+                    text = if (provider.isOpenNow) "Wazi" else "Imefungwa",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (provider.isOpenNow)
                         MaterialTheme.colorScheme.primary
                     else
                         MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderSubServicePreview(
+    subServices: List<ProviderSubService>,
+    maxItems: Int = 2
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        subServices.take(maxItems).forEach { subService ->
+            Text(
+                text = buildString {
+                    append(subService.name)
+                    append(" • ")
+                    append(subService.price)
+                    subService.duration?.takeIf { it.isNotBlank() }?.let {
+                        append(" (")
+                        append(it)
+                        append(")")
+                    }
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subService.availableFrom.isNullOrBlank() && !subService.availableTo.isNullOrBlank()) {
+                Text(
+                    text = "Upatikanaji: ${subService.availableFrom} - ${subService.availableTo}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -286,7 +412,7 @@ fun ProviderAvatar(imageUrl: String?) {
                 shape = CircleShape
             ) {}
             Text(
-                text = "PIC",
+                text = "PICHA",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
