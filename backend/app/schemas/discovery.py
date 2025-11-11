@@ -1,4 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+
+
+class ProviderSubService(BaseModel):
+    name: str
+    price: str
+    duration: str | None = None
+    available_from: str | None = None
+    available_to: str | None = None
 
 
 class DiscoveryArea(BaseModel):
@@ -10,13 +18,15 @@ class DiscoveryArea(BaseModel):
 
 
 class DiscoveryProvider(BaseModel):
+    model_config = ConfigDict(extra='ignore')
+
     id: int
     name: str
     category: str
     since: str
     distance_km: float
     travel_time_minutes: int
-    price_label: str
+    sub_services: list[ProviderSubService] = []
     is_open_now: bool
     rating: float
     area_id: int | None = None
@@ -25,6 +35,7 @@ class DiscoveryProvider(BaseModel):
     image_url: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+    phone_number: str | None = None
 
 
 class DiscoveryResponse(BaseModel):
