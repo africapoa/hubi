@@ -66,8 +66,17 @@ suspend fun <T> get(
         connectTimeout = 10000  // 10 seconds
         readTimeout = 30000
         setHeaders?.set(this)
-        try { action.invoke(inputStream) }
-        catch (e: IOException) { Log.e("HTTP GET Error", "Failed to fetch URL: $url", e);null; }
+        try {
+            Log.d("HTTP GET", "Fetching URL: $url")
+            val response = action.invoke(inputStream)
+            Log.d("HTTP GET", "Successfully fetched: $url (Response code: $responseCode)")
+            response
+        }
+        catch (e: IOException) {
+            Log.e("HTTP GET Error", "Failed to fetch URL: $url", e)
+            Log.e("HTTP GET Error", "Response code: $responseCode, Response message: $responseMessage")
+            null
+        }
         finally { disconnect()}
     }
 }
