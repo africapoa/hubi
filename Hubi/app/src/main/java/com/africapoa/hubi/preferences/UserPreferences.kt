@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +21,11 @@ data class UserProfile(
     val name: String = "",
     val email: String = "",
     val phone: String = "",
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    val role: String = "customer",  // customer, provider, admin
+    val isLoggedIn: Boolean = false,
+    val authToken: String? = null,
+    val userId: String? = null
 )
 
 class UserPreferences(context: Context) {
@@ -40,7 +45,11 @@ class UserPreferences(context: Context) {
                 name = preferences[NAME] ?: "",
                 email = preferences[EMAIL] ?: "",
                 phone = preferences[PHONE] ?: "",
-                photoUrl = preferences[PHOTO_URL]
+                photoUrl = preferences[PHOTO_URL],
+                role = preferences[ROLE] ?: "customer",
+                isLoggedIn = preferences[IS_LOGGED_IN] ?: false,
+                authToken = preferences[AUTH_TOKEN],
+                userId = preferences[USER_ID]
             )
         }
 
@@ -72,10 +81,76 @@ class UserPreferences(context: Context) {
         }
     }
 
+    suspend fun setRole(value: String) {
+        dataStore.edit { prefs ->
+            prefs[ROLE] = value
+        }
+    }
+
+    suspend fun setAuthToken(token: String) {
+        dataStore.edit { prefs ->
+            prefs[AUTH_TOKEN] = token
+        }
+    }
+
+    suspend fun setUserId(userId: String) {
+        dataStore.edit { prefs ->
+            prefs[USER_ID] = userId
+        }
+    }
+
+    suspend fun setLoggedIn(isLoggedIn: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[IS_LOGGED_IN] = isLoggedIn
+        }
+    }
+
+    /**
+     * Set all auth-related data at once after successful login
+     */
+    suspend fun setAuthData(token: String, userId: String, phoneNumber: String, name: String? = null, email: String? = null, photoUrl: String? = null, role: String? = null) {
+        dataStore.edit { prefs ->
+            prefs[AUTH_TOKEN] = token
+            prefs[USER_ID] = userId
+            prefs[PHONE] = phoneNumber
+            prefs[IS_LOGGED_IN] = true
+
+            if (name != null) {
+                prefs[NAME] = name
+            }
+            if (email != null) {
+                prefs[EMAIL] = email
+            }
+            if (photoUrl != null) {
+                prefs[PHOTO_URL] = photoUrl
+            }
+            if (role != null) {
+                prefs[ROLE] = role
+            }
+        }
+    }
+
+    /**
+     * Clear all auth data on logout
+     */
+    suspend fun logout() {
+        dataStore.edit { prefs ->
+            prefs.remove(AUTH_TOKEN)
+            prefs.remove(USER_ID)
+            prefs[IS_LOGGED_IN] = false
+            // Optionally clear other user data
+            // prefs.clear() // This would clear everything including name, email, etc.
+        }
+    }
+
     private companion object {
         val NAME = stringPreferencesKey("name")
         val EMAIL = stringPreferencesKey("email")
         val PHONE = stringPreferencesKey("phone")
         val PHOTO_URL = stringPreferencesKey("photo_url")
+        val ROLE = stringPreferencesKey("role")
+        val AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val USER_ID = stringPreferencesKey("user_id")
+        val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
     }
 }

@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,11 +31,31 @@ import com.africapoa.hubi.data.booking.JobStatus
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.preferences.UserProfile
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.africapoa.hubi.data.auth.AuthRepository
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val photoPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        uri?.let {
+            // Save the photo URI to preferences
+            val userPreferences = UserPreferences(applicationContext)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                userPreferences.setPhotoUrl(it.toString())
+            }
+            Log.d("MainActivity", "Photo selected: $it")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(
+                scrim = android.graphics.Color.parseColor("#2196F3")
+            )
+        )
         setContent {
             HubiTheme {
                 val userPreferences = remember { UserPreferences(applicationContext) }
@@ -40,9 +63,16 @@ class MainActivity : ComponentActivity() {
                     initial = UserProfile(
                         name = "Mtumiaji wa Hubi",
                         email = "user@hubi.co.tz",
-                        phone = ""
+                        phone = "",
+                        isLoggedIn = false
                     )
                 )
+                val scope = rememberCoroutineScope()
+
+                // Auth state
+                var authPhoneNumber by rememberSaveable { mutableStateOf("") }
+                var authLoading by remember { mutableStateOf(false) }
+                var authError by remember { mutableStateOf<String?>(null) }
 
                 var discoveryData by remember {
                     mutableStateOf(DiscoveryResult(emptyList(), emptyList()))
@@ -63,7 +93,18 @@ class MainActivity : ComponentActivity() {
                     isLoading = false
                 }
 
-                var currentScreen by rememberSaveable { mutableStateOf(Screen.Discover) }
+                // Determine initial screen based on login status
+                val initialScreen = if (userProfile.isLoggedIn) Screen.Discover else Screen.Login
+                var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
+
+                // Auto-navigate to main app when user logs in
+                LaunchedEffect(userProfile.isLoggedIn) {
+                    if (userProfile.isLoggedIn && currentScreen in listOf(Screen.Login, Screen.OTPVerification)) {
+                        currentScreen = Screen.Discover
+                    } else if (!userProfile.isLoggedIn && currentScreen !in listOf(Screen.Login, Screen.OTPVerification)) {
+                        currentScreen = Screen.Login
+                    }
+                }
                 var previousScreen by rememberSaveable { mutableStateOf(Screen.Discover) }
                 var initialSelectedProviderId by rememberSaveable { mutableStateOf<Int?>(null) }
                 var currentAreaName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,9 +131,76 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Auth handlers
+                val handleRequestOTP: (String) -> Unit = { phoneNumber ->
+                    authPhoneNumber = phoneNumber
+                    authLoading = true
+                    authError = null
+                    scope.launch {
+                        AuthRepository.requestOTP(phoneNumber)
+                            .onSuccess { response ->
+                                authLoading = false
+                                if (response.success) {
+                                    currentScreen = Screen.OTPVerification
+                                } else {
+                                    authError = response.message ?: "Imeshindwa kutuma OTP"
+                                }
+                            }
+                            .onFailure { error ->
+                                authLoading = false
+                                authError = error.message ?: "Hitilafu imetokea. Jaribu tena."
+                                Log.e("MainActivity", "OTP request failed", error)
+                            }
+                    }
+                }
+
+                val handleVerifyOTP: (String) -> Unit = { otpCode ->
+                    authLoading = true
+                    authError = null
+                    scope.launch {
+                        AuthRepository.verifyOTP(authPhoneNumber, otpCode)
+                            .onSuccess { response ->
+                                authLoading = false
+                                if (response.success && response.token != null && response.user != null) {
+                                    // Save auth data
+                                    userPreferences.setAuthData(
+                                        token = response.token,
+                                        userId = response.user.id,
+                                        phoneNumber = response.user.phoneNumber,
+                                        name = response.user.name,
+                                        email = response.user.email,
+                                        photoUrl = response.user.photoUrl,
+                                        role = response.user.role
+                                    )
+                                    // Navigation will be handled by LaunchedEffect
+                                } else {
+                                    authError = response.message ?: "OTP si sahihi"
+                                }
+                            }
+                            .onFailure { error ->
+                                authLoading = false
+                                authError = error.message ?: "Hitilafu imetokea. Jaribu tena."
+                                Log.e("MainActivity", "OTP verification failed", error)
+                            }
+                    }
+                }
+
+                val handleLogout: () -> Unit = {
+                    scope.launch {
+                        userPreferences.logout()
+                        currentScreen = Screen.Login
+                        authPhoneNumber = ""
+                        authError = null
+                    }
+                }
+
                 // Handle Android back button
-                BackHandler(enabled = currentScreen != Screen.Discover) {
+                BackHandler(enabled = currentScreen !in listOf(Screen.Discover, Screen.Login)) {
                     when (currentScreen) {
+                        Screen.OTPVerification -> {
+                            authError = null
+                            currentScreen = Screen.Login
+                        }
                         Screen.Book -> {
                             bookingProvider = null
                             currentScreen = previousScreen
@@ -107,7 +215,10 @@ class MainActivity : ComponentActivity() {
                         Screen.MyBookings, Screen.Profile -> {
                             currentScreen = Screen.Discover
                         }
-                        Screen.Discover -> {
+                        Screen.ProviderRegistration, Screen.About, Screen.EditProfile -> {
+                            currentScreen = Screen.Profile
+                        }
+                        Screen.Login, Screen.Discover -> {
                             // Let the system handle it (exit app)
                         }
                     }
@@ -120,6 +231,24 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     when (currentScreen) {
+                        Screen.Login -> LoginScreen(
+                            onRequestOTP = handleRequestOTP,
+                            isLoading = authLoading,
+                            errorMessage = authError
+                        )
+
+                        Screen.OTPVerification -> OTPVerificationScreen(
+                            phoneNumber = authPhoneNumber,
+                            onVerifyOTP = handleVerifyOTP,
+                            onResendOTP = { handleRequestOTP(authPhoneNumber) },
+                            onBack = {
+                                authError = null
+                                currentScreen = Screen.Login
+                            },
+                            isLoading = authLoading,
+                            errorMessage = authError
+                        )
+
                         Screen.Discover -> DiscoverScreen(
                             recentAreas = discoveryData.areas,
                             topProviders = discoveryData.providers,
@@ -202,20 +331,27 @@ class MainActivity : ComponentActivity() {
 
                         Screen.Profile -> ProfileScreen(
                             userName = userProfile.name.ifBlank { "Mtumiaji wa Hubi" },
-                            userEmail = userProfile.email.ifBlank { "user@hubi.co.tz" },
+                            userEmail = userProfile.email.ifBlank { userProfile.phone },
                             userPhotoUrl = userProfile.photoUrl,
+                            userRole = userProfile.role,
                             onNavigate = { destination ->
                                 when (destination) {
                                     ProfileDestination.MyBookings -> {
                                         currentScreen = Screen.MyBookings
                                     }
+                                    ProfileDestination.BecomeProvider -> {
+                                        Log.d("MainActivity", "Navigating to provider registration")
+                                        currentScreen = Screen.ProviderRegistration
+                                    }
                                     ProfileDestination.EditProfile -> {
-                                        Log.d("MainActivity", "Edit profile - Not yet implemented")
-                                        // TODO: Navigate to edit profile screen
+                                        Log.d("MainActivity", "Navigating to edit profile")
+                                        currentScreen = Screen.EditProfile
                                     }
                                     ProfileDestination.Camera -> {
-                                        Log.d("MainActivity", "Camera - Not yet implemented")
-                                        // TODO: Launch camera/gallery picker
+                                        Log.d("MainActivity", "Launching photo picker")
+                                        photoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
                                     }
                                     ProfileDestination.Notifications -> {
                                         Log.d("MainActivity", "Notifications - Not yet implemented")
@@ -238,14 +374,12 @@ class MainActivity : ComponentActivity() {
                                         // TODO: Navigate to help/FAQ
                                     }
                                     ProfileDestination.About -> {
-                                        Log.d("MainActivity", "About - Not yet implemented")
-                                        // TODO: Navigate to about screen
+                                        Log.d("MainActivity", "Navigating to about screen")
+                                        currentScreen = Screen.About
                                     }
                                     ProfileDestination.Logout -> {
                                         Log.d("MainActivity", "Logout requested")
-                                        // TODO: Implement logout flow
-                                        // For now, just go back to Discover
-                                        currentScreen = Screen.Discover
+                                        handleLogout()
                                     }
                                 }
                             },
@@ -270,6 +404,43 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onBottomNavigation = handleBottomNavigation
+                        )
+
+                        Screen.ProviderRegistration -> ProviderRegistrationScreen(
+                            authToken = userProfile.authToken ?: "",
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            },
+                            onRegistrationComplete = { updatedRole ->
+                                // Update user role in preferences
+                                scope.launch {
+                                    userPreferences.setRole(updatedRole)
+                                }
+                                // Navigate back to profile
+                                currentScreen = Screen.Profile
+                            }
+                        )
+
+                        Screen.About -> AboutScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            }
+                        )
+
+                        Screen.EditProfile -> EditProfileScreen(
+                            userName = userProfile.name,
+                            userEmail = userProfile.email,
+                            userPhone = userProfile.phone,
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            },
+                            onSave = { name, email ->
+                                scope.launch {
+                                    userPreferences.setName(name)
+                                    userPreferences.setEmail(email)
+                                }
+                                currentScreen = Screen.Profile
+                            }
                         )
                     }
                 }
@@ -307,12 +478,17 @@ private fun getSampleBookings(): List<BookingItem> {
 }
 
 private enum class Screen {
+    Login,
+    OTPVerification,
     Discover,
     Map,
     Book,
     JobStatus,
     Profile,
-    MyBookings
+    MyBookings,
+    ProviderRegistration,
+    About,
+    EditProfile
 }
 
 private data class ActiveJobState(
