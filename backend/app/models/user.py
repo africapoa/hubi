@@ -24,6 +24,7 @@ class KYCStatus(str, Enum):
 class AuthProvider(str, Enum):
     PASSWORD = "password"
     GOOGLE = "google"
+    OTP = "otp"
 
 
 class User(Base):

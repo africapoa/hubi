@@ -19,11 +19,12 @@ from app.core.security import (
     verify_password,
 )
 from app.models.otp import OTP
-from app.models.user import AuthProvider, User, UserRole
+from app.models.user import AuthProvider, ProviderProfile, User, UserRole
 from app.schemas.user import (
     GoogleOAuthRequest,
     OTPRequest,
     OTPVerify,
+    ProviderRegistrationRequest,
     RefreshTokenRequest,
     TokenPair,
     UserCreate,
@@ -164,7 +165,9 @@ def request_otp(payload: OTPRequest, db: Session = Depends(deps.get_db_session))
     db.commit()
 
     sms = get_sms_provider()
-    sms.send(payload.phone, f"Hubi OTP: {code}")
+    # SMS Retriever API format: <#> Hubi OTP yako ni: 123456\n\nHH6kbWypgS5
+    sms_message = f"<#> Hubi OTP yako ni: {code}\n\nHH6kbWypgS5"
+    sms.send(payload.phone, sms_message)
     return {"message": "OTP sent"}
 
 
@@ -197,6 +200,96 @@ def verify_otp(payload: OTPVerify, db: Session = Depends(deps.get_db_session)):
     )
 
 
+@router.post("/request-otp")
+def request_otp_mobile(payload: OTPRequest, db: Session = Depends(deps.get_db_session)):
+    """
+    Mobile-friendly OTP request endpoint.
+    Creates user if doesn't exist, sends OTP.
+    """
+    code = _generate_otp()
+    hashed = hash_password(code)
+
+    # Create or get user
+    user = db.query(User).filter(User.phone == payload.phone).first()
+    if not user:
+        # Auto-create customer account for new phone numbers
+        user = User(
+            name=f"User {payload.phone[-4:]}",
+            phone=payload.phone,
+            email=None,
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            role=UserRole.CUSTOMER,
+            auth_provider=AuthProvider.OTP,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+    # Store OTP
+    otp = OTP(phone=payload.phone, code_hash=hashed)
+    db.add(otp)
+    db.commit()
+
+    # Send SMS with SMS Retriever API format
+    # Format: <#> Message with keyword and OTP\n\nAPP_HASH
+    try:
+        sms = get_sms_provider()
+        # SMS Retriever API format: <#> Hubi OTP yako ni: 123456\n\nHH6kbWypgS5
+        sms_message = f"<#> Hubi OTP yako ni: {code}\n\nHH6kbWypgS5"
+        sms.send(payload.phone, sms_message)
+        return {"success": True, "message": "OTP tumemtumia"}
+    except Exception as e:
+        return {"success": False, "message": f"Imeshindwa kutuma SMS: {str(e)}"}
+
+
+@router.post("/verify-otp")
+def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_session)):
+    """
+    Mobile-friendly OTP verification endpoint.
+    Returns user data along with tokens.
+    """
+    otp = (
+        db.query(OTP)
+        .filter(OTP.phone == payload.phone)
+        .order_by(OTP.id.desc())
+        .first()
+    )
+    if not otp or otp.expires_at < datetime.utcnow():
+        return {"success": False, "message": "OTP imekwisha muda", "token": None, "user": None}
+
+    if not verify_password(payload.code, otp.code_hash):
+        otp.attempts += 1
+        db.commit()
+        return {"success": False, "message": "OTP si sahihi", "token": None, "user": None}
+
+    user = db.query(User).filter(User.phone == payload.phone).first()
+    if not user:
+        return {"success": False, "message": "Mtumiaji hakupatikana", "token": None, "user": None}
+
+    # Mark user as verified
+    user.is_verified = True
+    db.delete(otp)
+    db.commit()
+    db.refresh(user)
+
+    # Create token
+    access_token = create_access_token(str(user.id))
+
+    return {
+        "success": True,
+        "message": "Umeingia kikamilifu",
+        "token": access_token,
+        "user": {
+            "id": str(user.id),
+            "phone_number": user.phone,
+            "name": user.name,
+            "email": user.email,
+            "photo_url": user.avatar_url,
+            "role": user.role.value if user.role else "customer",
+        }
+    }
+
+
 @router.post("/refresh", response_model=TokenPair)
 def refresh_token(payload: RefreshTokenRequest):
     try:
@@ -216,3 +309,62 @@ def refresh_token(payload: RefreshTokenRequest):
         access_token=create_access_token(user_id),
         refresh_token=create_refresh_token(user_id),
     )
+
+
+@router.post("/register-as-provider")
+def register_as_provider(
+    payload: ProviderRegistrationRequest,
+    current_user: User = Depends(deps.get_current_user),
+    db: Session = Depends(deps.get_db_session),
+):
+    """
+    Register an existing customer user as a provider.
+    Creates a provider profile and upgrades user role to PROVIDER.
+    """
+    # Check if user is already a provider
+    if current_user.role == UserRole.PROVIDER:
+        return {
+            "success": False,
+            "message": "Tayari wewe ni mtoa huduma"
+        }
+
+    # Check if provider profile already exists
+    if current_user.provider_profile:
+        return {
+            "success": False,
+            "message": "Profaili ya mtoa huduma tayari ipo"
+        }
+
+    # Create provider profile
+    provider_profile = ProviderProfile(
+        user_id=current_user.id,
+        categories=payload.categories,
+        bio=payload.bio,
+        years_experience=payload.years_experience,
+        service_area_geojson=payload.service_area,
+    )
+
+    # Update user role to provider
+    current_user.role = UserRole.PROVIDER
+
+    # Update user name with business name if provided
+    if payload.business_name:
+        current_user.name = payload.business_name
+
+    db.add(provider_profile)
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "success": True,
+        "message": "Umesajiliwa kikamilifu kama mtoa huduma!",
+        "user": {
+            "id": str(current_user.id),
+            "phone_number": current_user.phone,
+            "name": current_user.name,
+            "email": current_user.email,
+            "photo_url": current_user.avatar_url,
+            "role": current_user.role.value,
+        }
+    }

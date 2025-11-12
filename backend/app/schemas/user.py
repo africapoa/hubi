@@ -101,3 +101,11 @@ class RefreshTokenRequest(BaseModel):
 
 class GoogleOAuthRequest(BaseModel):
     id_token: str
+
+
+class ProviderRegistrationRequest(BaseModel):
+    business_name: str
+    categories: list[str] = Field(min_length=1)
+    bio: str
+    service_area: str
+    years_experience: int = Field(ge=0)
