@@ -84,6 +84,7 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
 
   implementation (libs.play.services.auth)
+  implementation (libs.play.services.auth.api.phone)
   implementation (libs.google.auth.library.oauth2.http)
   implementation (libs.gson)
   implementation(libs.google.api.services.sheets )

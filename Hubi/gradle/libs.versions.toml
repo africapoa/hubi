@@ -23,6 +23,7 @@ material3 = "1.4.0"
 navigationCompose = "2.9.6"
 ui = "1.9.4"
 playServicesAuth = "21.2.0"
+playServicesAuthApiPhone = "18.1.0"
 playServicesLocation = "21.3.0"
 firebaseCrashlyticsBuildtools = "3.0.6"
 googleid = "1.1.0"
@@ -62,6 +63,7 @@ androidx-foundation = { group = "androidx.compose.foundation", name = "foundatio
 androidx-benchmark-macro = { group = "androidx.benchmark", name = "benchmark-macro", version.ref = "benchmarkMacro" }
 material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+play-services-auth-api-phone = { module = "com.google.android.gms:play-services-auth-api-phone", version.ref = "playServicesAuthApiPhone" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 ui = { module = "androidx.compose.ui:ui", version.ref = "ui" }
 firebase-crashlytics-buildtools = { group = "com.google.firebase", name = "firebase-crashlytics-buildtools", version.ref = "firebaseCrashlyticsBuildtools" }

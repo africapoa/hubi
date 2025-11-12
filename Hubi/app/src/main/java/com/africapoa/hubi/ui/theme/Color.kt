@@ -73,6 +73,15 @@ val ProfileGradient = Brush.verticalGradient(
     )
 )
 
+// Clean elegant gradient inspired by modern design - soft blue tones
+val AuthGradient = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFFE8EAF6),  // Very light blue-gray
+        Color(0xFFC5CAE9),  // Light indigo
+        Color(0xFFB8C6DB)   // Soft blue
+    )
+)
+
 val SettingsGradient = Brush.verticalGradient(
     colors = listOf(
         Orange500,    // #FF9800
