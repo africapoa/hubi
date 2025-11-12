@@ -110,11 +110,47 @@ suspend fun<T> post(url: String, data: String, setHeaders: SetHeaders? = null,cl
 }
 
 suspend fun post(url: String, data: String, setHeaders: SetHeaders? = null): String {
-    val dataBytes = data.toByteArray()
-    return post(url, dataBytes.size.toLong(), setHeaders) { out, input ->
-        BufferedOutputStream(out).use { o -> o.write(dataBytes) }
-        input.readBytes()
-    }?.let { String(it) } ?: ""
+    return withContext(Dispatchers.IO) {
+        val dataBytes = data.toByteArray()
+        (URL(url).openConnection() as? HttpURLConnection)?.run {
+            requestMethod = "POST"
+            connectTimeout = 10000  // 10 seconds
+            readTimeout = 30000
+            setRequestProperty("Content-Length", dataBytes.size.toString())
+            setHeaders?.set(this)
+            doOutput = true
+
+            try {
+                Log.d("HTTP POST", "Posting to URL: $url")
+                Log.d("HTTP POST", "Request data: $data")
+
+                // Write request body
+                BufferedOutputStream(outputStream).use { out -> out.write(dataBytes) }
+
+                // Check response code
+                val code = responseCode
+                Log.d("HTTP POST", "Response code: $code")
+
+                // Read response - use errorStream if code is not success
+                val responseData = if (code in 200..299) {
+                    inputStream.readBytes()
+                } else {
+                    errorStream?.readBytes() ?: ByteArray(0)
+                }
+
+                val responseText = String(responseData)
+                Log.d("HTTP POST", "Response: $responseText")
+
+                responseText
+            } catch (e: IOException) {
+                Log.e("HTTP POST Error", "Failed to post to URL: $url", e)
+                Log.e("HTTP POST Error", "Response code: $responseCode, Response message: $responseMessage")
+                ""
+            } finally {
+                disconnect()
+            }
+        } ?: ""
+    }
 }
 
 suspend fun upload(url: String, fileToUpload: File, setHeaders: SetHeaders?): String =
