@@ -1,14 +1,325 @@
 # Hubi Android App - Development Session Summary
-**Last Updated:** 2025-11-12 (Extended Session)
+**Last Updated:** 2025-11-12 18:30 (Session 3 - Profile Features Complete)
 **Branch:** main
-**Commits ahead of origin:** 20+ (uncommitted changes)
+**Commits ahead of origin:** 30 commits (all committed)
 
 ## Session Overview
-This session completed the OTP authentication flow with SMS Retriever API (automatic OTP detection), implemented user profile features with role management, and added "Become a Provider" functionality. The database connection issue from the morning session was resolved, and authentication is now fully operational.
+This session completed the provider registration form with advanced features (progressive disclosure, smart price parsing, in-place editing), implemented comprehensive profile management screens (About, Edit Profile, Photo Upload), and fixed critical backend authentication bugs. All code changes have been committed to git in 9 organized commits.
 
 ---
 
-## Current Session (2025-11-12 Continued): SMS Retriever API & Profile Features
+## Session 3 (2025-11-12 Afternoon): Provider Registration & Profile Features ✅
+
+### 1. **Provider Registration - Visual Improvements & UX Refinements** 🎨
+
+Completed comprehensive improvements to the Provider Registration screen based on user feedback.
+
+#### Features Implemented:
+- **Progressive Disclosure**: Category field appears first, time fields appear after category is confirmed
+- **In-place Editing**: Business name and service area convert from input to display text with edit buttons
+- **Smart Price Parsing**: Automatically extracts prices from text like "kuosha gari tsh 5000"
+  - Supports formats: `tsh`, `TSh`, `sh`, `Sh`, comma, space+number
+  - Uses word boundaries (`\bsh\b`) to avoid breaking words like "kuosha"
+- **Price Formatting**:
+  - Below 10,000: Full format (e.g., "5,000")
+  - 10K+: Condensed (e.g., "15K", "2.5M")
+- **Auto-confirmation**: Blur events (onFocusChanged) auto-confirm fields when focus is lost
+- **Flexible Validation**: Text presence is sufficient (removed explicit confirmation requirement)
+- **Visual Design**: Clean, compact service items with faint borders and reduced spacing
+
+#### Key Technical Details:
+```kotlin
+// Word boundary regex for price parsing
+val parts = item.text.split(Regex("\\btsh\\b\\s*", RegexOption.IGNORE_CASE), limit = 2)
+
+// Price formatting with threshold
+when {
+    number >= 1_000_000 -> String.format("%.1fM", number / 1_000_000.0)
+    number >= 10_000 -> String.format("%.1fK", number / 1_000.0)
+    else -> String.format("%,d", number)  // Full number below 10K
+}
+
+// Blur event auto-confirmation
+.onFocusChanged { focusState ->
+    if (!focusState.isFocused && item.text.isNotBlank() && !item.isConfirmed) {
+        // Auto-confirm item
+    }
+}
+```
+
+#### Issues Resolved:
+1. **Edit button immediately hides field** - Removed auto-confirmation callbacks that were interfering
+2. **Regex breaking on "sh" within words** - Added word boundaries: `\bsh\b`
+3. **Wrong spacing reduced** - Only reduced subservice spacing (1dp), kept main sections at 16dp
+4. **Save not working** - Changed validation to only require text presence
+5. **Authentication 401 error** - Backend JWT user ID type casting issue
+
+**File Modified:** `ProviderRegistrationScreen.kt` (1010 lines)
+
+---
+
+### 2. **Backend Authentication Fix** 🔧
+
+Fixed critical authentication bug that was preventing provider registration from saving.
+
+#### Problem:
+- JWT token stored user ID as string
+- Database query expected integer type
+- SQL error: `operator does not exist: integer = character varying`
+
+#### Solution:
+```python
+# backend/app/deps.py:43
+user_id = int(payload.get("sub"))  # Convert to integer before DB query
+```
+
+#### Testing:
+- Logged out and logged back in with OTP to get fresh JWT token
+- Successfully registered as provider with all form data
+- Database verified: user role updated to "provider", profile created
+
+**Files Modified:**
+- `backend/app/deps.py` - JWT user ID conversion
+
+---
+
+### 3. **Profile Features Implementation** 📱
+
+Implemented three major profile features as requested by user.
+
+#### 3.1 Wasifu (Edit Profile) Screen ✅
+
+**Features:**
+- Editable name field with "required" validation
+- Editable email field with format validation (optional)
+- Read-only phone number (security - cannot be changed)
+- Save button with client-side validation
+- Cancel button to discard changes
+- Clean Material 3 design
+
+**Validation Rules:**
+- Name: Required field
+- Email: Optional but must match pattern `[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+`
+- Phone: Display only with explanation text
+
+**Implementation:**
+```kotlin
+// Validation before save
+if (name.isBlank()) {
+    nameError = "Jina ni lazima"
+    hasError = true
+}
+
+if (email.isNotBlank()) {
+    val emailPattern = "[a-zA-Z0-9._-]+@[a-z]+\\.+[a-z]+"
+    if (!email.matches(emailPattern.toRegex())) {
+        emailError = "Barua pepe si sahihi"
+        hasError = true
+    }
+}
+```
+
+**File Created:** `EditProfileScreen.kt` (207 lines)
+
+---
+
+#### 3.2 Kuhusu (About) Screen ✅
+
+**Features:**
+- App logo and name with version number (1.0.0)
+- App description in Swahili: "Kwa Huduma na Bidhaa bora"
+- Contact information section:
+  - Email: info@hubi.co.tz
+  - Phone: +255 123 456 789
+  - Website: www.hubi.co.tz
+- Legal section with placeholder buttons:
+  - Masharti ya Matumizi (Terms of Service)
+  - Sera ya Faragha (Privacy Policy)
+- Copyright notice: "© 2025 Hubi. Haki zote zimehifadhiwa."
+- Scrollable layout with card sections
+
+**File Created:** `AboutScreen.kt` (227 lines)
+
+---
+
+#### 3.3 Picha (Photo Upload) Feature ✅
+
+**Features:**
+- Modern Android Photo Picker (no storage permissions needed!)
+- Launches when "Picha" menu item is tapped
+- Saves selected photo URI to DataStore preferences
+- Profile screen displays photo using Coil's AsyncImage
+- Falls back to Hubi logo if no photo selected
+
+**Technical Implementation:**
+```kotlin
+// MainActivity.kt - Photo picker registration
+private val photoPickerLauncher = registerForActivityResult(
+    ActivityResultContracts.PickVisualMedia()
+) { uri ->
+    uri?.let {
+        val userPreferences = UserPreferences(applicationContext)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            userPreferences.setPhotoUrl(it.toString())
+        }
+    }
+}
+
+// Launch photo picker
+photoPickerLauncher.launch(
+    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+)
+```
+
+**Permissions Added:**
+- `android.permission.CAMERA` in AndroidManifest.xml
+
+**Files Modified:**
+- `MainActivity.kt` - Photo picker launcher and navigation
+- `AndroidManifest.xml` - Camera permission
+
+---
+
+#### 3.4 Profile Screen Text Updates ✅
+
+**Changes:**
+- "Profili" → "Wasifu" (Profile)
+- "Maudhui yangu" → "Miadi" (My Appointments)
+- Updated subtitles for consistency
+
+**File Modified:** `ProfileScreen.kt`
+
+---
+
+### 4. **Navigation Integration** 🗺️
+
+**Screens Added to Navigation:**
+- `Screen.About` - About screen
+- `Screen.EditProfile` - Edit Profile screen
+
+**Navigation Flow:**
+- Profile → Wasifu → Edit Profile → Save → Profile
+- Profile → Kuhusu → About → Back → Profile
+- Profile → Picha → Photo Picker → Select → Profile (photo updated)
+
+**Back Button Handling:**
+```kotlin
+Screen.ProviderRegistration, Screen.About, Screen.EditProfile -> {
+    currentScreen = Screen.Profile
+}
+```
+
+---
+
+### 5. **Git Commits - Organized by Logical Units** 📝
+
+Created **9 well-organized commits**:
+
+1. **`4f8af80`** - `fix(backend): convert JWT user ID from string to integer`
+2. **`ee36a1d`** - `feat(backend): implement OTP-based authentication system`
+3. **`43dde1d`** - `feat(android): implement OTP-based phone authentication`
+4. **`3522159`** - `feat(android): implement provider registration screen`
+5. **`b540af4`** - `refactor(android): update profile screen text to Swahili`
+6. **`94c3228`** - `feat(android): implement About screen (Kuhusu)`
+7. **`5a43c07`** - `feat(android): implement Edit Profile screen (Hariri Wasifu)`
+8. **`5a5f88f`** - `feat(android): implement photo upload and profile navigation`
+9. **`b65a225`** - `docs: update session summary with latest work`
+
+**Branch Status:**
+- All code changes committed
+- 30 commits ahead of origin
+- Design screenshots not committed (temporary files)
+
+---
+
+### 6. **Files Created/Modified Summary**
+
+#### Files Created (8):
+1. `app/src/main/java/com/africapoa/hubi/ui/screens/AboutScreen.kt` - About screen
+2. `app/src/main/java/com/africapoa/hubi/ui/screens/EditProfileScreen.kt` - Edit Profile screen
+3. `app/src/main/java/com/africapoa/hubi/ui/screens/LoginScreen.kt` - OTP login
+4. `app/src/main/java/com/africapoa/hubi/ui/screens/OTPVerificationScreen.kt` - OTP verify
+5. `app/src/main/java/com/africapoa/hubi/ui/screens/ProviderRegistrationScreen.kt` - Provider reg
+6. `app/src/main/java/com/africapoa/hubi/data/auth/AuthRepository.kt` - Auth API client
+7. `app/src/main/java/com/africapoa/hubi/utils/AppSignatureHelper.kt` - SMS signature
+8. `app/src/main/java/com/africapoa/hubi/utils/SMSHelper.kt` - SMS Retriever API
+
+#### Files Modified (11):
+1. `app/src/main/AndroidManifest.xml` - Camera permission
+2. `app/src/main/java/com/africapoa/hubi/MainActivity.kt` - Navigation, photo picker
+3. `app/src/main/java/com/africapoa/hubi/preferences/UserPreferences.kt` - Auth token storage
+4. `app/src/main/java/com/africapoa/hubi/ui/screens/ProfileScreen.kt` - Text updates
+5. `app/src/main/java/com/africapoa/hubi/ui/theme/Color.kt` - Theme colors
+6. `app/src/main/java/com/africapoa/hubi/utils/IOUtils.kt` - HTTP utilities
+7. `app/build.gradle.kts` - Dependencies
+8. `gradle/libs.versions.toml` - Version catalog
+9. `backend/app/deps.py` - JWT fix
+10. `backend/app/api/v1/auth.py` - OTP endpoints
+11. `backend/app/models/user.py` - Auth provider fields
+
+---
+
+## Next Session - Recommended Tasks 🚀
+
+### High Priority:
+1. **Fix MapView Configuration Issue** 🗺️
+   - App crashes when navigating to Map screen
+   - Error: `MapLibreConfigurationException: Using MapView requires calling MapLibre.getInstance()`
+   - Need to initialize MapLibre in MainActivity.onCreate() before any MapView is created
+
+2. **Implement Remaining Profile Features** 📋
+   - **Arifa (Notifications)** - Notification settings screen
+   - **Vipenzi (Favorites)** - Saved/favorite service providers list
+   - **Malipo (Payments)** - Payment history screen
+   - **Tathmini (Reviews)** - User reviews/ratings screen
+   - **Msaada (Help)** - Help/FAQ screen
+
+3. **Backend Photo Upload API** 📸
+   - Currently photo is stored locally in DataStore
+   - Need endpoint to upload photo to server
+   - Store photo URL in database user table
+   - Implement image resizing/compression
+
+4. **Provider Profile Display** 👤
+   - Create screen to view provider's public profile
+   - Show business name, services, prices, ratings
+   - Display on map and in search results
+
+5. **Booking Flow Enhancements** 📅
+   - Connect real provider data to booking screen
+   - Implement date/time picker for scheduling
+   - Add service selection from provider's offerings
+
+### Medium Priority:
+6. **Image Handling Improvements**
+   - Compress images before saving
+   - Add image cropping functionality
+   - Support camera capture (not just gallery)
+
+7. **Search & Filter Enhancements**
+   - Category filtering on Discover screen
+   - Location-based search
+   - Price range filters
+
+8. **Testing & Quality**
+   - Add unit tests for ViewModel logic
+   - Test OTP flow end-to-end
+   - Test provider registration validation
+
+### Low Priority:
+9. **UI Polish**
+   - Add loading states
+   - Improve error messages
+   - Add animations/transitions
+
+10. **Backend Enhancements**
+    - Implement actual SMS sending (Twilio/AfricasTalking)
+    - Add rate limiting for OTP requests
+    - Implement refresh token logic
+
+---
+
+## Previous Sessions (2025-11-12 Earlier): SMS Retriever API & Profile Features
 
 ### 1. **Database Connection Issue - RESOLVED** ✅
 
