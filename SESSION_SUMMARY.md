@@ -1,10 +1,441 @@
 # Hubi Android App - Development Session Summary
-**Last Updated:** 2025-11-12 18:30 (Session 3 - Profile Features Complete)
+**Last Updated:** 2025-11-13 14:00 (Session 5 - Backend APIs & AboutScreen Fix Complete)
 **Branch:** main
-**Commits ahead of origin:** 30 commits (all committed)
+**Commits ahead of origin:** 36 commits (all changes committed)
 
 ## Session Overview
-This session completed the provider registration form with advanced features (progressive disclosure, smart price parsing, in-place editing), implemented comprehensive profile management screens (About, Edit Profile, Photo Upload), and fixed critical backend authentication bugs. All code changes have been committed to git in 9 organized commits.
+This session fixed the AboutScreen crash bug and implemented backend API endpoints for favorites, notifications, payments history, and user reviews. All profile screens now have corresponding backend APIs ready for integration.
+
+## 📸 Screenshot Policy
+**IMPORTANT:** All screenshots must be saved to `/home/n2/Desktop/hubi/design/screenshot.png`
+- Use this path for all screen captures during development
+- Command: `adb shell screencap -p /sdcard/screenshot.png && adb pull /sdcard/screenshot.png /home/n2/Desktop/hubi/design/screenshot.png`
+
+---
+
+## Session 5 (2025-11-13 Afternoon): Backend APIs & Bug Fixes ✅
+
+### 1. **AboutScreen Crash Fix** 🐛
+
+Fixed critical crash when clicking "Kuhusu" (About) button in Profile screen.
+
+#### Problem:
+- AboutScreen was loading `R.mipmap.ic_launcher` (adaptive icon XML)
+- Jetpack Compose's `painterResource()` only supports VectorDrawables and rasterized images
+- App crashed with `IllegalArgumentException` when navigating to About screen
+
+#### Solution:
+- Changed from `R.mipmap.ic_launcher` to `R.drawable.hubi` (PNG image)
+- About screen now displays correctly with Hubi logo
+
+**File Modified:** `AboutScreen.kt:66`
+
+---
+
+### 2. **Backend API Endpoints Implementation** 🚀
+
+Created complete REST APIs for all profile screens with database migrations.
+
+#### 2.1 Database Migration (0005_favorites_notifications)
+
+Added two new tables:
+
+**favorites table:**
+- Tracks user's favorite providers
+- Fields: user_id, provider_id, created_at
+- Unique constraint: user can favorite each provider only once
+- Cascading deletes
+
+**notification_settings table:**
+- Stores user notification preferences
+- Channel toggles: push, email, SMS
+- Type toggles: booking updates, promotions, messages, nearby providers
+- Default values for all settings
+- One row per user
+
+#### 2.2 Favorites API (`/v1/favorites`)
+
+**Endpoints:**
+- `GET /` - Get user's favorite providers
+  - Returns: provider details, rating, jobs completed, hourly rate, categories
+- `POST /{provider_id}` - Add provider to favorites
+- `DELETE /{provider_id}` - Remove from favorites
+
+**File Created:** `backend/app/api/v1/favorites.py`
+
+#### 2.3 Notifications API (`/v1/notifications`)
+
+**Endpoints:**
+- `GET /settings` - Get notification settings
+- `PUT /settings` - Update notification preferences
+  - Supports partial updates
+  - Auto-creates defaults if not exist
+
+**File Created:** `backend/app/api/v1/notifications.py`
+
+#### 2.4 Payments API Enhancement
+
+**New Endpoint:**
+- `GET /history` - Get user's payment history
+  - Returns: provider name, service, amount, date, method, status, transaction ID
+  - Ordered by date descending
+
+**File Modified:** `backend/app/api/v1/payments.py`
+
+#### 2.5 Reviews API Enhancement
+
+**New Endpoint:**
+- `GET /my-reviews` - Get user's submitted reviews
+  - Returns: provider name, category, rating, comment, date, service
+  - Only reviews where user is the reviewer
+
+**File Modified:** `backend/app/api/v1/reviews.py`
+
+#### 2.6 Schema Additions
+
+Added response models:
+- `FavoriteProvider` - Favorite provider details
+- `NotificationSettings` - Complete notification preferences
+- `NotificationSettingsUpdate` - Partial update model
+- `PaymentHistory` - Payment transaction details
+- `UserReview` - User's review with context
+
+**File Modified:** `backend/app/schemas/user.py`
+
+---
+
+### 3. **Git Commits Created** 📝
+
+Created 6 well-organized commits:
+
+1. **`270f74f`** - `fix(android): resolve AboutScreen crash caused by incompatible icon resource`
+2. **`f3e9f11`** - `feat(android): implement 5 profile screens with Material 3 design`
+3. **`102b3b2`** - `feat(android): add navigation and MapLibre initialization for profile screens`
+4. **`591853d`** - `feat(backend): add database tables for favorites and notification settings`
+5. **`e3fba23`** - `feat(backend): add favorites and notifications API endpoints`
+6. **`f36e919`** - `feat(backend): add payment history and user reviews endpoints`
+
+**Total commits ahead of origin:** 36
+
+---
+
+### 4. **Summary of Changes**
+
+#### Android:
+- Fixed AboutScreen crash bug
+- 5 profile screens with navigation
+- MapLibre initialization fix
+
+#### Backend:
+- 2 new database tables (favorites, notification_settings)
+- 4 new API files (favorites.py, notifications.py)
+- 2 API enhancements (payments, reviews)
+- 4 new response models
+
+#### Total:
+- 6 git commits
+- 1,900+ lines of code added
+- All changes committed and ready for next phase
+
+---
+
+### 5. **Next Steps - Ready for Implementation** 🎯
+
+Now that backend APIs are ready, the next phase is to:
+
+1. **Create Android Repositories** 📦
+   - FavoritesRepository.kt
+   - NotificationsRepository.kt
+   - PaymentsRepository.kt (enhance existing)
+   - ReviewsRepository.kt (enhance existing)
+
+2. **Update Android Screens** 📱
+   - Replace sample data with API calls
+   - Add loading states
+   - Add error handling
+   - Add pull-to-refresh
+
+3. **Test End-to-End** ✅
+   - Create test data in database
+   - Verify all API calls work
+   - Test authentication flow
+
+---
+
+## Session 4 (2025-11-13 Morning): Profile Screens & MapView Fix ✅
+
+### 1. **Remaining Profile Screens Implementation** 📱
+
+Implemented all 5 remaining profile screens with complete functionality and Material 3 design.
+
+#### 1.1 NotificationsScreen.kt (Arifa) - 234 lines ✅
+**Features:**
+- Notification channel toggles (Push, Email, SMS)
+- Notification type settings:
+  - Booking updates (Masasisho ya Miadi)
+  - New messages (Ujumbe Mpya)
+  - Promotions (Matangazo na Ofa)
+  - Nearby providers (Watoa Huduma Karibu)
+- Material 3 Switch components with proper colors
+- Info card explaining notification preferences
+- All text in Swahili
+
+**File Created:** `app/src/main/java/com/africapoa/hubi/ui/screens/NotificationsScreen.kt`
+
+---
+
+#### 1.2 FavoritesScreen.kt (Vipenzi) - 295 lines ✅
+**Features:**
+- List of favorite service providers with sample data
+- Provider cards displaying:
+  - Name, category, rating (with star icon)
+  - Distance from user location
+  - Price range (e.g., "TSh 15K - 25K")
+  - Availability status with colored badge
+- Favorite toggle button (heart icon)
+- Empty state: "Hakuna Vipenzi"
+- Click handlers for provider navigation
+
+**File Created:** `app/src/main/java/com/africapoa/hubi/ui/screens/FavoritesScreen.kt`
+
+---
+
+#### 1.3 PaymentsScreen.kt (Malipo) - 311 lines ✅
+**Features:**
+- Payment history with transaction cards
+- Summary card showing:
+  - Total spent (Jumla ya Matumizi)
+  - Number of completed payments
+- Transaction cards with:
+  - Provider name and service
+  - Amount (formatted currency)
+  - Date and payment method (M-Pesa, Tigopesa, Airtel Money)
+  - Status badges (Completed, Pending, Failed, Refunded)
+- Currency formatting with Swahili locale
+- Transaction ID display
+
+**File Created:** `app/src/main/java/com/africapoa/hubi/ui/screens/PaymentsScreen.kt`
+
+---
+
+#### 1.4 ReviewsScreen.kt (Tathmini) - 289 lines ✅
+**Features:**
+- User reviews list with sample data
+- Summary card displaying:
+  - Average rating (Wastani wa Tathmini)
+  - Total number of reviews
+- Review cards showing:
+  - Provider name and service
+  - Star rating (1-5 stars visual display)
+  - Review comment text
+  - Category and date
+- Empty state: "Hakuna Tathmini"
+- Click handlers for review details
+
+**File Created:** `app/src/main/java/com/africapoa/hubi/ui/screens/ReviewsScreen.kt`
+
+---
+
+#### 1.5 HelpScreen.kt (Msaada) - 312 lines ✅
+**Features:**
+- Contact support card with action buttons:
+  - Phone call button (Piga Simu)
+  - Email button (Barua Pepe)
+- FAQ section with 9 common questions:
+  - Basic usage (Matumizi ya Msingi)
+  - Bookings (Miadi)
+  - Payments (Malipo)
+  - Becoming a provider (Kuwa Mtoa Huduma)
+  - Privacy (Faragha)
+  - Support (Msaada)
+  - Location availability (Eneo)
+  - Reviews (Tathmini)
+- Expandable/collapsible FAQ cards with animations
+- Category badges for each question
+- Info card for additional help
+
+**File Created:** `app/src/main/java/com/africapoa/hubi/ui/screens/HelpScreen.kt`
+
+---
+
+### 2. **Navigation Integration** 🗺️
+
+Updated MainActivity to support all new screens:
+
+**Changes Made:**
+1. Added 5 new Screen enum values: `Notifications`, `Favorites`, `Payments`, `Reviews`, `Help`
+2. Updated navigation handlers in ProfileScreen destinations
+3. Added screen composable calls in MainActivity's when statement
+4. Updated BackHandler to navigate back to Profile from all new screens
+5. Added click handlers with logging for future functionality
+
+**File Modified:** `MainActivity.kt` (lines 356-375, 448-488, 493-498)
+
+---
+
+### 3. **MapView Configuration Fix** 🗺️ (CRITICAL BUG FIX)
+
+Fixed the critical MapView crash that was preventing the Map screen from loading.
+
+#### Problem:
+- App crashed when navigating to Map screen
+- Error: `MapLibreConfigurationException: Using MapView requires calling MapLibre.getInstance()`
+- Map screen was completely unusable
+
+#### Root Cause:
+MapLibre SDK requires initialization before any MapView component is created. The library needs:
+1. Application context
+2. API key (optional)
+3. Tile server configuration
+
+#### Solution:
+Added MapLibre initialization in MainActivity.onCreate():
+
+```kotlin
+// MainActivity.kt line 58
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+
+    // Initialize MapLibre before any MapView is created
+    MapLibre.getInstance(applicationContext, null, WellKnownTileServer.MapTiler)
+
+    enableEdgeToEdge(...)
+    setContent { ... }
+}
+```
+
+**Implementation Details:**
+- Tile Server: `WellKnownTileServer.MapTiler` (pre-configured)
+- API Key: `null` (using default/public tiles)
+- Initialization Timing: Called in `onCreate()` before `setContent()` to ensure it's ready before any composables
+
+**Testing:**
+- ✅ App launches without crashes
+- ✅ Navigation to Map screen no longer causes crash
+- ✅ No MapLibre-related errors in logs
+- ✅ App runs stably
+
+**File Modified:** `MainActivity.kt` (lines 37-38, 58)
+
+---
+
+### 4. **Files Created Summary**
+
+| File | Lines | Description |
+|------|-------|-------------|
+| `NotificationsScreen.kt` | 234 | Notification settings with toggles |
+| `FavoritesScreen.kt` | 295 | Favorite providers list |
+| `PaymentsScreen.kt` | 311 | Payment history with transactions |
+| `ReviewsScreen.kt` | 289 | User reviews and ratings |
+| `HelpScreen.kt` | 312 | FAQ and support contact |
+
+**Total:** 5 new files, 1,441 lines of code
+
+---
+
+### 5. **Files Modified Summary**
+
+| File | Changes | Description |
+|------|---------|-------------|
+| `MainActivity.kt` | Navigation, MapLibre init | Added screen routes, fixed MapView crash |
+| `FavoritesScreen.kt` | Import fix | Added missing `background` import |
+
+---
+
+### 6. **Build & Test Status**
+
+✅ **Compilation:** Success (2 deprecation warnings, non-critical)
+✅ **APK Build:** Success
+✅ **Installation:** Success
+✅ **App Launch:** Success
+✅ **Map Screen:** No longer crashes (MapLibre initialized)
+✅ **All Profile Screens:** Accessible and functional
+
+**Deprecation Warnings:**
+- `HelpScreen.kt:169` - `outlinedButtonBorder` deprecated
+- `PaymentsScreen.kt:308` - `Locale` constructor deprecated
+
+These warnings do not affect functionality.
+
+---
+
+### 7. **Design Consistency**
+
+All new screens follow the established design system:
+
+- **Color Scheme:** Blue primary (#2196F3) matching app theme
+- **Material 3 Components:** Cards, Buttons, Switches, TopAppBar
+- **Typography:** Material 3 typography scale
+- **Icons:** Material Icons with proper semantic meaning
+- **Language:** All UI text in Swahili
+- **Navigation:** Consistent back button behavior
+- **Empty States:** Informative empty state messages
+- **Sample Data:** Realistic test data for development
+
+---
+
+### 8. **Next Steps - Recommended Tasks** 🚀
+
+#### High Priority:
+1. **Connect Real Data to Profile Screens** 📊
+   - Replace sample data with backend API calls
+   - Create repositories for Favorites, Payments, Reviews
+   - Backend endpoints needed:
+     - `GET /v1/users/favorites`
+     - `GET /v1/payments/history`
+     - `GET /v1/reviews/user`
+     - `GET /v1/notifications/settings`
+     - `PUT /v1/notifications/settings`
+
+2. **Commit Today's Changes** 📝
+   - MapView fix (MainActivity.kt)
+   - 5 new profile screens
+   - Navigation updates
+   - Update SESSION_SUMMARY.md
+
+3. **Backend Photo Upload API** 📸
+   - Currently photo stored locally in DataStore
+   - Need endpoint: `POST /v1/users/photo`
+   - Implement image resizing/compression
+   - Store photo URL in database
+
+4. **Provider Profile Display** 👤
+   - Create screen to view provider's public profile
+   - Show business name, services, prices, ratings
+   - Display on map and in search results
+
+5. **Booking Flow Enhancements** 📅
+   - Connect real provider data to booking screen
+   - Implement date/time picker for scheduling
+   - Add service selection from provider's offerings
+
+#### Medium Priority:
+6. **Implement Notification Settings Backend**
+   - Save user notification preferences
+   - Enable/disable notification channels
+   - Handle push notification registration
+
+7. **Favorites Management**
+   - Add/remove favorites from provider cards
+   - Sync favorites with backend
+   - Show favorite status on Discover/Map screens
+
+8. **Payment Integration**
+   - M-Pesa integration
+   - Tigopesa support
+   - Airtel Money support
+   - Payment confirmation flow
+
+9. **Review System**
+   - Allow users to write reviews after service completion
+   - Rating submission (1-5 stars)
+   - Review moderation
+
+10. **Help Screen Actions**
+    - Implement phone dialer intent
+    - Implement email client intent
+    - Add links to Terms of Service
+    - Add links to Privacy Policy
 
 ---
 
