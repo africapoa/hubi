@@ -161,6 +161,132 @@ suspend fun upload(url: String, fileToUpload: File, setHeaders: SetHeaders?): St
         } ?: ""
     }
 
+suspend fun delete(url: String, setHeaders: SetHeaders? = null): String {
+    return withContext(Dispatchers.IO) {
+        (URL(url).openConnection() as? HttpURLConnection)?.run {
+            requestMethod = "DELETE"
+            connectTimeout = 10000  // 10 seconds
+            readTimeout = 30000
+            setHeaders?.set(this)
+
+            try {
+                Log.d("HTTP DELETE", "Deleting at URL: $url")
+
+                // Check response code
+                val code = responseCode
+                Log.d("HTTP DELETE", "Response code: $code")
+
+                // Read response
+                val responseData = if (code in 200..299) {
+                    inputStream.readBytes()
+                } else {
+                    errorStream?.readBytes() ?: ByteArray(0)
+                }
+
+                val responseText = String(responseData)
+                Log.d("HTTP DELETE", "Response: $responseText")
+
+                responseText
+            } catch (e: IOException) {
+                Log.e("HTTP DELETE Error", "Failed to delete at URL: $url", e)
+                Log.e("HTTP DELETE Error", "Response code: $responseCode, Response message: $responseMessage")
+                ""
+            } finally {
+                disconnect()
+            }
+        } ?: ""
+    }
+}
+
+suspend fun put(url: String, data: String, setHeaders: SetHeaders? = null): String {
+    return withContext(Dispatchers.IO) {
+        val dataBytes = data.toByteArray()
+        (URL(url).openConnection() as? HttpURLConnection)?.run {
+            requestMethod = "PUT"
+            connectTimeout = 10000  // 10 seconds
+            readTimeout = 30000
+            setRequestProperty("Content-Length", dataBytes.size.toString())
+            setHeaders?.set(this)
+            doOutput = true
+
+            try {
+                Log.d("HTTP PUT", "Putting to URL: $url")
+                Log.d("HTTP PUT", "Request data: $data")
+
+                // Write request body
+                BufferedOutputStream(outputStream).use { out -> out.write(dataBytes) }
+
+                // Check response code
+                val code = responseCode
+                Log.d("HTTP PUT", "Response code: $code")
+
+                // Read response
+                val responseData = if (code in 200..299) {
+                    inputStream.readBytes()
+                } else {
+                    errorStream?.readBytes() ?: ByteArray(0)
+                }
+
+                val responseText = String(responseData)
+                Log.d("HTTP PUT", "Response: $responseText")
+
+                responseText
+            } catch (e: IOException) {
+                Log.e("HTTP PUT Error", "Failed to put to URL: $url", e)
+                Log.e("HTTP PUT Error", "Response code: $responseCode, Response message: $responseMessage")
+                ""
+            } finally {
+                disconnect()
+            }
+        } ?: ""
+    }
+}
+
+// Convenience functions for JSON requests
+suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): String {
+    return get(url, object : SetHeaders {
+        override fun set(con: HttpURLConnection?) {
+            con?.setRequestProperty("Content-Type", "application/json")
+            headers.forEach { (key, value) ->
+                con?.setRequestProperty(key, value)
+            }
+        }
+    })
+}
+
+suspend fun postJson(url: String, data: String, headers: Map<String, String> = emptyMap()): String {
+    return post(url, data, object : SetHeaders {
+        override fun set(con: HttpURLConnection?) {
+            con?.setRequestProperty("Content-Type", "application/json")
+            headers.forEach { (key, value) ->
+                con?.setRequestProperty(key, value)
+            }
+        }
+    })
+}
+
+suspend fun putJson(url: String, data: String, headers: Map<String, String> = emptyMap()): String {
+    return put(url, data, object : SetHeaders {
+        override fun set(con: HttpURLConnection?) {
+            con?.setRequestProperty("Content-Type", "application/json")
+            headers.forEach { (key, value) ->
+                con?.setRequestProperty(key, value)
+            }
+        }
+    })
+}
+
+suspend fun deleteJson(url: String, headers: Map<String, String> = emptyMap()): String {
+    return delete(url, object : SetHeaders {
+        override fun set(con: HttpURLConnection?) {
+            con?.setRequestProperty("Content-Type", "application/json")
+            headers.forEach { (key, value) ->
+                con?.setRequestProperty(key, value)
+            }
+        }
+    })
+}
+
 interface SetHeaders {
     fun set(con: HttpURLConnection?)
 }
