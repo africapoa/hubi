@@ -9,6 +9,7 @@ from app.api.v1 import (
     jobs,
     notifications,
     payments,
+    provider_dashboard,
     providers,
     reviews,
     uploads,
@@ -28,3 +29,4 @@ router.include_router(uploads.router)
 router.include_router(discovery.router)
 router.include_router(favorites.router)
 router.include_router(notifications.router)
+router.include_router(provider_dashboard.router)
