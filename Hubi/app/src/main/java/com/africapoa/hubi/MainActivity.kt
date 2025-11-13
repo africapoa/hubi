@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
                 var initialSelectedProviderId by rememberSaveable { mutableStateOf<Int?>(null) }
                 var currentAreaName by rememberSaveable { mutableStateOf<String?>(null) }
                 var bookingProvider by remember { mutableStateOf<ServiceProvider?>(null) }
+                var profileProvider by remember { mutableStateOf<ServiceProvider?>(null) }
                 var activeJob by remember { mutableStateOf<ActiveJobState?>(null) }
 
                 val openMap: () -> Unit = {
@@ -227,6 +228,9 @@ class MainActivity : ComponentActivity() {
                         Screen.Reviews, Screen.Help -> {
                             currentScreen = Screen.Profile
                         }
+                        Screen.ProviderProfile -> {
+                            currentScreen = previousScreen
+                        }
                         Screen.Login, Screen.Discover -> {
                             // Let the system handle it (exit app)
                         }
@@ -280,7 +284,11 @@ class MainActivity : ComponentActivity() {
                         Screen.Map -> MapScreen(
                             providers = discoveryData.providers,
                             onBack = { currentScreen = Screen.Discover },
-                            onProviderSelected = {},
+                            onProviderSelected = { provider ->
+                                profileProvider = provider
+                                previousScreen = Screen.Map
+                                currentScreen = Screen.ProviderProfile
+                            },
                             onBookProvider = { provider -> openBooking(provider) },
                             initialSelectedProviderId = initialSelectedProviderId,
                             areaName = currentAreaName,
@@ -493,6 +501,34 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = Screen.Profile
                             }
                         )
+
+                        Screen.ProviderProfile -> {
+                            val provider = profileProvider
+                            if (provider == null) {
+                                currentScreen = previousScreen
+                            } else {
+                                ProviderProfileScreen(
+                                    provider = provider,
+                                    onBackClick = {
+                                        profileProvider = null
+                                        currentScreen = previousScreen
+                                    },
+                                    onBookClick = {
+                                        // Navigate to booking screen with this provider
+                                        bookingProvider = provider
+                                        previousScreen = Screen.ProviderProfile
+                                        currentScreen = Screen.Book
+                                    },
+                                    onCallClick = {
+                                        // Handle phone call
+                                        provider.phoneNumber?.let { phone ->
+                                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+                                            startActivity(intent)
+                                        }
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -544,7 +580,8 @@ private enum class Screen {
     Favorites,
     Payments,
     Reviews,
-    Help
+    Help,
+    ProviderProfile
 }
 
 private data class ActiveJobState(
