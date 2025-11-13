@@ -1,5 +1,6 @@
 package com.africapoa.hubi.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -94,12 +95,12 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
         )
         Spacer(Modifier.weight(1f))
         if (actionLabel != null && onActionClick != null) {
             TextButton(onClick = onActionClick) {
-                Text(actionLabel)
+                Text(actionLabel, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -113,7 +114,7 @@ fun RecentAreaCard(
 ) {
     Card(
         modifier = modifier
-            .width(140.dp)
+            .width(240.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -122,7 +123,7 @@ fun RecentAreaCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(90.dp)
+                    .height(150.dp)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             ) {
                 val imageUrl = area.imageUrl
@@ -140,13 +141,13 @@ fun RecentAreaCard(
                             .align(Alignment.Center),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("PICHA", color = Color.Gray)
+                        Text("PICHA", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             Column(
                 modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = area.name,
@@ -173,47 +174,30 @@ fun ProviderCard(
     modifier: Modifier = Modifier,
     onOpenNow: () -> Unit = {}
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
+    Column(
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Rounded square image with border and shadow
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+            Surface(
+                modifier = Modifier.size(80.dp),
+                shape = RoundedCornerShape(12.dp),
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Surface(
-                    modifier = Modifier.size(80.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    shadowElevation = 4.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    AsyncImage(
-                        model = provider.imageUrl,
-                        contentDescription = provider.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                        error = painterResource(R.drawable.hubi),
-                        placeholder = painterResource(R.drawable.hubi)
-                    )
-                }
-                // Rating below image
-                Text(
-                    text = "⭐ ${provider.rating}",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium
+                AsyncImage(
+                    model = provider.imageUrl,
+                    contentDescription = provider.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    error = painterResource(R.drawable.hubi),
+                    placeholder = painterResource(R.drawable.hubi)
                 )
             }
 
@@ -223,7 +207,7 @@ fun ProviderCard(
             ) {
                 Text(
                     text = provider.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -271,11 +255,18 @@ fun ProviderCard(
                     }
                 }
 
-                // Service type badges at the bottom
+                // Rating and service type badges at the bottom
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Rating
+                    Text(
+                        text = "⭐ ${provider.rating}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+
                     if (provider.acceptsHomeVisits) {
                         Surface(
                             shape = RoundedCornerShape(4.dp),
@@ -314,6 +305,15 @@ fun ProviderCard(
                 tint = MaterialTheme.colorScheme.primary
             )
         }
+
+        // Subtle divider
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        )
     }
 }
 

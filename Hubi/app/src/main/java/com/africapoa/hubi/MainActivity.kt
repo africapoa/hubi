@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 var previousScreen by rememberSaveable { mutableStateOf(Screen.Discover) }
+                var screenBeforeProfile by rememberSaveable { mutableStateOf(Screen.Discover) }
                 var initialSelectedProviderId by rememberSaveable { mutableStateOf<Int?>(null) }
                 var currentAreaName by rememberSaveable { mutableStateOf<String?>(null) }
                 var bookingProvider by remember { mutableStateOf<ServiceProvider?>(null) }
@@ -210,6 +211,8 @@ class MainActivity : ComponentActivity() {
                             currentScreen = Screen.Login
                         }
                         Screen.Book -> {
+                            // Restore profileProvider so ProviderProfile screen can display
+                            profileProvider = bookingProvider
                             bookingProvider = null
                             currentScreen = previousScreen
                         }
@@ -229,7 +232,8 @@ class MainActivity : ComponentActivity() {
                             currentScreen = Screen.Profile
                         }
                         Screen.ProviderProfile -> {
-                            currentScreen = previousScreen
+                            profileProvider = null
+                            currentScreen = screenBeforeProfile
                         }
                         Screen.Login, Screen.Discover -> {
                             // Let the system handle it (exit app)
@@ -268,6 +272,7 @@ class MainActivity : ComponentActivity() {
                             onSelectArea = { /* future action */ },
                             onSelectProvider = { provider ->
                                 profileProvider = provider
+                                screenBeforeProfile = Screen.Discover
                                 previousScreen = Screen.Discover
                                 currentScreen = Screen.ProviderProfile
                             },
@@ -290,6 +295,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { currentScreen = Screen.Discover },
                             onProviderSelected = { provider ->
                                 profileProvider = provider
+                                screenBeforeProfile = Screen.Map
                                 previousScreen = Screen.Map
                                 currentScreen = Screen.ProviderProfile
                             },
@@ -308,6 +314,8 @@ class MainActivity : ComponentActivity() {
                                     provider = provider,
                                     onBack = {
                                         bookingProvider = null
+                                        // Restore profileProvider so ProviderProfile screen can display
+                                        profileProvider = provider
                                         currentScreen = previousScreen
                                     },
                                     onBookingComplete = { bookedProvider, confirmation ->
@@ -526,7 +534,7 @@ class MainActivity : ComponentActivity() {
                                     provider = provider,
                                     onBackClick = {
                                         profileProvider = null
-                                        currentScreen = previousScreen
+                                        currentScreen = screenBeforeProfile
                                     },
                                     onBookClick = {
                                         // Navigate to booking screen with this provider
