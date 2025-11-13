@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -9,6 +10,56 @@ from app.schemas.job import Review as ReviewSchema
 from app.schemas.job import ReviewCreate
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+
+class UserReview(BaseModel):
+    id: int
+    provider_name: str
+    provider_category: str
+    rating: float
+    comment: str | None
+    date: str
+    service_name: str
+
+
+@router.get("/my-reviews", response_model=list[UserReview])
+def get_my_reviews(
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Get current user's reviews"""
+    reviews = db.execute(
+        """
+        SELECT
+            r.id,
+            u.name as provider_name,
+            sc.name_sw as provider_category,
+            r.rating::float,
+            r.comment,
+            to_char(r.created_at, 'YYYY-MM-DD') as date,
+            j.title as service_name
+        FROM reviews r
+        JOIN jobs j ON r.job_id = j.id
+        JOIN users u ON r.reviewee_user_id = u.id
+        LEFT JOIN service_categories sc ON j.category_id = sc.id
+        WHERE r.reviewer_user_id = :user_id
+        ORDER BY r.created_at DESC
+        """,
+        {"user_id": current_user.id}
+    ).mappings().all()
+
+    return [
+        UserReview(
+            id=r["id"],
+            provider_name=r["provider_name"],
+            provider_category=r["provider_category"] or "Huduma",
+            rating=float(r["rating"]),
+            comment=r["comment"],
+            date=r["date"],
+            service_name=r["service_name"],
+        )
+        for r in reviews
+    ]
 
 
 @router.get("/provider/{provider_id}", response_model=list[ReviewSchema])
