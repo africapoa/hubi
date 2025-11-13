@@ -40,7 +40,13 @@ data class ProviderRegistrationRequest(
     @SerializedName("categories") val categories: List<String>,
     @SerializedName("bio") val bio: String,
     @SerializedName("service_area") val serviceArea: String,
-    @SerializedName("years_experience") val yearsExperience: Int
+    @SerializedName("years_experience") val yearsExperience: Int,
+    // Service location fields (Phase 1)
+    @SerializedName("business_address") val businessAddress: String? = null,
+    @SerializedName("business_location_lat") val businessLocationLat: Double? = null,
+    @SerializedName("business_location_lng") val businessLocationLng: Double? = null,
+    @SerializedName("accepts_home_visits") val acceptsHomeVisits: Boolean = true,
+    @SerializedName("accepts_at_location") val acceptsAtLocation: Boolean = false
 )
 
 data class ProviderRegistrationResponse(

@@ -111,6 +111,11 @@ object AuthRepository {
      * @param bio Business description
      * @param serviceArea Service area/location
      * @param yearsExperience Years of experience
+     * @param businessAddress Physical business address (optional)
+     * @param businessLocationLat Business latitude (optional)
+     * @param businessLocationLng Business longitude (optional)
+     * @param acceptsHomeVisits Whether provider comes to customer (default: true)
+     * @param acceptsAtLocation Whether customer comes to provider (default: false)
      * @return ProviderRegistrationResponse indicating success or failure
      */
     suspend fun registerAsProvider(
@@ -119,7 +124,12 @@ object AuthRepository {
         categories: List<String>,
         bio: String,
         serviceArea: String,
-        yearsExperience: Int
+        yearsExperience: Int,
+        businessAddress: String? = null,
+        businessLocationLat: Double? = null,
+        businessLocationLng: Double? = null,
+        acceptsHomeVisits: Boolean = true,
+        acceptsAtLocation: Boolean = false
     ): Result<ProviderRegistrationResponse> {
         return try {
             val baseUrl = BuildConfig.API_URL.trimEnd('/')
@@ -130,7 +140,12 @@ object AuthRepository {
                 categories = categories,
                 bio = bio,
                 serviceArea = serviceArea,
-                yearsExperience = yearsExperience
+                yearsExperience = yearsExperience,
+                businessAddress = businessAddress,
+                businessLocationLat = businessLocationLat,
+                businessLocationLng = businessLocationLng,
+                acceptsHomeVisits = acceptsHomeVisits,
+                acceptsAtLocation = acceptsAtLocation
             )
             val requestJson = gson.toJson(request)
 
