@@ -8,75 +8,48 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
-data class Review(
-    val id: String,
-    val providerName: String,
-    val providerCategory: String,
-    val rating: Double,
-    val comment: String,
-    val date: String,
-    val serviceName: String
-)
+import com.africapoa.hubi.data.reviews.ReviewsRepository
+import com.africapoa.hubi.data.reviews.UserReviewDto
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReviewsScreen(
     onBack: () -> Unit = {},
-    onReviewClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    // Sample data - replace with real data from repository
-    val reviews = remember {
-        listOf(
-            Review(
-                id = "1",
-                providerName = "Mama Neema",
-                providerCategory = "Upishi",
-                rating = 5.0,
-                comment = "Chakula kilikuwa kitamu sana! Nitamwita tena bila shaka.",
-                date = "2025-11-10",
-                serviceName = "Kupika chakula"
-            ),
-            Review(
-                id = "2",
-                providerName = "John Cleaning Services",
-                providerCategory = "Usafi",
-                rating = 4.5,
-                comment = "Kazi nzuri, lakini alichelewa kidogo. Lakini nyumba ilikuswa vizuri sana.",
-                date = "2025-11-08",
-                serviceName = "Usafi wa nyumba"
-            ),
-            Review(
-                id = "3",
-                providerName = "Fundi Juma",
-                providerCategory = "Ujenzi",
-                rating = 4.0,
-                comment = "Kazi nzuri. Dirisha sasa linafunguka vizuri.",
-                date = "2025-11-05",
-                serviceName = "Ukarabati wa dirisha"
-            ),
-            Review(
-                id = "4",
-                providerName = "Beauty by Grace",
-                providerCategory = "Uzuri",
-                rating = 5.0,
-                comment = "Mrembo sana! Nywele zangu zinaonekana vizuri. Asante!",
-                date = "2025-11-03",
-                serviceName = "Kutengeneza nywele"
-            )
-        )
+    val context = LocalContext.current
+    val repository = remember { ReviewsRepository(context) }
+    val scope = rememberCoroutineScope()
+
+    var reviews by remember { mutableStateOf<List<UserReviewDto>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val loadReviews: suspend () -> Unit = {
+        errorMessage = null
+        repository.getMyReviews()
+            .onSuccess { reviews = it }
+            .onFailure { errorMessage = it.message ?: "Kosa limetokea" }
+        isLoading = false
+        isRefreshing = false
     }
 
-    val averageRating = if (reviews.isNotEmpty()) {
-        reviews.map { it.rating }.average()
-    } else 0.0
+    LaunchedEffect(Unit) {
+        loadReviews()
+    }
+
+    val averageRating = if (reviews.isNotEmpty()) reviews.map { it.rating }.average() else 0.0
 
     Scaffold(
         modifier = modifier,
@@ -96,120 +69,133 @@ fun ReviewsScreen(
             )
         }
     ) { paddingValues ->
-        if (reviews.isEmpty()) {
-            // Empty state
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(32.dp)
-                ) {
-                    Icon(
-                        Icons.Default.RateReview,
-                        contentDescription = null,
-                        modifier = Modifier.size(80.dp),
-                        tint = Color.Gray
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "Hakuna Tathmini",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = Color.Gray
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Tathmini zako kwa watoa huduma zitaonekana hapa",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                scope.launch {
+                    isRefreshing = true
+                    loadReviews()
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Summary Card
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFF2196F3)
-                        )
+            },
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier.padding(20.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                        CircularProgressIndicator(color = Color(0xFF2196F3))
+                    }
+                }
+
+                errorMessage != null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(32.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "Wastani wa Tathmini",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Color.White.copy(alpha = 0.9f)
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Star,
-                                        contentDescription = null,
-                                        tint = Color(0xFFFFC107),
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = String.format("%.1f", averageRating),
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "${reviews.size}",
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                Text(
-                                    text = "Tathmini",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.9f)
-                                )
+                            Icon(
+                                Icons.Default.ErrorOutline,
+                                null,
+                                modifier = Modifier.size(80.dp),
+                                tint = Color(0xFFE53935)
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text("Kosa limetokea", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(errorMessage ?: "", textAlign = TextAlign.Center, color = Color.Gray)
+                            Spacer(Modifier.height(24.dp))
+                            Button(onClick = { scope.launch { isLoading = true; loadReviews() } }) {
+                                Icon(Icons.Default.Refresh, null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Jaribu Tena")
                             }
                         }
                     }
                 }
 
-                // Section Header
-                item {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Historia ya Tathmini",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(8.dp))
+                reviews.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.RateReview,
+                                null,
+                                modifier = Modifier.size(80.dp),
+                                tint = Color.Gray
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text("Hakuna Tathmini", style = MaterialTheme.typography.titleLarge, color = Color.Gray, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Tathmini ulizotoa zitaonekana hapa", style = MaterialTheme.typography.bodyMedium, color = Color.Gray, textAlign = TextAlign.Center)
+                        }
+                    }
                 }
 
-                // Reviews List
-                items(reviews) { review ->
-                    ReviewCard(
-                        review = review,
-                        onClick = { onReviewClick(review.id) }
-                    )
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Summary card
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF2196F3))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(20.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Wastani wa Tathmini", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                                        Spacer(Modifier.height(8.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.Star, null, tint = Color(0xFFFFC107), modifier = Modifier.size(32.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                String.format("%.1f", averageRating),
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                            )
+                                        }
+                                    }
+
+                                    VerticalDivider(modifier = Modifier.height(60.dp), color = Color.White.copy(alpha = 0.3f))
+
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Jumla", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            "${reviews.size}",
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                        Text("tathmini", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                                    }
+                                }
+                            }
+                        }
+
+                        // Review items
+                        items(reviews) { review ->
+                            ReviewCard(review)
+                        }
+                    }
                 }
             }
         }
@@ -217,134 +203,73 @@ fun ReviewsScreen(
 }
 
 @Composable
-private fun ReviewCard(
-    review: Review,
-    onClick: () -> Unit
-) {
+private fun ReviewCard(review: UserReviewDto) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        onClick = onClick
+        colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = review.providerName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(review.providerName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
+                    Text(review.category, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF2196F3))
+                }
+
+                // Star rating
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Star, null, tint = Color(0xFFFFC107), modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(4.dp))
                     Text(
-                        text = review.serviceName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFFFF3E0)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
-                            tint = Color(0xFFFFA726),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = review.rating.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFE65100),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            // Rating stars
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                repeat(5) { index ->
-                    Icon(
-                        if (index < review.rating.toInt()) Icons.Default.Star else Icons.Default.StarBorder,
-                        contentDescription = null,
-                        tint = Color(0xFFFFC107),
-                        modifier = Modifier.size(18.dp)
+                        review.rating.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFC107)
                     )
                 }
             }
 
+            review.service?.let { service ->
+                Spacer(Modifier.height(8.dp))
+                Text(service, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+
+            review.comment?.let { comment ->
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(12.dp))
+                Text(comment, style = MaterialTheme.typography.bodyMedium)
+            }
+
             Spacer(Modifier.height(12.dp))
 
-            // Comment
-            Text(
-                text = review.comment,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF424242)
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            HorizontalDivider()
-
-            Spacer(Modifier.height(8.dp))
-
-            // Date and category
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Category,
-                        contentDescription = null,
-                        tint = Color(0xFF2196F3),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = review.providerCategory,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF2196F3),
-                        fontWeight = FontWeight.Medium
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.CalendarToday, null, modifier = Modifier.size(16.dp), tint = Color.Gray)
+                    Spacer(Modifier.width(6.dp))
+                    Text(review.reviewDate, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.CalendarToday,
-                        contentDescription = null,
-                        tint = Color.Gray,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = review.date,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
-                    )
+                // Star display
+                Row {
+                    repeat(5) { index ->
+                        Icon(
+                            if (index < review.rating) Icons.Default.Star else Icons.Default.StarBorder,
+                            null,
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }
