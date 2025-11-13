@@ -97,7 +97,10 @@ fun ProviderProfileScreen(
                         }
                     }
 
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
 
                     // Stats Section - Rating, Since, Distance, Status
                     Column(
@@ -181,7 +184,10 @@ fun ProviderProfileScreen(
 
                     // Services Section
                     if (provider.subServices.isNotEmpty()) {
-                        HorizontalDivider()
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
 
                         Column(
                             modifier = Modifier
@@ -239,7 +245,10 @@ fun ProviderProfileScreen(
                     }
 
                     // Contact Information Section
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
 
                     Column(
                         modifier = Modifier
@@ -315,7 +324,10 @@ fun ProviderProfileScreen(
                     }
 
                     // Info Section
-                    HorizontalDivider()
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
 
                     Row(
                         modifier = Modifier
