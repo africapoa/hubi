@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import coil.compose.AsyncImage
 import com.africapoa.hubi.R
 
@@ -50,12 +51,38 @@ fun ProviderProfileScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .background(Color(0xFFF2F2F2))  // Light gray outer background
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
         ) {
+            // Blue gradient header background
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp)
+                    .background(
+                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFF2196F3), // Blue from app bar
+                                Color(0xFFF2F2F2)  // Match outer background
+                            )
+                        )
+                    )
+            )
+
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-60).dp)
+                    .padding(horizontal = 16.dp),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 8.dp,
+                    pressedElevation = 8.dp,
+                    hoveredElevation = 10.dp
+                ),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                )
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Header Section - Photo, Name, Category
@@ -65,14 +92,28 @@ fun ProviderProfileScreen(
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        AsyncImage(
-                            model = provider.imageUrl ?: R.drawable.hubi,
-                            contentDescription = "Picha ya ${provider.name}",
-                            modifier = Modifier
-                                .size(100.dp)
-                                .clip(CircleShape),
-                            contentScale = ContentScale.Crop
-                        )
+                        Surface(
+                            modifier = Modifier.size(110.dp),
+                            shape = CircleShape,
+                            shadowElevation = 8.dp,
+                            tonalElevation = 2.dp,
+                            color = Color.White
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(5.dp)
+                            ) {
+                                AsyncImage(
+                                    model = provider.imageUrl ?: R.drawable.hubi,
+                                    contentDescription = "Picha ya ${provider.name}",
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
 
                         Spacer(Modifier.height(12.dp))
 
@@ -85,21 +126,21 @@ fun ProviderProfileScreen(
                         Spacer(Modifier.height(8.dp))
 
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = Color(0xFFE3F2FD),
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text(
                                 text = provider.category,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = Color(0xFF1976D2)
                             )
                         }
                     }
 
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        color = Color(0xFFE0E0E0)
                     )
 
                     // Stats Section - Rating, Since, Distance, Status
@@ -113,33 +154,49 @@ fun ProviderProfileScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
                             // Rating
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Star,
-                                    contentDescription = null,
-                                    tint = Color(0xFFFFC107),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Star,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFFC107),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = String.format("%.1f", provider.rating),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.Black
+                                    )
+                                }
                                 Text(
-                                    text = String.format("%.1f", provider.rating),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
+                                    text = "Ukadiriaji",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575)
                                 )
                             }
 
                             // Since
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Schedule,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Schedule,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = provider.since,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 Text(
-                                    text = provider.since,
-                                    style = MaterialTheme.typography.bodyMedium
+                                    text = "Tangu",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575)
                                 )
                             }
                         }
@@ -152,31 +209,59 @@ fun ProviderProfileScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             // Distance
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Place,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(4.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Place,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = String.format("%.1f km", provider.distanceKm),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 Text(
-                                    text = "${String.format("%.1f", provider.distanceKm)} km",
-                                    style = MaterialTheme.typography.bodyMedium
+                                    text = "Umbali",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF757575)
                                 )
                             }
 
                             // Status
-                            Surface(
-                                color = if (provider.isOpenNow) Color(0xFF4CAF50) else Color(0xFFF44336),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Surface(
+                                    color = if (provider.isOpenNow) Color(0xFF4CAF50) else Color(0xFFF44336),
+                                    shape = RoundedCornerShape(12.dp),
+                                    shadowElevation = 2.dp
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            if (provider.isOpenNow) Icons.Default.CheckCircle else Icons.Default.Cancel,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = if (provider.isOpenNow) "Wazi" else "Imefungwa",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = if (provider.isOpenNow) "Wazi" else "Imefungwa",
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    text = "Hali",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Medium
+                                    color = Color(0xFF757575)
                                 )
                             }
                         }
@@ -186,7 +271,7 @@ fun ProviderProfileScreen(
                     if (provider.subServices.isNotEmpty()) {
                         HorizontalDivider(
                             thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            color = Color(0xFFBDBDBD)
                         )
 
                         Column(
@@ -194,49 +279,102 @@ fun ProviderProfileScreen(
                                 .fillMaxWidth()
                                 .padding(16.dp)
                         ) {
-                            Text(
-                                text = "Huduma Zinazotolewa",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(20.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary,
+                                            RoundedCornerShape(2.dp)
+                                        )
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Huduma Zinazotolewa",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = MaterialTheme.typography.titleMedium.fontSize * 0.8
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
 
-                            Spacer(Modifier.height(12.dp))
+                            Spacer(Modifier.height(16.dp))
 
                             provider.subServices.forEachIndexed { index, service ->
                                 if (index > 0) {
-                                    Spacer(Modifier.height(12.dp))
+                                    HorizontalDivider(
+                                        thickness = 0.5.dp,
+                                        color = Color(0xFFE0E0E0)
+                                    )
                                 }
 
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            if (index % 2 == 0) Color.Transparent else Color(0xFFFAFAFA)
+                                        )
+                                        .padding(vertical = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.Top
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = service.name,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Medium
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontSize = MaterialTheme.typography.bodyLarge.fontSize * 0.8
+                                            ),
+                                            fontWeight = FontWeight.Normal
                                         )
                                         service.duration?.let { duration ->
-                                            Text(
-                                                text = duration,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Row {
+                                                Text(
+                                                    text = "Muda wake: ",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
+                                                    ),
+                                                    color = Color(0xFF757575)
+                                                )
+                                                Text(
+                                                    text = duration,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
+                                                    ),
+                                                    color = Color.Black
+                                                )
+                                            }
                                         }
                                         if (!service.availableFrom.isNullOrBlank() && !service.availableTo.isNullOrBlank()) {
-                                            Text(
-                                                text = "${service.availableFrom} - ${service.availableTo}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Row {
+                                                Text(
+                                                    text = "Iko wazi: ",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
+                                                    ),
+                                                    color = Color(0xFF757575)
+                                                )
+                                                Text(
+                                                    text = "${service.availableFrom} - ${service.availableTo}",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                                        fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
                                         }
                                     }
                                     Text(
                                         text = service.price,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontSize = MaterialTheme.typography.titleMedium.fontSize * 0.8
+                                        ),
+                                        fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                 }
@@ -247,7 +385,7 @@ fun ProviderProfileScreen(
                     // Contact Information Section
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        color = Color(0xFFE0E0E0)
                     )
 
                     Column(
@@ -255,11 +393,28 @@ fun ProviderProfileScreen(
                             .fillMaxWidth()
                             .padding(16.dp)
                     ) {
-                        Text(
-                            text = "Mawasiliano",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(4.dp)
+                                    .height(20.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.primary,
+                                        RoundedCornerShape(2.dp)
+                                    )
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Mawasiliano",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = MaterialTheme.typography.titleMedium.fontSize * 0.8
+                                ),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
 
                         Spacer(Modifier.height(12.dp))
 
@@ -326,31 +481,34 @@ fun ProviderProfileScreen(
                     // Info Section
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        color = Color(0xFFE0E0E0)
                     )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
+                            .background(Color(0xFFE3F2FD))
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             Icons.Default.Info,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = Color(0xFF2196F3),
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = "Bonyeza \"Weka Miadi\" ili kuagiza huduma kutoka kwa mtoa huduma huyu.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = Color(0xFF1976D2)
                         )
                     }
                 }
             }
+
+            // Add bottom spacing to prevent overlap with button bar
+            Spacer(modifier = Modifier.height(100.dp))
         }
 
         // Bottom Action Bar
