@@ -34,6 +34,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import com.africapoa.hubi.data.auth.AuthRepository
 import kotlinx.coroutines.launch
+import org.maplibre.android.MapLibre
+import org.maplibre.android.WellKnownTileServer
 
 class MainActivity : ComponentActivity() {
     private val photoPickerLauncher = registerForActivityResult(
@@ -51,6 +53,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Initialize MapLibre before any MapView is created
+        MapLibre.getInstance(applicationContext, null, WellKnownTileServer.MapTiler)
+
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
                 scrim = android.graphics.Color.parseColor("#2196F3")
@@ -215,7 +221,9 @@ class MainActivity : ComponentActivity() {
                         Screen.MyBookings, Screen.Profile -> {
                             currentScreen = Screen.Discover
                         }
-                        Screen.ProviderRegistration, Screen.About, Screen.EditProfile -> {
+                        Screen.ProviderRegistration, Screen.About, Screen.EditProfile,
+                        Screen.Notifications, Screen.Favorites, Screen.Payments,
+                        Screen.Reviews, Screen.Help -> {
                             currentScreen = Screen.Profile
                         }
                         Screen.Login, Screen.Discover -> {
@@ -354,24 +362,24 @@ class MainActivity : ComponentActivity() {
                                         )
                                     }
                                     ProfileDestination.Notifications -> {
-                                        Log.d("MainActivity", "Notifications - Not yet implemented")
-                                        // TODO: Navigate to notifications settings
+                                        Log.d("MainActivity", "Navigating to notifications")
+                                        currentScreen = Screen.Notifications
                                     }
                                     ProfileDestination.Favorites -> {
-                                        Log.d("MainActivity", "Favorites - Not yet implemented")
-                                        // TODO: Navigate to favorites list
+                                        Log.d("MainActivity", "Navigating to favorites")
+                                        currentScreen = Screen.Favorites
                                     }
                                     ProfileDestination.Payments -> {
-                                        Log.d("MainActivity", "Payments - Not yet implemented")
-                                        // TODO: Navigate to payment history
+                                        Log.d("MainActivity", "Navigating to payments")
+                                        currentScreen = Screen.Payments
                                     }
                                     ProfileDestination.Reviews -> {
-                                        Log.d("MainActivity", "Reviews - Not yet implemented")
-                                        // TODO: Navigate to user reviews
+                                        Log.d("MainActivity", "Navigating to reviews")
+                                        currentScreen = Screen.Reviews
                                     }
                                     ProfileDestination.Help -> {
-                                        Log.d("MainActivity", "Help - Not yet implemented")
-                                        // TODO: Navigate to help/FAQ
+                                        Log.d("MainActivity", "Navigating to help")
+                                        currentScreen = Screen.Help
                                     }
                                     ProfileDestination.About -> {
                                         Log.d("MainActivity", "Navigating to about screen")
@@ -442,6 +450,48 @@ class MainActivity : ComponentActivity() {
                                 currentScreen = Screen.Profile
                             }
                         )
+
+                        Screen.Notifications -> NotificationsScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            }
+                        )
+
+                        Screen.Favorites -> FavoritesScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            },
+                            onProviderClick = { providerId ->
+                                Log.d("MainActivity", "Provider clicked: $providerId")
+                                // TODO: Navigate to provider detail or booking
+                            }
+                        )
+
+                        Screen.Payments -> PaymentsScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            },
+                            onTransactionClick = { transactionId ->
+                                Log.d("MainActivity", "Transaction clicked: $transactionId")
+                                // TODO: Show transaction details
+                            }
+                        )
+
+                        Screen.Reviews -> ReviewsScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            },
+                            onReviewClick = { reviewId ->
+                                Log.d("MainActivity", "Review clicked: $reviewId")
+                                // TODO: Show review details or edit review
+                            }
+                        )
+
+                        Screen.Help -> HelpScreen(
+                            onBack = {
+                                currentScreen = Screen.Profile
+                            }
+                        )
                     }
                 }
             }
@@ -488,7 +538,12 @@ private enum class Screen {
     MyBookings,
     ProviderRegistration,
     About,
-    EditProfile
+    EditProfile,
+    Notifications,
+    Favorites,
+    Payments,
+    Reviews,
+    Help
 }
 
 private data class ActiveJobState(
