@@ -61,6 +61,7 @@ fun ProfileScreen(
     userPhotoUrl: String? = null,
     userRole: String = "customer",  // customer, provider, admin
     onNavigate: (ProfileDestination) -> Unit = {},
+    onProviderDashboard: () -> Unit = {},
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -143,6 +144,61 @@ fun ProfileScreen(
 
             item {
                 Spacer(Modifier.height(20.dp))
+            }
+
+            // Provider Dashboard card (only show for providers)
+            if (userRole == "provider") {
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        onClick = onProviderDashboard,
+                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1976D2))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Default.Dashboard,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(32.dp)
+                                )
+                                Spacer(Modifier.width(16.dp))
+                                Column {
+                                    Text(
+                                        "Dashibodi ya Mtoa Huduma",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Angalia kazi na mapato",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Spacer(Modifier.height(16.dp))
+                }
             }
 
             // Become a Provider card (only show for customers)

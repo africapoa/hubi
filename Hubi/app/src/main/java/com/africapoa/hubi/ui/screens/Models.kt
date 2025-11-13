@@ -30,7 +30,11 @@ data class ServiceProvider(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val phoneNumber: String? = null,
-    val subServices: List<ProviderSubService> = emptyList()
+    val subServices: List<ProviderSubService> = emptyList(),
+    // Service type fields (Phase 2)
+    val acceptsHomeVisits: Boolean = true,
+    val acceptsAtLocation: Boolean = false,
+    val businessAddress: String? = null
 ) {
     val priceSummary: String
         get() = if (subServices.isEmpty()) {

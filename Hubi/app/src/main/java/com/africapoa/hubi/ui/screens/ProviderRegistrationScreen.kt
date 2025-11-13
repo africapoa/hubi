@@ -62,6 +62,12 @@ fun ProviderRegistrationScreen(
     var isServiceAreaConfirmed by remember { mutableStateOf(false) }
     var serviceOfferings by remember { mutableStateOf(listOf(ServiceOffering())) }
 
+    // Service type state
+    var acceptsHomeVisits by remember { mutableStateOf(true) }
+    var acceptsAtLocation by remember { mutableStateOf(false) }
+    var businessAddress by remember { mutableStateOf("") }
+    var isBusinessAddressConfirmed by remember { mutableStateOf(false) }
+
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -303,6 +309,191 @@ fun ProviderRegistrationScreen(
                                             modifier = Modifier.size(18.dp),
                                             tint = MaterialTheme.colorScheme.primary
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                // Service Type Section
+                item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Aina ya Huduma",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                "Wapi utatoa huduma?",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            // Checkbox 1: I come to customers
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = acceptsHomeVisits,
+                                    onCheckedChange = { acceptsHomeVisits = it }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        "Ninakwenda kwa wateja",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        "Ninatoa huduma kwenye nyumba/ofisi za wateja",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            // Checkbox 2: Customers come to me
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = acceptsAtLocation,
+                                    onCheckedChange = { acceptsAtLocation = it }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        "Wateja wanakuja kwangu",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        "Nina ofisi/duka/studio ambapo wateja wanakuja",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            // Validation message if neither is selected
+                            if (!acceptsHomeVisits && !acceptsAtLocation) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "Chagua angalau njia moja ya kutoa huduma",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+
+                            // Business Address (only show if "at location" is selected)
+                            if (acceptsAtLocation) {
+                                HorizontalDivider()
+
+                                val businessAddressFocusRequester = remember { FocusRequester() }
+                                if (!isBusinessAddressConfirmed) {
+                                    OutlinedTextField(
+                                        value = businessAddress,
+                                        onValueChange = {
+                                            businessAddress = it
+                                            errorMessage = null
+                                        },
+                                        label = { Text("Anwani ya Biashara") },
+                                        placeholder = { Text("Mfano: Mkunguni Street, Kariakoo, Dar es Salaam") },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .focusRequester(businessAddressFocusRequester),
+                                        singleLine = false,
+                                        maxLines = 3,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(
+                                            onDone = {
+                                                if (businessAddress.isNotBlank()) {
+                                                    isBusinessAddressConfirmed = true
+                                                    focusManager.clearFocus()
+                                                }
+                                            }
+                                        )
+                                    )
+
+                                    LaunchedEffect(isBusinessAddressConfirmed) {
+                                        if (!isBusinessAddressConfirmed && businessAddress.isEmpty()) {
+                                            businessAddressFocusRequester.requestFocus()
+                                        }
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.Top
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                "Anwani ya Biashara",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                businessAddress,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { isBusinessAddressConfirmed = false },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Edit,
+                                                contentDescription = "Badilisha",
+                                                modifier = Modifier.size(18.dp),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -895,6 +1086,10 @@ fun ProviderRegistrationScreen(
                             errorMessage = "Jaza jina la biashara"
                         } else if (serviceArea.isBlank()) {
                             errorMessage = "Jaza eneo la huduma"
+                        } else if (!acceptsHomeVisits && !acceptsAtLocation) {
+                            errorMessage = "Chagua angalau njia moja ya kutoa huduma"
+                        } else if (acceptsAtLocation && businessAddress.isBlank()) {
+                            errorMessage = "Jaza anwani ya biashara"
                         } else {
                             val hasValidOffering = serviceOfferings.any { offering ->
                                 offering.category.isNotBlank() &&
@@ -940,7 +1135,10 @@ fun ProviderRegistrationScreen(
                                         categories = categories,
                                         bio = bio,
                                         serviceArea = serviceArea,
-                                        yearsExperience = 0
+                                        yearsExperience = 0,
+                                        businessAddress = if (acceptsAtLocation) businessAddress else null,
+                                        acceptsHomeVisits = acceptsHomeVisits,
+                                        acceptsAtLocation = acceptsAtLocation
                                     ).onSuccess { response ->
                                         isLoading = false
                                         Log.d("ProviderRegistration", "Registration successful")

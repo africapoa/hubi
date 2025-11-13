@@ -31,7 +31,11 @@ data class DiscoveryProviderDto(
     @SerializedName("image_url") val imageUrl: String?,
     @SerializedName("latitude") val latitude: Double?,
     @SerializedName("longitude") val longitude: Double?,
-    @SerializedName("phone_number") val phoneNumber: String?
+    @SerializedName("phone_number") val phoneNumber: String?,
+    // Service type fields (Phase 2)
+    @SerializedName("accepts_home_visits") val acceptsHomeVisits: Boolean = true,
+    @SerializedName("accepts_at_location") val acceptsAtLocation: Boolean = false,
+    @SerializedName("business_address") val businessAddress: String? = null
 )
 
 data class ProviderSubServiceDto(

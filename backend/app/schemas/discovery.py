@@ -36,6 +36,10 @@ class DiscoveryProvider(BaseModel):
     latitude: float | None = None
     longitude: float | None = None
     phone_number: str | None = None
+    # Service type fields (Phase 2)
+    accepts_home_visits: bool = True
+    accepts_at_location: bool = False
+    business_address: str | None = None
 
 
 class DiscoveryResponse(BaseModel):

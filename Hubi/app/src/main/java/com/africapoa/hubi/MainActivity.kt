@@ -225,7 +225,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Screen.ProviderRegistration, Screen.About, Screen.EditProfile,
                         Screen.Notifications, Screen.Favorites, Screen.Payments,
-                        Screen.Reviews, Screen.Help -> {
+                        Screen.Reviews, Screen.Help, Screen.ProviderDashboard -> {
                             currentScreen = Screen.Profile
                         }
                         Screen.ProviderProfile -> {
@@ -355,6 +355,9 @@ class MainActivity : ComponentActivity() {
                             userEmail = userProfile.email.ifBlank { userProfile.phone },
                             userPhotoUrl = userProfile.photoUrl,
                             userRole = userProfile.role,
+                            onProviderDashboard = {
+                                currentScreen = Screen.ProviderDashboard
+                            },
                             onNavigate = { destination ->
                                 when (destination) {
                                     ProfileDestination.MyBookings -> {
@@ -498,6 +501,22 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
+                        Screen.ProviderDashboard -> ProviderDashboardScreen(
+                            onNavigateToBookings = {
+                                currentScreen = Screen.MyBookings
+                            },
+                            onNavigateToEarnings = {
+                                // TODO: Navigate to earnings screen
+                                Log.d("MainActivity", "Navigate to earnings")
+                            },
+                            onNavigateToServices = {
+                                currentScreen = Screen.ProviderRegistration
+                            },
+                            onNavigateToProfile = {
+                                currentScreen = Screen.Profile
+                            }
+                        )
+
                         Screen.ProviderProfile -> {
                             val provider = profileProvider
                             if (provider == null) {
@@ -577,7 +596,8 @@ private enum class Screen {
     Payments,
     Reviews,
     Help,
-    ProviderProfile
+    ProviderProfile,
+    ProviderDashboard
 }
 
 private data class ActiveJobState(

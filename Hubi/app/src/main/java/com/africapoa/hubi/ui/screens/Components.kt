@@ -94,7 +94,7 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
         )
         Spacer(Modifier.weight(1f))
         if (actionLabel != null && onActionClick != null) {
@@ -187,21 +187,35 @@ fun ProviderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Enhanced circular avatar
-            AsyncImage(
-                model = provider.imageUrl,
-                contentDescription = provider.name,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = painterResource(R.drawable.hubi), // Fallback
-                placeholder = painterResource(R.drawable.hubi)
-            )
-
-            Spacer(Modifier.width(16.dp))
+            // Rounded square image with border and shadow
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    modifier = Modifier.size(80.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    AsyncImage(
+                        model = provider.imageUrl,
+                        contentDescription = provider.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        error = painterResource(R.drawable.hubi),
+                        placeholder = painterResource(R.drawable.hubi)
+                    )
+                }
+                // Rating below image
+                Text(
+                    text = "⭐ ${provider.rating}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -209,31 +223,37 @@ fun ProviderCard(
             ) {
                 Text(
                     text = provider.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = provider.category,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    provider.areaName?.let { area ->
-                        Text("•", color = MaterialTheme.colorScheme.outline)
+
+                // Category with service count
+                Text(
+                    text = if (provider.subServices.isNotEmpty()) {
+                        "${provider.category} (${provider.subServices.size})"
+                    } else {
+                        provider.category
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                // Location line
+                provider.areaName?.let { area ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Icon(
                             Icons.Default.LocationOn,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(2.dp))
                         Text(
                             text = area,
                             style = MaterialTheme.typography.bodySmall,
@@ -242,42 +262,48 @@ fun ProviderCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        Text("•", color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            text = String.format("%.1f km", provider.distanceKm),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
+
+                // Service type badges at the bottom
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Distance
-                    Text(
-                        text = String.format("%.1f km", provider.distanceKm),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text("•", color = MaterialTheme.colorScheme.outline)
-                    // Rating
-                    Text(
-                        text = "⭐ ${provider.rating}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium
-                    )
-                    // Services count
-                    if (provider.subServices.isNotEmpty()) {
-                        Text("•", color = MaterialTheme.colorScheme.outline)
-                        Icon(
-                            Icons.Default.MiscellaneousServices,
-                            contentDescription = "Huduma",
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.width(2.dp))
-                        Text(
-                            text = "${provider.subServices.size}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
+                    if (provider.acceptsHomeVisits) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "Anakuja",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    if (provider.acceptsAtLocation) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = "Unaenda",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
             }

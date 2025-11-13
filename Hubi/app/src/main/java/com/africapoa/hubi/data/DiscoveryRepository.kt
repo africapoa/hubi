@@ -62,7 +62,11 @@ private fun DiscoveryProviderDto.toDomain(
         latitude = latitude,
         longitude = longitude,
         phoneNumber = phoneNumber,
-        subServices = subServices?.map { it.toDomain() } ?: emptyList()
+        subServices = subServices?.map { it.toDomain() } ?: emptyList(),
+        // Service type fields (Phase 2)
+        acceptsHomeVisits = acceptsHomeVisits,
+        acceptsAtLocation = acceptsAtLocation,
+        businessAddress = businessAddress
     )
 }
 
