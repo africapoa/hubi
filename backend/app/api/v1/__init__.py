@@ -5,7 +5,9 @@ from app.api.v1 import (
     categories,
     chat,
     discovery,
+    favorites,
     jobs,
+    notifications,
     payments,
     providers,
     reviews,
@@ -24,3 +26,5 @@ router.include_router(chat.router)
 router.include_router(reviews.router)
 router.include_router(uploads.router)
 router.include_router(discovery.router)
+router.include_router(favorites.router)
+router.include_router(notifications.router)

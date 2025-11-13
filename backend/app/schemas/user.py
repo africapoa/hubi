@@ -109,3 +109,14 @@ class ProviderRegistrationRequest(BaseModel):
     bio: str
     service_area: str
     years_experience: int = Field(ge=0)
+
+
+class FavoriteProvider(BaseModel):
+    provider_id: int
+    provider_name: str
+    avatar_url: Optional[str] = None
+    avg_rating: int
+    jobs_completed: int
+    hourly_rate: Optional[int] = None
+    categories: list[str] = []
+    bio: Optional[str] = None
