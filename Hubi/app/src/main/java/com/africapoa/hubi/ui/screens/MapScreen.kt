@@ -345,7 +345,6 @@ fun MapScreen(
                     } else {
                         // Tapping new marker shows route
                         selectedProviderId = provider.id
-                        onProviderSelected(provider)
                     }
                 },
                 onMapReady = { map -> mapInstance = map },

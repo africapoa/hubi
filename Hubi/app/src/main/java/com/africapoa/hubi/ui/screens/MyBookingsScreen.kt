@@ -55,7 +55,7 @@ fun MyBookingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Maudhui yangu",
+                        "Miadi yangu",
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -138,10 +138,10 @@ private fun EmptyBookingsState(selectedTab: Int) {
             )
             Text(
                 when (selectedTab) {
-                    0 -> "Hakuna maudhui yanayoendelea"
-                    1 -> "Hakuna maudhui yaliyokamilika"
-                    2 -> "Hakuna maudhui yaliyofutwa"
-                    else -> "Hakuna maudhui"
+                    0 -> "Hakuna miadi inayoendelea"
+                    1 -> "Hakuna miadi iliyokamilika"
+                    2 -> "Hakuna miadi iliyofutwa"
+                    else -> "Hakuna miadi"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

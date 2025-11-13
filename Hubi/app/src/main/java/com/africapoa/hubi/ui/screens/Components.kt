@@ -68,8 +68,8 @@ fun BottomNavigationBar(
             onClick = { onTabSelected(1) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Maudhui") },
-            label = { Text("Maudhui") },
+            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Miadi") },
+            label = { Text("Miadi") },
             selected = selectedTab == 2,
             onClick = { onTabSelected(2) }
         )
