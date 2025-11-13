@@ -248,6 +248,25 @@ def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_sess
     Mobile-friendly OTP verification endpoint.
     Returns user data along with tokens.
     """
+    # DEV BYPASS: Accept "000000" as valid OTP in development
+    if payload.code == "000000" and settings.app_env != "production":
+        user = db.query(User).filter(User.phone == payload.phone).first()
+        if user:
+            access_token = create_access_token(str(user.id))
+            return {
+                "success": True,
+                "message": "Umeingia kikamilifu (DEV)",
+                "token": access_token,
+                "user": {
+                    "id": str(user.id),
+                    "phone_number": user.phone,
+                    "name": user.name,
+                    "email": user.email,
+                    "photo_url": user.avatar_url if hasattr(user, 'avatar_url') else None,
+                    "role": user.role.value if user.role else "customer",
+                },
+            }
+
     otp = (
         db.query(OTP)
         .filter(OTP.phone == payload.phone)
@@ -342,6 +361,11 @@ def register_as_provider(
         bio=payload.bio,
         years_experience=payload.years_experience,
         service_area_geojson=payload.service_area,
+        business_address=payload.business_address,
+        business_location_lat=payload.business_location_lat,
+        business_location_lng=payload.business_location_lng,
+        accepts_home_visits=payload.accepts_home_visits,
+        accepts_at_location=payload.accepts_at_location,
     )
 
     # Update user role to provider

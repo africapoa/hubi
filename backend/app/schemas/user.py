@@ -55,6 +55,11 @@ class ProviderProfileBase(BaseModel):
     service_area_geojson: Optional[str] = None
     bio: Optional[str] = None
     years_experience: Optional[int] = None
+    business_address: Optional[str] = None
+    business_location_lat: Optional[float] = None
+    business_location_lng: Optional[float] = None
+    accepts_home_visits: bool = True
+    accepts_at_location: bool = False
 
 
 class ProviderProfileCreate(ProviderProfileBase):
@@ -109,6 +114,12 @@ class ProviderRegistrationRequest(BaseModel):
     bio: str
     service_area: str
     years_experience: int = Field(ge=0)
+    # Service location fields
+    business_address: Optional[str] = None
+    business_location_lat: Optional[float] = None
+    business_location_lng: Optional[float] = None
+    accepts_home_visits: bool = True
+    accepts_at_location: bool = False
 
 
 class FavoriteProvider(BaseModel):
