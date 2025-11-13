@@ -483,20 +483,12 @@ class MainActivity : ComponentActivity() {
                         Screen.Payments -> PaymentsScreen(
                             onBack = {
                                 currentScreen = Screen.Profile
-                            },
-                            onTransactionClick = { transactionId ->
-                                Log.d("MainActivity", "Transaction clicked: $transactionId")
-                                // TODO: Show transaction details
                             }
                         )
 
                         Screen.Reviews -> ReviewsScreen(
                             onBack = {
                                 currentScreen = Screen.Profile
-                            },
-                            onReviewClick = { reviewId ->
-                                Log.d("MainActivity", "Review clicked: $reviewId")
-                                // TODO: Show review details or edit review
                             }
                         )
 
