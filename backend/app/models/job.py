@@ -52,10 +52,18 @@ class Job(Base):
     price_quote = Column(Integer)
     currency = Column(String(8), default="TZS")
     commission_rate = Column(Numeric(precision=5, scale=4), default=0.075)
+
+    # Service location fields
+    service_location_type = Column(String(20), default="customer_location")  # 'customer_location' or 'provider_location'
+    appointment_time = Column(DateTime)
+    provider_address = Column(Text)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     category = relationship("ServiceCategory")
+    customer = relationship("User", foreign_keys=[customer_id])
+    provider = relationship("User", foreign_keys=[provider_id])
 
 
 class Payment(Base):

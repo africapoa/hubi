@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
-from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import relationship
 
@@ -72,6 +72,13 @@ class ProviderProfile(Base):
     avg_rating = Column(Integer, default=0)
     jobs_completed = Column(Integer, default=0)
     is_featured = Column(Boolean, default=False)
+
+    # Service location fields
+    business_address = Column(Text)
+    business_location_lat = Column(Float)
+    business_location_lng = Column(Float)
+    accepts_home_visits = Column(Boolean, default=True)
+    accepts_at_location = Column(Boolean, default=False)
 
     user = relationship("User", back_populates="provider_profile")
 

@@ -11,3 +11,4 @@ class ServiceCategory(Base):
     name_en = Column(String(255), nullable=False)
     name_sw = Column(String(255), nullable=False)
     icon = Column(String(255))
+    service_type = Column(String(20), default="mobile")  # 'mobile', 'fixed', or 'both'
