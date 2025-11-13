@@ -55,7 +55,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Initialize MapLibre before any MapView is created
-        MapLibre.getInstance(applicationContext, null, WellKnownTileServer.MapTiler)
+        // Don't specify WellKnownTileServer to avoid enforcing API key requirements
+        MapLibre.getInstance(applicationContext)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
