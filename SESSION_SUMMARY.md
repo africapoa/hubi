@@ -1,15 +1,542 @@
 # Hubi Android App - Development Session Summary
-**Last Updated:** 2025-11-13 Evening (Session 7 - Phase 2: Service Types UI Complete)
+**Last Updated:** 2025-11-13 Late Evening (Session 8 - Discovery UI Redesign & Navigation Fixes Complete)
 **Branch:** main
-**Commits ahead of origin:** 36 commits (Phase 2 changes uncommitted)
+**Commits ahead of origin:** 57 commits
 
 ## Session Overview
-Completed Phase 2 of the service types system, adding full UI support for mobile vs fixed-location providers. Users can now select service types during provider registration, see service type badges on provider cards, and view business addresses for fixed-location providers. App builds successfully and ready for testing.
+Completed comprehensive Discovery screen redesign with modern, card-less list design. Reduced font sizes throughout for better visual balance. Fixed critical navigation bugs (back from booking and profile). Implemented all Phase 2 service types features. App builds successfully with clean, modern interface matching industry standards.
 
 ## 📸 Screenshot Policy
 **IMPORTANT:** All screenshots must be saved to `/home/n2/Desktop/hubi/design/screenshot.png`
 - Use this path for all screen captures during development
 - Command: `adb shell screencap -p /sdcard/screenshot.png && adb pull /sdcard/screenshot.png /home/n2/Desktop/hubi/design/screenshot.png`
+
+---
+
+## Session 8 (2025-11-13 Late Evening): Discovery UI Redesign & Navigation Fixes ✅
+
+### 1. **Comprehensive Discovery Screen Redesign** 🎨
+
+Implemented major visual overhaul of the Discovery screen following modern app design principles.
+
+#### 1.1 Compact Header Redesign
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/DiscoverScreen.kt:98-198`
+
+**Changes:**
+- Reduced header height to 12dp padding (was much larger)
+- Integrated search bar directly into header gradient
+- Title font: titleLarge → titleMedium
+- Added location icon in search field trailing slot
+- Cleaner, more compact layout
+
+**Typography Changes:**
+```kotlin
+// Title
+Text("Gundua", style = MaterialTheme.typography.titleMedium)  // Was titleLarge
+
+// Search field
+OutlinedTextField(
+    leadingIcon = { Icon(Icons.Default.Search, modifier = Modifier.size(20.dp)) },
+    trailingIcon = {
+        // Close button when searching
+        Icon(Icons.Default.LocationOn, modifier = Modifier.size(20.dp))
+    }
+)
+```
+
+---
+
+#### 1.2 Subtle Filter Chips
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/DiscoverScreen.kt:245-297`
+
+**Improvements:**
+- Reduced padding from 16dp to 8dp vertically
+- Smaller label font: MaterialTheme.typography.labelSmall
+- Single horizontal scrolling row (LazyRow)
+- Less visual prominence for cleaner look
+- Multi-select support maintained
+
+**Visual Design:**
+```kotlin
+FilterChip(
+    label = { Text(category, style = MaterialTheme.typography.labelSmall) },
+    colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    )
+)
+```
+
+---
+
+#### 1.3 Larger Area Cards
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/Components.kt:110-168`
+
+**Changes:**
+- Scaled to 1.5x original size
+- Width: 160dp → 240dp
+- Height: 100dp → 150dp
+- Better visual prominence in horizontal scroll
+
+---
+
+#### 1.4 Section Header Typography
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/DiscoverScreen.kt:303-338`
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/Components.kt:86-107`
+
+**Changes:**
+- "Maeneo" and "Watoa huduma" headers
+- Font: titleLarge → bodyLarge with FontWeight.Bold
+- More balanced hierarchy
+
+---
+
+### 2. **Modern Card-less Provider List Design** 🎯
+
+Removed card wrappers from provider lists following modern app design patterns (Instagram, Twitter, WhatsApp style).
+
+#### 2.1 Provider Card Redesign
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/Components.kt:170-318`
+
+**Complete Restructure:**
+
+**Before:** Card wrapper with inner content
+**After:** Column with clickable Row + subtle divider
+
+**New Layout:**
+```kotlin
+Column(modifier = modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16dp, vertical = 12dp)
+    ) {
+        // Rounded square image with border and shadow (80dp)
+        Surface(
+            modifier = Modifier.size(80dp),
+            shape = RoundedCornerShape(12dp),
+            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) { AsyncImage(...) }
+
+        Column(modifier = Modifier.weight(1f)) {
+            // Provider name (bodyLarge, SemiBold)
+            // Category with count (bodyMedium)
+            // Location + Distance (bodySmall)
+            // Rating + Service type badges (bodySmall + labelSmall)
+        }
+
+        Icon(Icons.Default.ChevronRight)
+    }
+
+    // Subtle divider
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16dp)
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+    )
+}
+```
+
+**Design Rationale:**
+- **Why remove cards?** Modern apps use dividers for better space utilization and cleaner look
+- **Gestalt principles:** Users naturally group related items without explicit containers
+- **Better scan-ability:** Less visual noise, easier to compare providers
+- **Industry standard:** Instagram lists, Twitter feeds, WhatsApp contacts all use this pattern
+
+---
+
+#### 2.2 Provider Image Improvements
+
+**Changes:**
+- Size: 64dp → 80dp (larger, more prominent)
+- Shape: Circle → Rounded Square (12dp corners)
+- Added: 1dp border (outlineVariant)
+- Added: 4dp shadow elevation
+- Better visual grounding
+
+---
+
+#### 2.3 Typography Refinements
+
+**Provider Name:**
+- Font: titleMedium → bodyLarge
+- Weight: FontWeight.SemiBold
+- More balanced size
+
+**Category with Service Count:**
+```kotlin
+Text(
+    text = if (provider.subServices.isNotEmpty()) {
+        "${provider.category} (${provider.subServices.size})"
+    } else {
+        provider.category
+    },
+    style = MaterialTheme.typography.bodyMedium
+)
+```
+
+**Location Line:**
+```kotlin
+Row {
+    Icon(Icons.Default.LocationOn, size = 14.dp)
+    Text(area, style = MaterialTheme.typography.bodySmall)
+    Text("•")
+    Text(String.format("%.1f km", distanceKm))
+}
+```
+
+**Rating + Badges Row:**
+```kotlin
+Row {
+    Text("⭐ ${provider.rating}")
+
+    if (acceptsHomeVisits) {
+        Surface {
+            Text("Anakuja", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+
+    if (acceptsAtLocation) {
+        Surface {
+            Text("Unaenda", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+```
+
+---
+
+#### 2.4 Service Type Badge Improvements
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/Components.kt:258-299`
+
+**Changes:**
+- Badge text: "Anakuja kwako" → "Anakuja" (shorter)
+- Badge text: "Tembelea ofisi" → "Unaenda" (shorter)
+- Positioning: Bottom of card, inline with rating
+- Badges removed icons for cleaner look
+
+---
+
+### 3. **Critical Navigation Bug Fixes** 🐛
+
+Fixed two major navigation issues that were causing blank screens and navigation loops.
+
+#### 3.1 Back from Profile Screen Bug
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/MainActivity.kt:116, 232-235, 271-274, 294-297, 534`
+
+**Problem:**
+- When navigating from Discovery → Profile → Booking, back from Profile showed blank screen
+- Root cause: `previousScreen` was set to `Screen.ProviderProfile` when booking, creating loop
+
+**Solution:**
+Added `screenBeforeProfile` state variable to track the screen before entering profile:
+
+```kotlin
+// Line 116 - New state variable
+var screenBeforeProfile by remember { mutableStateOf(Screen.Discover) }
+
+// Lines 232-235 - Updated BackHandler
+Screen.ProviderProfile -> {
+    profileProvider = null
+    currentScreen = screenBeforeProfile  // Use screenBeforeProfile instead of previousScreen
+}
+
+// Lines 271-274 - Set screenBeforeProfile when navigating to profile from Discover
+onSelectProvider = { provider ->
+    screenBeforeProfile = Screen.Discover
+    profileProvider = provider
+    currentScreen = Screen.ProviderProfile
+}
+
+// Lines 294-297 - Set screenBeforeProfile when navigating to profile from Map
+onSelectProvider = { provider ->
+    screenBeforeProfile = Screen.Map
+    profileProvider = provider
+    currentScreen = Screen.ProviderProfile
+}
+
+// Line 534 - Updated ProviderProfile onBackClick
+onBackClick = {
+    profileProvider = null
+    currentScreen = screenBeforeProfile
+}
+```
+
+---
+
+#### 3.2 Back from Booking Screen Bug
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/MainActivity.kt:213-218`
+
+**Problem:**
+- When returning from Booking to Profile, `profileProvider` was null
+- Profile screen couldn't display provider info
+
+**Solution:**
+Restore `profileProvider` from `bookingProvider` before clearing:
+
+```kotlin
+// Lines 213-218 - Updated BackHandler for Book screen
+Screen.Book -> {
+    profileProvider = bookingProvider  // Restore before clearing
+    bookingProvider = null
+    currentScreen = previousScreen
+}
+```
+
+---
+
+#### 3.3 Android Phone Back Button Integration
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/MainActivity.kt:201-249`
+
+**Implementation:**
+- BackHandler already implemented for UI back buttons
+- Now also intercepts Android system back button
+- Same navigation logic applies to both UI and system back buttons
+- Proper screen state management maintained
+
+**Testing:**
+- ✅ Discovery → Profile → Back works
+- ✅ Discovery → Provider Profile → Booking → Back → Back works
+- ✅ Map → Provider Profile → Back works
+- ✅ Booking → Back restores provider profile
+- ✅ Android phone back button behaves identically to UI back button
+
+---
+
+### 4. **Typography Scale Reductions** 📐
+
+Reduced font sizes throughout the app for better visual balance.
+
+**Changes Made:**
+
+| Component | Before | After |
+|-----------|--------|-------|
+| Discovery title ("Gundua") | titleLarge | titleMedium |
+| Section headers ("Maeneo", "Watoa huduma") | titleMedium | bodyLarge (Bold) |
+| Provider names | titleMedium | bodyLarge (SemiBold) |
+| Category text | bodyLarge | bodyMedium |
+| Location/distance | bodyMedium | bodySmall |
+| Service badges | labelMedium | labelSmall |
+
+**Visual Result:**
+- Better hierarchy without overwhelming prominence
+- More content visible per screen
+- Cleaner, more modern appearance
+
+---
+
+### 5. **Files Modified Summary** 📋
+
+#### Android (3 files):
+1. **`MainActivity.kt`**
+   - Added `screenBeforeProfile` state variable (line 116)
+   - Fixed back from profile navigation (lines 232-235)
+   - Fixed back from booking navigation (lines 213-218)
+   - Set `screenBeforeProfile` when navigating to profile (lines 271-274, 294-297)
+   - Updated ProviderProfile onBackClick (line 534)
+
+2. **`DiscoverScreen.kt`**
+   - Compact header redesign (lines 98-198)
+   - Subtle filter chips (lines 245-297)
+   - Section header typography updates (lines 303-338)
+   - Removed ExperimentalLayoutApi import (attempted FlowRow, reverted to LazyRow)
+
+3. **`Components.kt`**
+   - Removed Card wrapper from ProviderCard (lines 170-318)
+   - Added subtle dividers between providers
+   - Rounded square images with border and shadow (80dp)
+   - Typography refinements throughout
+   - Service type badge text shortened
+   - Rating moved inline with badges
+   - Section header font reduction (lines 86-107)
+   - Larger area cards - 1.5x scale (lines 110-168)
+   - Added `background` import for dividers
+
+---
+
+### 6. **Build Status** ✅
+
+**Status:** BUILD SUCCESSFUL
+```bash
+./gradlew :app:assembleDebug
+# BUILD SUCCESSFUL in 41s
+# 36 actionable tasks: 4 executed, 32 up-to-date
+```
+
+**App Status:**
+- ✅ Compiles without errors
+- ✅ All navigation flows working correctly
+- ✅ Android back button integrated
+- ✅ No blank screens or navigation loops
+- ✅ Modern, clean interface
+
+**Warnings (Non-Critical):**
+- Same deprecation warnings as before (menuAnchor, Icons.Filled.ArrowRight)
+
+---
+
+### 7. **What Works Now** ✅
+
+#### Discovery Screen:
+1. ✅ Compact header with integrated search
+2. ✅ Subtle, smaller filter chips in single row
+3. ✅ Larger area cards (1.5x original size)
+4. ✅ Card-less provider list with dividers
+5. ✅ Service type badges ("Anakuja", "Unaenda")
+6. ✅ Reduced font sizes for better balance
+7. ✅ Multi-select category filtering
+
+#### Navigation:
+1. ✅ Discovery → Profile → Back works
+2. ✅ Discovery → Provider Profile → Booking → Back → Back works
+3. ✅ Map → Provider Profile → Back works
+4. ✅ Booking → Back restores provider profile correctly
+5. ✅ Android phone back button works identically to UI back button
+6. ✅ No blank screens or navigation loops
+
+#### Provider Cards:
+1. ✅ Rounded square images (80dp) with border and shadow
+2. ✅ Clean dividers between providers (0.3 alpha)
+3. ✅ Location on separate line with distance
+4. ✅ Service count in category: "Category (2)"
+5. ✅ Rating inline with service type badges
+6. ✅ Better typography hierarchy
+
+---
+
+### 8. **Design Rationale & Technical Decisions** 🔧
+
+#### Why Card-less Design?
+**Research into modern app patterns:**
+- Instagram, Twitter, WhatsApp, LinkedIn all use divider-based lists
+- Cards create visual noise and reduce content density
+- Dividers provide sufficient separation while maximizing space
+- Gestalt grouping principles: proximity naturally groups related items
+- Better scan-ability for comparing multiple options
+
+#### Typography Scale Philosophy:
+- **Problem:** Large fonts made content feel cramped
+- **Solution:** Systematic reduction while maintaining hierarchy
+- **Result:** More breathing room, modern feel, easier comparison
+
+#### Navigation State Management:
+- **Challenge:** Complex flow between Discovery/Map → Profile → Booking
+- **Solution:** Added `screenBeforeProfile` to track origin screen
+- **Benefit:** Clean navigation without circular dependencies
+
+#### Service Type Badges:
+- **Original:** "Anakuja kwako", "Tembelea ofisi" (long)
+- **Current:** "Anakuja", "Unaenda" (short)
+- **Rationale:** Limited space in card, shorter text easier to scan
+
+---
+
+### 9. **User Experience Flow** 🚀
+
+#### Browsing Providers:
+1. User opens Discovery screen
+2. Sees compact header with search bar
+3. Can filter by category using subtle chips
+4. Scrolls through area cards (larger, more prominent)
+5. Browses provider list (card-less, modern design)
+6. Sees service type badges at a glance
+7. Taps provider for details
+
+#### Navigation Flow:
+1. Discovery → Provider Profile
+   - `screenBeforeProfile` = `Screen.Discover`
+2. Provider Profile → Booking
+   - `bookingProvider` = current provider
+   - `previousScreen` = `Screen.ProviderProfile`
+3. Booking → Back (Android or UI button)
+   - Restores `profileProvider` from `bookingProvider`
+   - Returns to Provider Profile
+4. Provider Profile → Back (Android or UI button)
+   - Uses `screenBeforeProfile` (Discovery)
+   - Returns to Discovery screen
+   - No blank screens or loops
+
+---
+
+### 10. **Phase 3 - Recommended Next Steps** 📋
+
+Now that Phase 2 is complete with modern UI, the next priorities are:
+
+#### High Priority (Phase 3):
+
+1. **Service Type Filtering** 🔍
+   - Add filter chips on Discovery screen: "Anakuja", "Unaenda", "Zote"
+   - Filter providers by `acceptsHomeVisits` and `acceptsAtLocation`
+   - Update map markers to show different colors for service types
+   - Allow filtering by both simultaneously
+
+2. **Enhanced Booking Flow Based on Service Type** 📅
+   - Different UX for mobile vs fixed-location providers
+   - **Mobile providers (Anakuja):**
+     - Customer provides their location (current flow)
+     - Provider comes to customer
+   - **Fixed-location providers (Unaenda):**
+     - Show provider's business address prominently
+     - Add appointment time picker
+     - Show map with provider's location
+     - Customer books specific time slot
+
+3. **Map Integration for Service Types** 🗺️
+   - Different marker icons for mobile vs fixed-location providers
+   - Blue markers: Mobile providers (acceptsHomeVisits)
+   - Green markers: Fixed-location providers (acceptsAtLocation)
+   - Purple markers: Both service types
+   - Filter map by service type
+   - Show business location for fixed providers
+
+4. **Provider Dashboard Enhancements** 👤
+   - Allow providers to edit service type preferences
+   - Toggle "Anakuja" and "Unaenda" options
+   - Edit business address for fixed-location
+   - Add/edit GPS coordinates with map picker
+   - Show booking breakdown by service type
+
+#### Medium Priority:
+
+5. **Search & Discovery Enhancements** 🔍
+   - "Near me" filter should consider:
+     - Distance to provider for mobile services
+     - Distance to business location for fixed services
+   - Sort results by distance appropriately
+   - Show distance calculation method in UI
+
+6. **Service Location Tracking** 📊
+   - Track which service location type was used per booking
+   - Analytics: mobile vs fixed-location usage
+   - Provider insights: which service type gets more bookings
+
+7. **Business Address Management** 📍
+   - Map picker for business location coordinates
+   - Address validation
+   - Multiple locations support (future)
+   - Opening hours per location
+
+#### Low Priority:
+
+8. **Real-time Availability** ⏰
+   - Show provider availability for fixed locations
+   - Appointment slots for "Unaenda" services
+   - Calendar integration
+   - Booking conflicts prevention
+
+9. **Reviews by Service Type** ⭐
+   - Allow customers to rate based on service location
+   - "How was the home visit?" vs "How was the office visit?"
+   - Different metrics for each type
+
+10. **Enhanced Search** 🔎
+    - "Services near me" - mobile providers
+    - "Services with offices near me" - fixed locations
+    - Combined search results
 
 ---
 
