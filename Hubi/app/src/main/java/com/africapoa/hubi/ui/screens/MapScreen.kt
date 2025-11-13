@@ -439,6 +439,7 @@ fun MapScreen(
                                 context.startActivity(fallbackIntent)
                             }
                     },
+                    onViewProfile = { onProviderSelected(provider) },
                     onCall = { launchDialer(context, provider.phoneNumber.orEmpty()) },
                     onBook = { onBookProvider(provider) }
                 )
@@ -1221,6 +1222,7 @@ private fun TopProviderDetailSheet(
     provider: ServiceProvider,
     onDismiss: () -> Unit,
     onNavigate: () -> Unit,
+    onViewProfile: () -> Unit,
     onCall: () -> Unit,
     onBook: () -> Unit
 ) {
@@ -1483,7 +1485,7 @@ private fun TopProviderDetailSheet(
 
             Spacer(Modifier.height(20.dp))
 
-            // Action buttons - smaller size
+            // Action buttons - first row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1506,6 +1508,31 @@ private fun TopProviderDetailSheet(
                     )
                 }
 
+                FilledTonalButton(
+                    onClick = onViewProfile,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.MiscellaneousServices,
+                        contentDescription = "Wasifu",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            // Action buttons - second row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 70.dp), // Add padding to avoid FAB overlap
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilledTonalButton(
                     onClick = onNavigate,
                     modifier = Modifier

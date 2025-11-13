@@ -266,7 +266,11 @@ class MainActivity : ComponentActivity() {
                             recentAreas = discoveryData.areas,
                             topProviders = discoveryData.providers,
                             onSelectArea = { /* future action */ },
-                            onSelectProvider = { provider -> openBooking(provider) },
+                            onSelectProvider = { provider ->
+                                profileProvider = provider
+                                previousScreen = Screen.Discover
+                                currentScreen = Screen.ProviderProfile
+                            },
                             onOpenNow = { provider ->
                                 initialSelectedProviderId = provider.id
                                 currentAreaName = provider.areaName

@@ -353,7 +353,9 @@ fun ProviderProfileScreen(
         Surface(
             tonalElevation = 8.dp,
             shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
         ) {
             Row(
                 modifier = Modifier
