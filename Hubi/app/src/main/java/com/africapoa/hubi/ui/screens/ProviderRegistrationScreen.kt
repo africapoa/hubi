@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.africapoa.hubi.data.auth.AuthRepository
+import com.africapoa.hubi.ui.components.BusinessAddressField
 import kotlinx.coroutines.launch
 
 data class ServiceCategory(
@@ -58,8 +59,6 @@ fun ProviderRegistrationScreen(
     // Form state
     var businessName by remember { mutableStateOf("") }
     var isBusinessNameConfirmed by remember { mutableStateOf(false) }
-    var serviceArea by remember { mutableStateOf("") }
-    var isServiceAreaConfirmed by remember { mutableStateOf(false) }
     var serviceOfferings by remember { mutableStateOf(listOf(ServiceOffering())) }
 
     // Service type state
@@ -246,72 +245,6 @@ fun ProviderRegistrationScreen(
                                     }
                                 }
                             }
-
-                            HorizontalDivider()
-
-                            // Service Area
-                            val serviceAreaFocusRequester = remember { FocusRequester() }
-                            if (!isServiceAreaConfirmed) {
-                                OutlinedTextField(
-                                    value = serviceArea,
-                                    onValueChange = {
-                                        serviceArea = it
-                                        errorMessage = null
-                                    },
-                                    label = { Text("Eneo la Huduma") },
-                                    placeholder = { Text("Mfano: Kinondoni, Dar es Salaam") },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(serviceAreaFocusRequester),
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                    keyboardActions = KeyboardActions(
-                                        onDone = {
-                                            if (serviceArea.isNotBlank()) {
-                                                isServiceAreaConfirmed = true
-                                                focusManager.clearFocus()
-                                            }
-                                        }
-                                    )
-                                )
-
-                                LaunchedEffect(isServiceAreaConfirmed) {
-                                    if (!isServiceAreaConfirmed) {
-                                        serviceAreaFocusRequester.requestFocus()
-                                    }
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            "Eneo la Huduma",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            serviceArea,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { isServiceAreaConfirmed = false },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = "Badilisha",
-                                            modifier = Modifier.size(18.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -433,69 +366,17 @@ fun ProviderRegistrationScreen(
                             if (acceptsAtLocation) {
                                 HorizontalDivider()
 
-                                val businessAddressFocusRequester = remember { FocusRequester() }
-                                if (!isBusinessAddressConfirmed) {
-                                    OutlinedTextField(
-                                        value = businessAddress,
-                                        onValueChange = {
-                                            businessAddress = it
-                                            errorMessage = null
-                                        },
-                                        label = { Text("Anwani ya Biashara") },
-                                        placeholder = { Text("Mfano: Mkunguni Street, Kariakoo, Dar es Salaam") },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .focusRequester(businessAddressFocusRequester),
-                                        singleLine = false,
-                                        maxLines = 3,
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                        keyboardActions = KeyboardActions(
-                                            onDone = {
-                                                if (businessAddress.isNotBlank()) {
-                                                    isBusinessAddressConfirmed = true
-                                                    focusManager.clearFocus()
-                                                }
-                                            }
-                                        )
-                                    )
-
-                                    LaunchedEffect(isBusinessAddressConfirmed) {
-                                        if (!isBusinessAddressConfirmed && businessAddress.isEmpty()) {
-                                            businessAddressFocusRequester.requestFocus()
-                                        }
-                                    }
-                                } else {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Top
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                "Anwani ya Biashara",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            Spacer(Modifier.height(4.dp))
-                                            Text(
-                                                businessAddress,
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        }
-                                        IconButton(
-                                            onClick = { isBusinessAddressConfirmed = false },
-                                            modifier = Modifier.size(32.dp)
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Edit,
-                                                contentDescription = "Badilisha",
-                                                modifier = Modifier.size(18.dp),
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
-                                    }
-                                }
+                                BusinessAddressField(
+                                    address = businessAddress,
+                                    isConfirmed = isBusinessAddressConfirmed,
+                                    focusManager = focusManager,
+                                    onAddressChange = { newAddress, confirmed ->
+                                        businessAddress = newAddress
+                                        isBusinessAddressConfirmed = confirmed
+                                        errorMessage = null
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -578,8 +459,6 @@ fun ProviderRegistrationScreen(
                         // Validate form
                         if (businessName.isBlank()) {
                             errorMessage = "Jaza jina la biashara"
-                        } else if (serviceArea.isBlank()) {
-                            errorMessage = "Jaza eneo la huduma"
                         } else if (!acceptsHomeVisits && !acceptsAtLocation) {
                             errorMessage = "Chagua angalau njia moja ya kutoa huduma"
                         } else if (acceptsAtLocation && businessAddress.isBlank()) {
@@ -628,7 +507,7 @@ fun ProviderRegistrationScreen(
                                         businessName = businessName,
                                         categories = categories,
                                         bio = bio,
-                                        serviceArea = serviceArea,
+                                        serviceArea = businessAddress.ifBlank { "Dar es Salaam" },
                                         yearsExperience = 0,
                                         businessAddress = if (acceptsAtLocation) businessAddress else null,
                                         acceptsHomeVisits = acceptsHomeVisits,

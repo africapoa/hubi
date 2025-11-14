@@ -145,7 +145,7 @@ fun <T> SearchableDropdown(
                     }
                 ),
                 leadingIcon = if (showSearchIcon) {
-                    { Icon(Icons.Default.Search, contentDescription = "Search", tint = Color(0xFF1565C0)) }
+                    { Icon(Icons.Default.Search, contentDescription = "Search", tint = Color(0xFF2196F3).copy(alpha = 0.7f)) }
                 } else null,
                 trailingIcon = {
                     Row {
@@ -189,13 +189,8 @@ fun <T> SearchableDropdown(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(12.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.White, Color(0xFFF8F9FA))
-                        ),
-                        RoundedCornerShape(12.dp)
-                    )
+                    .shadow(12.dp, RoundedCornerShape(16.dp))
+                    .background(Color.White, RoundedCornerShape(16.dp))
             ) {
                 // Filter items based on search (with fuzzy matching if enabled)
                 val filteredItems = items.filter { item ->
@@ -244,9 +239,9 @@ fun <T> SearchableDropdown(
 
                             if (index < recentFiltered.size - 1) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 20.dp),
-                                    thickness = 0.5.dp,
-                                    color = Color(0xFFE0E0E0)
+                                    modifier = Modifier.padding(horizontal = 24.dp),
+                                    thickness = 1.dp,
+                                    color = Color(0xFFF5F5F5)
                                 )
                             }
                         }
@@ -254,9 +249,9 @@ fun <T> SearchableDropdown(
                         // Divider between recent and all items
                         if (filteredItems.size > recentFiltered.size) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
                                 thickness = 1.dp,
-                                color = Color(0xFFBDBDBD)
+                                color = Color(0xFFEEEEEE)
                             )
                         }
                     }
@@ -283,9 +278,9 @@ fun <T> SearchableDropdown(
 
                             if (index < nonRecentItems.size - 1) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 20.dp),
-                                    thickness = 0.5.dp,
-                                    color = Color(0xFFE0E0E0)
+                                    modifier = Modifier.padding(horizontal = 24.dp),
+                                    thickness = 1.dp,
+                                    color = Color(0xFFF5F5F5)
                                 )
                             }
                         }
@@ -360,12 +355,12 @@ private fun <T> DropdownItemContent(
     DropdownMenuItem(
         onClick = onClick,
         colors = MenuDefaults.itemColors(
-            textColor = Color(0xFF1565C0)
+            textColor = Color(0xFF37474F)
         ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
+            .heightIn(min = 52.dp),
         leadingIcon = if (icon != null || isRecent) {
             {
                 if (icon != null) {
@@ -385,8 +380,9 @@ private fun <T> DropdownItemContent(
                 // Main text with highlighting
                 Text(
                     text = buildHighlightedText(itemText, searchText),
-                    fontSize = MaterialTheme.typography.bodyLarge.fontSize,
-                    fontWeight = FontWeight.Normal
+                    fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.05f,
+                    fontWeight = FontWeight.Normal,
+                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.1f
                 )
 
                 // Description/subtitle if provided
@@ -410,7 +406,7 @@ private fun <T> DropdownItemContent(
 private fun buildHighlightedText(text: String, query: String): androidx.compose.ui.text.AnnotatedString {
     if (query.isEmpty()) {
         return buildAnnotatedString {
-            withStyle(SpanStyle(color = Color(0xFF1565C0))) {
+            withStyle(SpanStyle(color = Color(0xFF37474F))) {
                 append(text)
             }
         }
@@ -425,7 +421,7 @@ private fun buildHighlightedText(text: String, query: String): androidx.compose.
         while (index != -1) {
             // Add text before match
             if (index > lastIndex) {
-                withStyle(SpanStyle(color = Color(0xFF1565C0))) {
+                withStyle(SpanStyle(color = Color(0xFF37474F))) {
                     append(text.substring(lastIndex, index))
                 }
             }
@@ -433,8 +429,8 @@ private fun buildHighlightedText(text: String, query: String): androidx.compose.
             // Add highlighted match
             withStyle(
                 SpanStyle(
-                    color = Color(0xFF1565C0),
-                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF2196F3),
+                    fontWeight = FontWeight.SemiBold,
                     background = Color(0xFFE3F2FD)
                 )
             ) {
@@ -447,7 +443,7 @@ private fun buildHighlightedText(text: String, query: String): androidx.compose.
 
         // Add remaining text
         if (lastIndex < text.length) {
-            withStyle(SpanStyle(color = Color(0xFF1565C0))) {
+            withStyle(SpanStyle(color = Color(0xFF37474F))) {
                 append(text.substring(lastIndex))
             }
         }

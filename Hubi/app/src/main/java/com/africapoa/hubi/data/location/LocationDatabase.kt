@@ -74,7 +74,7 @@ object LocationDatabase {
                 return@withContext emptyList()
             }
 
-            if (query.length < 2) {
+            if (query.isEmpty()) {
                 return@withContext emptyList()
             }
 
@@ -129,8 +129,10 @@ object LocationDatabase {
             val conditions = mutableListOf<String>()
             val args = mutableListOf<String>()
 
-            // Name search (case-insensitive)
-            conditions.add("(name LIKE ? OR name LIKE ?)")
+            // Search across name AND display_name (case-insensitive, fuzzy)
+            conditions.add("(name LIKE ? OR name LIKE ? OR display_name LIKE ? OR display_name LIKE ?)")
+            args.add("$query%")
+            args.add("%$query%")
             args.add("$query%")
             args.add("%$query%")
 
