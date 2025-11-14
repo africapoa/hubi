@@ -1,6 +1,8 @@
 package com.africapoa.hubi.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -9,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 
 /**
  * Reusable searchable dropdown component.
@@ -84,19 +88,42 @@ fun <T> SearchableDropdown(
 
             ExposedDropdownMenu(
                 expanded = expanded,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White)
             ) {
-                items.filter { itemFilter(it, searchText) }.forEach { item ->
+                val filteredItems = items.filter { itemFilter(it, searchText) }
+                filteredItems.forEachIndexed { index, item ->
                     val itemText = itemToString(item)
                     DropdownMenuItem(
-                        text = { Text(itemText) },
+                        text = {
+                            Text(
+                                itemText,
+                                fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.3f,
+                                color = Color(0xFF1565C0)  // Deep blue
+                            )
+                        },
                         onClick = {
                             searchText = itemText
                             onValueChange(itemText, true)
                             expanded = false
                             focusManager.clearFocus()
-                        }
+                        },
+                        colors = MenuDefaults.itemColors(
+                            textColor = Color(0xFF1565C0)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
                     )
+
+                    // Add divider between items (not after the last one)
+                    if (index < filteredItems.size - 1) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            thickness = 0.5.dp,
+                            color = Color(0xFFE0E0E0)
+                        )
+                    }
                 }
             }
         }
@@ -143,4 +170,80 @@ fun SearchableDropdownString(
         onValueChange = onValueChange,
         modifier = modifier
     )
+}
+
+// ============================================================================
+// ANDROID STUDIO PREVIEWS
+// ============================================================================
+
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.compose.ui.tooling.preview.Preview(name = "Dropdown - Edit Mode", showBackground = true)
+@Composable
+private fun PreviewSearchableDropdownEdit() {
+    MaterialTheme {
+        androidx.compose.material3.Surface {
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            var value by remember { mutableStateOf("Kusafisha") }
+            var isConfirmed by remember { mutableStateOf(false) }
+
+            val categories = listOf(
+                "Kusafisha",
+                "Ujenzi",
+                "Umemea",
+                "Upambaji",
+                "Usafiri",
+                "Upikaji"
+            )
+
+            SearchableDropdownString(
+                value = value,
+                isConfirmed = isConfirmed,
+                items = categories,
+                label = "Aina ya Huduma",
+                placeholder = "Andika au chagua...",
+                focusManager = focusManager,
+                onValueChange = { newValue, confirmed ->
+                    value = newValue
+                    isConfirmed = confirmed
+                },
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.compose.ui.tooling.preview.Preview(name = "Dropdown - Confirmed State", showBackground = true)
+@Composable
+private fun PreviewSearchableDropdownConfirmed() {
+    MaterialTheme {
+        androidx.compose.material3.Surface {
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            var value by remember { mutableStateOf("Kusafisha Nyumba") }
+            var isConfirmed by remember { mutableStateOf(true) }
+
+            val categories = listOf(
+                "Kusafisha Nyumba",
+                "Ujenzi wa Nyumba",
+                "Umemea Bustani",
+                "Upambaji Nyumba",
+                "Usafiri Mizigo",
+                "Upikaji Chakula"
+            )
+
+            SearchableDropdownString(
+                value = value,
+                isConfirmed = isConfirmed,
+                items = categories,
+                label = "Aina ya Huduma",
+                placeholder = "Andika au chagua...",
+                focusManager = focusManager,
+                onValueChange = { newValue, confirmed ->
+                    value = newValue
+                    isConfirmed = confirmed
+                },
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
 }
