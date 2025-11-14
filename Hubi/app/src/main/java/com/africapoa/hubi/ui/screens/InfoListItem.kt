@@ -48,11 +48,11 @@ fun InfoListItem(
     showTrailingArrow: Boolean = false,  // Common pattern for navigation
 
     // Styling
-    labelStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelMedium,
-    labelColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    valueStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyLarge,
-    valueFontWeight: FontWeight = FontWeight.Medium,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
+    labelStyle: androidx.compose.ui.text.TextStyle? = null,  // Auto-determined based on editability
+    labelColor: Color? = null,  // Auto-determined based on editability
+    valueStyle: androidx.compose.ui.text.TextStyle? = null,  // Auto-determined based on editability
+    valueFontWeight: FontWeight? = null,  // Auto-determined based on editability
+    valueColor: Color? = null,  // Auto-determined based on editability
 
     // Interaction
     onClick: (() -> Unit)? = null,
@@ -62,6 +62,40 @@ fun InfoListItem(
     contentPadding: PaddingValues = PaddingValues(vertical = 12.dp),
     modifier: Modifier = Modifier
 ) {
+    // Determine if item is editable (has actions or is clickable)
+    val isEditable = trailingActions.isNotEmpty() || onClick != null
+
+    // Auto-select styles based on editability
+    val finalLabelStyle = labelStyle ?: if (isEditable) {
+        MaterialTheme.typography.labelMedium
+    } else {
+        MaterialTheme.typography.titleLarge
+    }
+
+    val finalLabelColor = labelColor ?: if (isEditable) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    val finalValueStyle = valueStyle ?: if (isEditable) {
+        MaterialTheme.typography.bodyLarge
+    } else {
+        MaterialTheme.typography.bodySmall
+    }
+
+    val finalValueFontWeight = valueFontWeight ?: if (isEditable) {
+        FontWeight.Medium
+    } else {
+        FontWeight.Normal
+    }
+
+    val finalValueColor = valueColor ?: if (isEditable) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     val rowModifier = if (onClick != null && enabled) {
         modifier.clickable(onClick = onClick)
     } else {
@@ -107,16 +141,16 @@ fun InfoListItem(
             ) {
                 Text(
                     text = label,
-                    style = labelStyle,
-                    color = labelColor
+                    style = finalLabelStyle,
+                    color = finalLabelColor
                 )
 
                 value?.let {
                     Text(
                         text = it,
-                        style = valueStyle,
-                        fontWeight = valueFontWeight,
-                        color = valueColor
+                        style = finalValueStyle,
+                        fontWeight = finalValueFontWeight,
+                        color = finalValueColor
                     )
                 }
             }
