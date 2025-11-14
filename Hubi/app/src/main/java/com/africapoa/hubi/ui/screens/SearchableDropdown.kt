@@ -1,17 +1,22 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 
@@ -91,7 +96,8 @@ fun <T> SearchableDropdown(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
+                    .shadow(8.dp, RoundedCornerShape(12.dp))
+                    .background(Color.White, RoundedCornerShape(12.dp))
             ) {
                 val filteredItems = items.filter { itemFilter(it, searchText) }
                 filteredItems.forEachIndexed { index, item ->
@@ -102,7 +108,7 @@ fun <T> SearchableDropdown(
                                 itemText,
                                 fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                                 color = Color(0xFF1565C0),  // Deep blue
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Light
+                                fontWeight = FontWeight.Normal
                             )
                         },
                         onClick = {
@@ -114,13 +120,16 @@ fun <T> SearchableDropdown(
                         colors = MenuDefaults.itemColors(
                             textColor = Color(0xFF1565C0)
                         ),
-                        modifier = Modifier.fillMaxWidth()
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
                     )
 
                     // Add divider between items (not after the last one)
                     if (index < filteredItems.size - 1) {
                         HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp),
                             thickness = 0.5.dp,
                             color = Color(0xFFE0E0E0)
                         )
