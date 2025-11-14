@@ -100,7 +100,7 @@ fun <T> SearchableDropdown(
                         text = {
                             Text(
                                 itemText,
-                                fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.3f,
+                                fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                                 color = Color(0xFF1565C0),  // Deep blue
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Light
                             )
