@@ -32,3 +32,12 @@ build/
 postgres-data/
 redis-data/
 minio-data/
+
+# Large OSM data files
+osm/
+
+# Design files and screenshots
+design/
+
+# Error logs
+error.log
