@@ -275,25 +275,31 @@ fun ProfileScreen(
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column {
-                        ProfileMenuItem(
-                            icon = Icons.Default.Person,
-                            title = "Wasifu",
-                            subtitle = "Hariri maelezo yako",
-                            onClick = { onNavigate(ProfileDestination.EditProfile) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Person,
+                            label = "Wasifu",
+                            value = "Hariri maelezo yako",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.EditProfile) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.CameraAlt,
-                            title = "Picha",
-                            subtitle = "Badilisha picha yako",
-                            onClick = { onNavigate(ProfileDestination.Camera) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.CameraAlt,
+                            label = "Picha",
+                            value = "Badilisha picha yako",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Camera) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.Notifications,
-                            title = "Arifa",
-                            subtitle = "Dhibiti arifa",
-                            onClick = { onNavigate(ProfileDestination.Notifications) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Notifications,
+                            label = "Arifa",
+                            value = "Dhibiti arifa",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Notifications) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
                 }
@@ -322,34 +328,40 @@ fun ProfileScreen(
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column {
-                        ProfileMenuItem(
-                            icon = Icons.AutoMirrored.Filled.Assignment,
-                            title = "Miadi",
-                            subtitle = "Tazama miadi yako",
-                            badge = "3",
-                            onClick = { onNavigate(ProfileDestination.MyBookings) }
+                        InfoListItem(
+                            leadingIcon = Icons.AutoMirrored.Filled.Assignment,
+                            label = "Miadi",
+                            value = "Tazama miadi yako",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.MyBookings) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.Favorite,
-                            title = "Vipenzi",
-                            subtitle = "Watoa huduma unaopenda",
-                            badge = "5",
-                            onClick = { onNavigate(ProfileDestination.Favorites) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Favorite,
+                            label = "Vipenzi",
+                            value = "Watoa huduma unaopenda",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Favorites) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.Payment,
-                            title = "Malipo",
-                            subtitle = "Historia ya malipo",
-                            onClick = { onNavigate(ProfileDestination.Payments) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Payment,
+                            label = "Malipo",
+                            value = "Historia ya malipo",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Payments) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.Star,
-                            title = "Tathmini",
-                            subtitle = "Tathmini zako",
-                            onClick = { onNavigate(ProfileDestination.Reviews) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Star,
+                            label = "Tathmini",
+                            value = "Tathmini zako",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Reviews) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
                 }
@@ -378,26 +390,32 @@ fun ProfileScreen(
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column {
-                        ProfileMenuItem(
-                            icon = Icons.AutoMirrored.Filled.Help,
-                            title = "Msaada",
-                            subtitle = "Maswali yanayoulizwa sana",
-                            onClick = { onNavigate(ProfileDestination.Help) }
+                        InfoListItem(
+                            leadingIcon = Icons.AutoMirrored.Filled.Help,
+                            label = "Msaada",
+                            value = "Maswali yanayoulizwa sana",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Help) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.Default.Info,
-                            title = "Kuhusu",
-                            subtitle = "Maelezo ya programu",
-                            onClick = { onNavigate(ProfileDestination.About) }
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Info,
+                            label = "Kuhusu",
+                            value = "Maelezo ya programu",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.About) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                        ProfileMenuItem(
-                            icon = Icons.AutoMirrored.Filled.ExitToApp,
-                            title = "Toka",
-                            subtitle = "Ondoka kwenye akaunti",
-                            iconTint = MaterialTheme.colorScheme.error,
-                            onClick = { onNavigate(ProfileDestination.Logout) }
+                        InfoListItem(
+                            leadingIcon = Icons.AutoMirrored.Filled.ExitToApp,
+                            leadingIconTint = MaterialTheme.colorScheme.error,
+                            label = "Toka",
+                            value = "Ondoka kwenye akaunti",
+                            showTrailingArrow = true,
+                            onClick = { onNavigate(ProfileDestination.Logout) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
                 }
@@ -435,79 +453,6 @@ private fun SectionHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium
     )
-}
-
-@Composable
-private fun ProfileMenuItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String? = null,
-    badge: String? = null,
-    iconTint: Color = MaterialTheme.colorScheme.primary,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.Transparent
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Icon
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(24.dp)
-            )
-
-            // Title and subtitle
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                subtitle?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Badge or arrow
-            if (badge != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            badge,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            } else {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
 }
 
 sealed class ProfileDestination {
