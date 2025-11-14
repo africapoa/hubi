@@ -201,36 +201,13 @@ private fun CategoryDropdown(
         }
     } else {
         // Confirmed state
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Aina ya Huduma",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    category,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            IconButton(
-                onClick = { onCategoryChange(category, false) },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = "Badilisha",
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+        InfoListItem(
+            label = "Aina ya Huduma",
+            value = category,
+            trailingActions = listOf(
+                IconActions.Edit(onClick = { onCategoryChange(category, false) })
+            )
+        )
     }
 }
 
@@ -297,36 +274,13 @@ private fun AvailabilityTimeFields(
         }
     } else {
         // Confirmed state
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Muda wa Kazi",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "Kuanzia: $startTime Mpaka: $endTime",
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            IconButton(
-                onClick = { onTimesChange(startTime, endTime, false, false) },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    Icons.Default.Edit,
-                    contentDescription = "Badilisha",
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+        InfoListItem(
+            label = "Muda wa Kazi",
+            value = "Kuanzia: $startTime Mpaka: $endTime",
+            trailingActions = listOf(
+                IconActions.Edit(onClick = { onTimesChange(startTime, endTime, false, false) })
+            )
+        )
     }
 }
 
