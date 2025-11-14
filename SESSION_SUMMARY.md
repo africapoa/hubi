@@ -18,27 +18,33 @@ adb shell screencap -p /sdcard/screenshot.png && adb pull /sdcard/screenshot.png
 ### Provider Registration UI Fixes 🔧
 Fixing UI/UX issues in the provider registration form.
 
-**Status:** In Progress - PARTIALLY FIXED
+**Status:** In Progress - PARTIALLY APPLIED (uncommitted)
 
-**Issues Addressed:**
-1. ✅ **Focus jumping between fields** - FIXED: Removed auto-focus LaunchedEffects
+**Issues to Fix:**
+1. ⚠️ **Focus jumping between fields** - PARTIALLY FIXED: Removed 3/6 auto-focus LaunchedEffects
 2. ✅ **Keyboard blocking dropdowns** - FIXED: Added `.imePadding()` to LazyColumn
-3. ✅ **Inconsistent dropdown styling** - FIXED: Converted Huduma dropdown to ExposedDropdownMenuBox with custom styling
-4. ✅ **Text preselection on edit** - FIXED: Added TextFieldValue with TextRange for business name and address fields
-5. ❌ **Subservices editing not working** - STILL BROKEN: Edit button doesn't switch items back to edit mode
+3. ⏳ **Inconsistent dropdown styling** - TODO: Convert Huduma dropdown to ExposedDropdownMenuBox
+4. ⏳ **Text preselection on edit** - TODO: Add TextFieldValue with TextRange
+5. ❌ **Subservices editing not working** - BLOCKED: Multiple approaches failed
 
-**What's Changed:**
+**What's Currently Applied (Uncommitted):**
 
 **File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/ProviderRegistrationScreen.kt`
 
-**Changes Made:**
-- Added `.imePadding()` modifier to LazyColumn for proper keyboard handling
-- Removed auto-focus LaunchedEffects that were causing focus conflicts
-- Converted "Aina ya Huduma" dropdown to ExposedDropdownMenuBox (Material 3)
-- Added custom styling: blue text (#1565C0), dividers, 400dp height
-- Implemented text preselection using TextFieldValue and TextRange
-- Added separate state map `itemConfirmationStatus` to track confirmation status
-- Attempted multiple approaches to fix subservices editing (UUID, revision counter, state map)
+**Changes Applied:**
+- ✅ Added `.imePadding()` modifier to LazyColumn (line 153)
+- ✅ Added import for `imePadding` (line 6)
+- ✅ Removed auto-focus LaunchedEffect from business name field (was lines 429-433)
+- ✅ Removed auto-focus LaunchedEffect from service area field (was lines 497-501)
+- ✅ Removed auto-focus LaunchedEffect from business address field (was lines 619-623)
+
+**Changes Still TODO:**
+- ⏳ Remove auto-focus from category field (around line 1031-1035)
+- ⏳ Remove auto-focus from time fields (around line 1210-1214)
+- ⏳ Remove auto-focus from service item fields (around lines 1290-1295, 1416-1421)
+- ⏳ Convert "Aina ya Huduma" dropdown to ExposedDropdownMenuBox with custom styling
+- ⏳ Add text preselection using TextFieldValue for business name and business address
+- ⏳ Build, test, and commit
 
 **Approaches Tried for Subservices Editing (All Failed):**
 1. Added UUID to ServiceItem for stable identity - didn't work
