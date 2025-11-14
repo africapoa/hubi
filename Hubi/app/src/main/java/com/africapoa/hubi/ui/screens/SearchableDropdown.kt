@@ -4,9 +4,8 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -87,7 +86,7 @@ fun <T> SearchableDropdown(
     var expanded by remember { mutableStateOf(false) }
     var searchText by remember(value) { mutableStateOf(value) }
     val focusRequester = remember { FocusRequester() }
-    val listState = rememberLazyListState()
+    val scrollState = rememberScrollState()
 
     // Debounced search for performance
     val searchFlow = remember { MutableStateFlow("") }
@@ -213,24 +212,21 @@ fun <T> SearchableDropdown(
                     filteredItems.contains(recent)
                 }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
                 ) {
                     // Recent selections section
                     if (recentFiltered.isNotEmpty() && searchText.isEmpty()) {
-                        item {
-                            Column {
-                                Text(
-                                    "Zilizotumika hivi karibuni",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.Gray,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                )
-                            }
-                        }
+                        Text(
+                            "Zilizotumika hivi karibuni",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
 
-                        itemsIndexed(recentFiltered) { index, item ->
+                        recentFiltered.forEachIndexed { index, item ->
                             DropdownItemContent(
                                 item = item,
                                 itemToString = itemToString,
@@ -257,13 +253,11 @@ fun <T> SearchableDropdown(
 
                         // Divider between recent and all items
                         if (filteredItems.size > recentFiltered.size) {
-                            item {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    thickness = 1.dp,
-                                    color = Color(0xFFBDBDBD)
-                                )
-                            }
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                thickness = 1.dp,
+                                color = Color(0xFFBDBDBD)
+                            )
                         }
                     }
 
@@ -271,7 +265,7 @@ fun <T> SearchableDropdown(
                     val nonRecentItems = filteredItems.filter { !recentFiltered.contains(it) }
 
                     if (nonRecentItems.isNotEmpty()) {
-                        itemsIndexed(nonRecentItems) { index, item ->
+                        nonRecentItems.forEachIndexed { index, item ->
                             DropdownItemContent(
                                 item = item,
                                 itemToString = itemToString,
@@ -299,33 +293,31 @@ fun <T> SearchableDropdown(
 
                     // Empty state
                     if (filteredItems.isEmpty()) {
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(32.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    Icons.Default.SearchOff,
-                                    contentDescription = null,
-                                    tint = Color.Gray,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(Modifier.height(8.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                Icons.Default.SearchOff,
+                                contentDescription = null,
+                                tint = Color.Gray,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Hakuna matokeo",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.Gray
+                            )
+                            if (searchText.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Hakuna matokeo",
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    "Jaribu maneno mengine",
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = Color.Gray
                                 )
-                                if (searchText.isNotEmpty()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        "Jaribu maneno mengine",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.Gray
-                                    )
-                                }
                             }
                         }
                     }
