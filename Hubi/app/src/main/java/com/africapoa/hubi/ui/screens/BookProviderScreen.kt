@@ -273,66 +273,45 @@ fun BookProviderScreen(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         provider.subServices.forEachIndexed { index, subService ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = confirmation == null) {
+                            // Build value text with price, duration, and availability
+                            val valueText = buildString {
+                                append(subService.price)
+                                if (!subService.duration.isNullOrBlank()) {
+                                    append(" • ${subService.duration}")
+                                }
+                                if (!subService.availableFrom.isNullOrBlank() && !subService.availableTo.isNullOrBlank()) {
+                                    append("\nUpatikanaji: ${subService.availableFrom} - ${subService.availableTo}")
+                                }
+                            }
+
+                            InfoListItem(
+                                showCheckbox = true,
+                                checked = selectedServices[index] ?: false,
+                                onCheckedChange = { checked ->
+                                    selectedServices = selectedServices.toMutableMap().apply {
+                                        this[index] = checked
+                                    }
+                                },
+                                label = subService.name,
+                                value = valueText,
+                                labelStyle = MaterialTheme.typography.bodyMedium,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                valueStyle = MaterialTheme.typography.bodySmall,
+                                valueFontWeight = FontWeight.Medium,
+                                valueColor = MaterialTheme.colorScheme.primary,
+                                enabled = confirmation == null,
+                                onClick = if (confirmation == null) {
+                                    {
                                         selectedServices = selectedServices.toMutableMap().apply {
                                             this[index] = !(this[index] ?: false)
                                         }
                                     }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Checkbox(
-                                    checked = selectedServices[index] ?: false,
-                                    onCheckedChange = { checked ->
-                                        selectedServices = selectedServices.toMutableMap().apply {
-                                            this[index] = checked
-                                        }
-                                    },
-                                    enabled = confirmation == null
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = subService.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = subService.price,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        if (!subService.duration.isNullOrBlank()) {
-                                            Text("•", style = MaterialTheme.typography.bodySmall)
-                                            Text(
-                                                text = subService.duration,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    if (!subService.availableFrom.isNullOrBlank() && !subService.availableTo.isNullOrBlank()) {
-                                        Text(
-                                            text = "Upatikanaji: ${subService.availableFrom} - ${subService.availableTo}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
+                                } else null,
+                                contentPadding = PaddingValues(vertical = 8.dp)
+                            )
+
                             if (index < provider.subServices.size - 1) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                             }
