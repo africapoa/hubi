@@ -101,7 +101,8 @@ fun <T> SearchableDropdown(
                             Text(
                                 itemText,
                                 fontSize = MaterialTheme.typography.bodyLarge.fontSize * 1.3f,
-                                color = Color(0xFF1565C0)  // Deep blue
+                                color = Color(0xFF1565C0),  // Deep blue
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Light
                             )
                         },
                         onClick = {
@@ -183,7 +184,7 @@ private fun PreviewSearchableDropdownEdit() {
     MaterialTheme {
         androidx.compose.material3.Surface {
             val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-            var value by remember { mutableStateOf("Kusafisha") }
+            var value by remember { mutableStateOf("ku") }
             var isConfirmed by remember { mutableStateOf(false) }
 
             val categories = listOf(
