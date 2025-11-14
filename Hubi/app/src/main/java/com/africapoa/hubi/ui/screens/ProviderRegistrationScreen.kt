@@ -34,7 +34,7 @@ data class ServiceCategory(
 )
 
 data class ServiceItem(
-    val text: String = "",  // Format: "service name, price"
+    val text: String = "",  // Format: "service name, duration, price" (e.g., "Kusafisha vyumba, 2hrs, 2000")
     val isConfirmed: Boolean = false
 )
 

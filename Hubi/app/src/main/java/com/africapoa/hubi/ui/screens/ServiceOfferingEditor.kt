@@ -272,8 +272,8 @@ private fun ServiceItemField(
         OutlinedTextField(
             value = item.text,
             onValueChange = { onItemChange(item.copy(text = it)) },
-            label = { Text("Huduma, Bei") },
-            placeholder = { Text("Kusafisha vyumba 3 tsh 50000") },
+            label = { Text("Huduma, Muda/Bei") },
+            placeholder = { Text("Kusafisha vyumba, 2hrs, 50000 au 50000, 2hrs") },
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
