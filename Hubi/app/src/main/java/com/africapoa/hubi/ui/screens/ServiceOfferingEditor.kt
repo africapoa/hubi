@@ -56,12 +56,15 @@ fun ServiceOfferingCard(
             }
 
             // Category selector
-            CategoryDropdown(
-                category = offering.category,
+            SearchableDropdown(
+                value = offering.category,
                 isConfirmed = offering.isCategoryConfirmed,
-                categories = availableCategories,
+                items = availableCategories,
+                itemToString = { it.name },
+                label = "Aina ya Huduma",
+                placeholder = "Andika au chagua...",
                 focusManager = focusManager,
-                onCategoryChange = { newCategory, confirmed ->
+                onValueChange = { newCategory, confirmed ->
                     onOfferingChange(offering.copy(category = newCategory, isCategoryConfirmed = confirmed))
                 }
             )
@@ -129,85 +132,6 @@ private fun ServiceOfferingHeader(
                 modifier = Modifier.size(18.dp)
             )
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CategoryDropdown(
-    category: String,
-    isConfirmed: Boolean,
-    categories: List<ServiceCategory>,
-    focusManager: FocusManager,
-    onCategoryChange: (String, Boolean) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var searchText by remember(category) { mutableStateOf(category) }
-    val focusRequester = remember { FocusRequester() }
-
-    if (!isConfirmed) {
-        ExposedDropdownMenuBox(
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedTextField(
-                value = searchText,
-                onValueChange = {
-                    searchText = it
-                    expanded = true
-                    onCategoryChange(it, false)
-                },
-                label = { Text("Aina ya Huduma") },
-                placeholder = { Text("Andika au chagua...") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor()
-                    .focusRequester(focusRequester),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        if (category.isNotBlank()) {
-                            onCategoryChange(category, true)
-                            expanded = false
-                            focusManager.clearFocus()
-                        }
-                    }
-                ),
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) }
-            )
-
-            ExposedDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                categories.filter { it.name.contains(searchText, ignoreCase = true) }.forEach { cat ->
-                    DropdownMenuItem(
-                        text = { Text(cat.name) },
-                        onClick = {
-                            searchText = cat.name
-                            onCategoryChange(cat.name, true)
-                            expanded = false
-                            focusManager.clearFocus()
-                        }
-                    )
-                }
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            focusRequester.requestFocus()
-        }
-    } else {
-        // Confirmed state
-        InfoListItem(
-            label = "Aina ya Huduma",
-            value = category,
-            trailingActions = listOf(
-                IconActions.Edit(onClick = { onCategoryChange(category, false) })
-            )
-        )
     }
 }
 
