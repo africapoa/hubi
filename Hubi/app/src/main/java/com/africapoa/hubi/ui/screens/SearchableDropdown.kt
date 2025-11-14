@@ -189,7 +189,6 @@ fun <T> SearchableDropdown(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = maxHeight)
                     .shadow(8.dp, RoundedCornerShape(12.dp))
                     .background(
                         Brush.verticalGradient(
@@ -215,6 +214,7 @@ fun <T> SearchableDropdown(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(max = maxHeight)
                         .verticalScroll(scrollState)
                 ) {
                     // Recent selections section
