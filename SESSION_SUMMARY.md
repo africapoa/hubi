@@ -1,7 +1,91 @@
 # Hubi Android App - Current Status
-**Last Updated:** 2025-11-14
+**Last Updated:** 2025-11-15
 **Branch:** dev
-**Status:** Provider registration UI fixes in progress
+**Status:** Service offering time input improvements + Auth token refresh needed
+
+---
+
+## Latest Session (2025-11-15): Service Offering Time Input & Authentication
+
+### ✅ Completed: Guided Time Input with Natural Language Parsing
+
+Implemented a single guided input field for availability times in service offerings, replacing the previous two-field approach.
+
+**File:** `Hubi/app/src/main/java/com/africapoa/hubi/ui/screens/ServiceOfferingEditor.kt`
+
+**Changes Applied:**
+
+1. **Single Guided Input Field** (lines 146-226)
+   - Replaced two separate time input fields with one natural language field
+   - Supports multiple input formats:
+     - "saa 2 mpaka saa 5" → 02:00 - 05:00
+     - "7 mpaka 18" → 07:00 - 18:00
+     - "07:00 mpaka 18:00" → 07:00 - 18:00
+   - Real-time parsing with visual feedback
+   - Progressive hints guiding user input
+
+2. **Time Parsing Functions** (lines 515-558)
+   - `getTimeInputGuidance()` - Provides contextual hints
+   - `parseTimeInput()` - Parses natural language to HH:MM format
+   - Pattern matching order:
+     1. Time format with colons (most specific)
+     2. "saa X mpaka Y" format
+     3. Plain numbers without colons
+
+3. **Updated to "mpaka" (Correct Swahili)**
+   - Changed all instances of "mapaka" → "mpaka"
+   - Updated placeholder: "saa 7 mpaka 18"
+   - Updated guidance examples
+   - Updated edit mode initialization
+
+4. **Improved Time Display Styling** (lines 214-272)
+   - "Kuanzia:" and "Mpaka:" as smaller label-style text (labelSmall)
+   - Time values larger and more prominent (bodyLarge)
+   - Better visual hierarchy
+   - Custom layout replacing InfoListItem
+
+5. **Auto-create First Service Item** (lines 68-77)
+   - When user confirms service category, first service item is automatically created
+   - Reduces friction in the registration flow
+
+**Visual Improvements:**
+- Labels ("Kuanzia:", "Mpaka:") in gray, smaller font
+- Time values ("07:00", "18:00") in black, larger font
+- Cleaner, more professional appearance
+
+### ⚠️ Discovered: Authentication Token Expiration Issue
+
+**Problem:**
+Provider registration fails with "Invalid authentication" error after 30 minutes of app usage.
+
+**Root Cause:**
+- Access token expires after 30 minutes (`jwt_access_exp_minutes: 30` in `backend/app/config.py`)
+- Refresh token expires after 14 days (`jwt_refresh_exp_minutes: 20160`)
+- No automatic token refresh implemented in the Android app
+- Users forced to manually re-login frequently
+
+**Impact:**
+Poor user experience - users encounter authentication errors during normal app usage and must re-enter credentials.
+
+**Solution Required:**
+Implement automatic token refresh so users never need to manually log in after initial authentication.
+
+**Documentation Created:**
+- `TODO_AUTH_REFRESH.md` - Detailed implementation plan for automatic token refresh
+- Includes technical approach, files to modify, and expected behavior
+- Priority: HIGH
+
+**Key Implementation Steps:**
+1. Add HTTP interceptor to detect 401 errors
+2. Automatically refresh token using refresh token endpoint
+3. Retry failed requests with new access token
+4. Background service to refresh tokens proactively (every ~25 minutes)
+5. Only require manual login if refresh token expires (14 days)
+
+**Files to Modify:**
+- `AuthRepository.kt` - Add token refresh logic
+- Network layer - Add HTTP interceptor
+- `UserPreferences.kt` - Store token expiry times
 
 ---
 
@@ -127,7 +211,15 @@ if (!isItemConfirmed) { /* TextField */ } else { /* Display mode */ }
 
 ## Phase 3 - Next Priorities 🎯
 
-### 1. Fix Subservices Editing (BLOCKED)
+### 1. Implement Automatic Token Refresh (HIGH PRIORITY) ⚠️
+**Issue:** Access token expires after 30 minutes, causing authentication failures
+**Impact:** Users must manually re-login frequently - poor UX
+**Solution:** Implement automatic token refresh behind the scenes
+**Documentation:** See `TODO_AUTH_REFRESH.md` for detailed implementation plan
+**Files:** `AuthRepository.kt`, Network interceptor, `UserPreferences.kt`
+**Timeline:** Should be implemented before public release
+
+### 2. Fix Subservices Editing (BLOCKED)
 **Issue:** Edit button on confirmed subservice items doesn't switch back to edit mode
 **Status:** Multiple approaches tried, all failed
 **Needs:** Different approach - possibly refactor state structure or use derivedStateOf
