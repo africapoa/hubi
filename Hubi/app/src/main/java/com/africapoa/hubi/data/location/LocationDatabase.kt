@@ -78,63 +78,16 @@ object LocationDatabase {
                 return@withContext emptyList()
             }
 
-            // HIERARCHICAL SEARCH LOGIC - only apply when type is "district"
-            // This allows filtering to work properly
-            if (type == "district") {
-                // First, check if query matches a region name
-                val regionCursor = db.query(
-                    "locations_search",
-                    arrayOf("name"),
-                    "type = 'region' AND name LIKE ?",
-                    arrayOf("$query%"),
-                    null,
-                    null,
-                    null,
-                    "1"
-                )
-
-                if (regionCursor.moveToFirst()) {
-                    val regionName = regionCursor.getString(0)
-                    regionCursor.close()
-
-                    // Query matched a region - return all districts in this region
-                    return@withContext searchDistrictsByRegion(db, regionName, lat, lng, limit)
-                }
-                regionCursor.close()
-            } else if (type == "street" || type == null) {
-                // Check if query matches a district name for street searches
-                val districtCursor = db.query(
-                    "locations_search",
-                    arrayOf("name"),
-                    "type = 'district' AND name LIKE ?",
-                    arrayOf("$query%"),
-                    null,
-                    null,
-                    null,
-                    "1"
-                )
-
-                if (districtCursor.moveToFirst()) {
-                    val districtName = districtCursor.getString(0)
-                    districtCursor.close()
-
-                    // Query matched a district - return all streets in this district
-                    return@withContext searchStreetsByDistrict(db, districtName, lat, lng, radius, limit)
-                }
-                districtCursor.close()
-            }
-
-            // NORMAL SEARCH - no hierarchical match found
-            // Build query with filters
+            // Build search query with smart ranking
             val conditions = mutableListOf<String>()
             val args = mutableListOf<String>()
 
-            // Search across name AND display_name (case-insensitive, fuzzy)
+            // Search across name AND display_name (prefix and contains)
             conditions.add("(name LIKE ? OR name LIKE ? OR display_name LIKE ? OR display_name LIKE ?)")
-            args.add("$query%")
-            args.add("%$query%")
-            args.add("$query%")
-            args.add("%$query%")
+            args.add("$query%")      // name starts with
+            args.add("%$query%")     // name contains
+            args.add("$query%")      // display_name starts with
+            args.add("%$query%")     // display_name contains
 
             // Type filter
             if (type != null) {
@@ -198,11 +151,22 @@ object LocationDatabase {
                     continue
                 }
 
-                // Calculate rank for sorting
+                // Calculate relevance rank for sorting
                 val rank = when {
+                    // Exact matches (highest priority)
                     name.equals(query, ignoreCase = true) -> 1
-                    name.startsWith(query, ignoreCase = true) -> 2
-                    else -> 3
+                    displayName?.equals(query, ignoreCase = true) == true -> 2
+
+                    // Prefix matches (starts with query)
+                    name.startsWith(query, ignoreCase = true) -> 3
+                    displayName?.startsWith(query, ignoreCase = true) == true -> 4
+
+                    // Contains matches
+                    name.contains(query, ignoreCase = true) -> 5
+                    displayName?.contains(query, ignoreCase = true) == true -> 6
+
+                    // Fallback
+                    else -> 7
                 }
 
                 results.add(

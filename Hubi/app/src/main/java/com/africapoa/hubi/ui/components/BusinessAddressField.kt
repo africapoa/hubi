@@ -111,7 +111,7 @@ fun BusinessAddressField(
 
     // Search function
     suspend fun searchLocations(query: String) {
-        if (!dbInitialized || query.length < 2) {
+        if (!dbInitialized || query.isEmpty()) {
             locationResults = emptyList()
             return
         }
