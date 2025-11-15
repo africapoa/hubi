@@ -185,4 +185,45 @@ object AuthRepository {
             Result.failure(e)
         }
     }
+
+    /**
+     * Refresh the access token using the refresh token
+     * @param refreshToken The refresh token from initial login
+     * @return RefreshTokenResponse containing new access and refresh tokens
+     */
+    suspend fun refreshAccessToken(refreshToken: String): Result<RefreshTokenResponse> {
+        return try {
+            val baseUrl = BuildConfig.API_URL.trimEnd('/')
+            val url = "$baseUrl/v1/auth/refresh"
+
+            val request = RefreshTokenRequest(refreshToken)
+            val requestJson = gson.toJson(request)
+
+            Log.d(TAG, "Refreshing access token")
+
+            val responseJson = post(
+                url = url,
+                data = requestJson,
+                setHeaders = object : SetHeaders {
+                    override fun set(con: HttpURLConnection?) {
+                        con?.setRequestProperty("Content-Type", "application/json")
+                        con?.setRequestProperty("Accept", "application/json")
+                    }
+                }
+            )
+
+            val response = gson.fromJson(responseJson, RefreshTokenResponse::class.java)
+
+            if (response.accessToken.isNotEmpty()) {
+                Log.d(TAG, "Token refresh successful")
+                Result.success(response)
+            } else {
+                Log.e(TAG, "Token refresh failed: empty response")
+                Result.failure(Exception("Failed to refresh token"))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error refreshing token", e)
+            Result.failure(e)
+        }
+    }
 }

@@ -100,6 +100,43 @@ class MainActivity : ComponentActivity() {
                     isLoading = false
                 }
 
+                // Silent token refresh on app startup (sliding sessions)
+                LaunchedEffect(Unit) {
+                    val currentRefreshToken = userProfile.refreshToken
+                    if (userProfile.isLoggedIn && currentRefreshToken != null) {
+                        Log.d("MainActivity", "Attempting silent token refresh...")
+                        AuthRepository.refreshAccessToken(currentRefreshToken)
+                            .onSuccess { response ->
+                                // Save new tokens
+                                userPreferences.setAuthToken(response.accessToken)
+                                userPreferences.setRefreshToken(response.refreshToken)
+                                Log.d("MainActivity", "Token refreshed successfully - session extended")
+                            }
+                            .onFailure { error ->
+                                Log.e("MainActivity", "Token refresh failed", error)
+                                // If refresh token is expired (after 1 year), user will need to re-login
+                                // The app will naturally show login screen since token is invalid
+                            }
+                    }
+                }
+
+                // Initialize location database on login
+                LaunchedEffect(userProfile.isLoggedIn) {
+                    if (userProfile.isLoggedIn) {
+                        try {
+                            Log.d("MainActivity", "Initializing location database...")
+                            val success = com.africapoa.hubi.data.location.LocationDatabase.initialize(applicationContext)
+                            if (success) {
+                                Log.d("MainActivity", "Location database ready")
+                            } else {
+                                Log.w("MainActivity", "Location database initialization failed - will retry on demand")
+                            }
+                        } catch (e: Exception) {
+                            Log.e("MainActivity", "Error initializing location database", e)
+                        }
+                    }
+                }
+
                 // Determine initial screen based on login status
                 val initialScreen = if (userProfile.isLoggedIn) Screen.Discover else Screen.Login
                 var currentScreen by rememberSaveable { mutableStateOf(initialScreen) }
@@ -174,6 +211,7 @@ class MainActivity : ComponentActivity() {
                                     // Save auth data
                                     userPreferences.setAuthData(
                                         token = response.token,
+                                        refreshToken = response.refreshToken,
                                         userId = response.user.id,
                                         phoneNumber = response.user.phoneNumber,
                                         name = response.user.name,

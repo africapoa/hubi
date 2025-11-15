@@ -21,6 +21,7 @@ data class VerifyOTPRequest(
 data class VerifyOTPResponse(
     @SerializedName("success") val success: Boolean,
     @SerializedName("token") val token: String?,
+    @SerializedName("refresh_token") val refreshToken: String?,
     @SerializedName("user") val user: UserDto?,
     @SerializedName("message") val message: String?
 )
@@ -53,4 +54,15 @@ data class ProviderRegistrationResponse(
     @SerializedName("success") val success: Boolean,
     @SerializedName("message") val message: String?,
     @SerializedName("user") val user: UserDto?
+)
+
+// Refresh Token
+data class RefreshTokenRequest(
+    @SerializedName("refresh_token") val refreshToken: String
+)
+
+data class RefreshTokenResponse(
+    @SerializedName("access_token") val accessToken: String,
+    @SerializedName("refresh_token") val refreshToken: String,
+    @SerializedName("token_type") val tokenType: String = "bearer"
 )

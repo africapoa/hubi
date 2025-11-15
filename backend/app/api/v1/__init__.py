@@ -7,6 +7,7 @@ from app.api.v1 import (
     discovery,
     favorites,
     jobs,
+    locations,
     notifications,
     payments,
     provider_dashboard,
@@ -22,6 +23,7 @@ router.include_router(users.router)
 router.include_router(providers.router)
 router.include_router(categories.router)
 router.include_router(jobs.router)
+router.include_router(locations.router)
 router.include_router(payments.router)
 router.include_router(chat.router)
 router.include_router(reviews.router)

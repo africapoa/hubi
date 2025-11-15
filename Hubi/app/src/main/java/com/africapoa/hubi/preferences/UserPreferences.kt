@@ -25,6 +25,7 @@ data class UserProfile(
     val role: String = "customer",  // customer, provider, admin
     val isLoggedIn: Boolean = false,
     val authToken: String? = null,
+    val refreshToken: String? = null,
     val userId: String? = null
 )
 
@@ -49,6 +50,7 @@ class UserPreferences(context: Context) {
                 role = preferences[ROLE] ?: "customer",
                 isLoggedIn = preferences[IS_LOGGED_IN] ?: false,
                 authToken = preferences[AUTH_TOKEN],
+                refreshToken = preferences[REFRESH_TOKEN],
                 userId = preferences[USER_ID]
             )
         }
@@ -93,6 +95,12 @@ class UserPreferences(context: Context) {
         }
     }
 
+    suspend fun setRefreshToken(token: String) {
+        dataStore.edit { prefs ->
+            prefs[REFRESH_TOKEN] = token
+        }
+    }
+
     suspend fun setUserId(userId: String) {
         dataStore.edit { prefs ->
             prefs[USER_ID] = userId
@@ -108,13 +116,16 @@ class UserPreferences(context: Context) {
     /**
      * Set all auth-related data at once after successful login
      */
-    suspend fun setAuthData(token: String, userId: String, phoneNumber: String, name: String? = null, email: String? = null, photoUrl: String? = null, role: String? = null) {
+    suspend fun setAuthData(token: String, refreshToken: String? = null, userId: String, phoneNumber: String, name: String? = null, email: String? = null, photoUrl: String? = null, role: String? = null) {
         dataStore.edit { prefs ->
             prefs[AUTH_TOKEN] = token
             prefs[USER_ID] = userId
             prefs[PHONE] = phoneNumber
             prefs[IS_LOGGED_IN] = true
 
+            if (refreshToken != null) {
+                prefs[REFRESH_TOKEN] = refreshToken
+            }
             if (name != null) {
                 prefs[NAME] = name
             }
@@ -136,6 +147,7 @@ class UserPreferences(context: Context) {
     suspend fun logout() {
         dataStore.edit { prefs ->
             prefs.remove(AUTH_TOKEN)
+            prefs.remove(REFRESH_TOKEN)
             prefs.remove(USER_ID)
             prefs[IS_LOGGED_IN] = false
             // Optionally clear other user data
@@ -150,6 +162,7 @@ class UserPreferences(context: Context) {
         val PHOTO_URL = stringPreferencesKey("photo_url")
         val ROLE = stringPreferencesKey("role")
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
+        val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val USER_ID = stringPreferencesKey("user_id")
         val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
     }

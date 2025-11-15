@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev"
     jwt_refresh_secret: str = "dev-refresh"
     jwt_algorithm: str = "HS256"
-    jwt_access_exp_minutes: int = 30
-    jwt_refresh_exp_minutes: int = 60 * 24 * 14
+    jwt_access_exp_minutes: int = 60 * 24 * 7  # 7 days
+    jwt_refresh_exp_minutes: int = 60 * 24 * 365  # 1 year
 
     otp_sms_provider: str = "mock"
     sms_sender_id: str = "HUBI"

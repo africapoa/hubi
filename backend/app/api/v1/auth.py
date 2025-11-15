@@ -253,10 +253,12 @@ def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_sess
         user = db.query(User).filter(User.phone == payload.phone).first()
         if user:
             access_token = create_access_token(str(user.id))
+            refresh_token = create_refresh_token(str(user.id))
             return {
                 "success": True,
                 "message": "Umeingia kikamilifu (DEV)",
                 "token": access_token,
+                "refresh_token": refresh_token,
                 "user": {
                     "id": str(user.id),
                     "phone_number": user.phone,
@@ -291,13 +293,15 @@ def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_sess
     db.commit()
     db.refresh(user)
 
-    # Create token
+    # Create tokens (access + refresh for sliding sessions)
     access_token = create_access_token(str(user.id))
+    refresh_token = create_refresh_token(str(user.id))
 
     return {
         "success": True,
         "message": "Umeingia kikamilifu",
         "token": access_token,
+        "refresh_token": refresh_token,
         "user": {
             "id": str(user.id),
             "phone_number": user.phone,
