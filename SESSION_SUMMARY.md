@@ -1,11 +1,45 @@
 # Hubi Android App - Current Status
 **Last Updated:** 2025-11-25
 **Branch:** main
-**Status:** ✅ Service Offerings with Image Upload
+**Status:** ✅ Service Management Screen Complete
 
 ---
 
 ## ✅ What's Working
+
+### Service Management System (NEW)
+- **MyServicesScreen** - Complete service offerings management interface
+  - View all provider's service offerings in clean list layout
+  - Delete services with confirmation dialog
+  - Edit button placeholder (not yet implemented)
+  - FAB to add new services
+  - Empty state, loading state, error state handling
+  - Clean UI design:
+    - White background, no cards
+    - Descriptions shown as bullet points with gray arrows
+    - Price and duration shown with icons
+    - Availability times as bullets
+    - Thin separators within services
+    - Thick separators between services
+
+- **ServiceOfferingsRepository** - Full CRUD operations
+  - `createServiceOffering()` - Create new service
+  - `getServiceOfferings()` - Fetch all offerings for current provider
+  - `updateServiceOffering()` - Update existing offering
+  - `deleteServiceOffering()` - Delete an offering
+  - Image upload/delete/update methods (ready for use)
+
+- **Backend API** - Service offerings endpoints
+  - `POST /v1/service-offerings/` - Create offering
+  - `GET /v1/service-offerings/` - List provider's offerings
+  - `PUT /v1/service-offerings/{id}` - Update offering
+  - `DELETE /v1/service-offerings/{id}` - Delete offering
+  - Image management endpoints (available but not yet used in UI)
+
+- **Database Migration** - `0006_add_service_offerings.py`
+  - `service_offerings` table with all fields
+  - `service_offering_images` table for photos
+  - Foreign keys, indexes, and constraints
 
 ### Authentication System
 - **Indefinite login** - Users stay logged in as long as they open app within 365 days
@@ -26,10 +60,6 @@
 - Service type selection (mobile/fixed-location)
 - Business address field with location autocomplete
 - Service offerings with natural language time input ("saa 7 mpaka 18")
-- **Full edit capability** - Service items can be edited after confirmation via dual-state management
-- **Per-item image upload** - Each service item can have its own image
-- Image thumbnails displayed on service items with "Mpya" (New) badge
-- Images upload to backend when provider registers
 - Automatic bio generation
 
 ### Discovery & Booking
@@ -49,63 +79,133 @@
 ## ⚠️ Known Issues
 
 ### Critical
-- **Provider registration failure** - Registration flow may fail, needs investigation
+- **Service creation in ProviderRegistrationScreen fails** - `ForgottenCoroutineScopeException`
+  - Workaround: Add services directly via MyServicesScreen → Add button
+
+### High Priority
+- **Edit service functionality missing** - Edit button exists but not implemented
+- **No image upload UI** - Backend methods exist but UI not built
 
 ### Non-Critical
-- Deprecation warnings in ServiceOfferingEditor.kt (Icons.Default.ArrowRight)
+- Subservices editing broken in ServiceOfferingEditor.kt
+- Deprecation warnings for Icons.Default.ArrowForward
 
 ---
 
-## 🎯 Current Session Progress
+## 📋 TODO List
 
-### ✅ Completed (2025-11-25)
-1. **Image picker integration** - Android photo picker with `GetContent()` API
-2. **Per-item image tracking** - Map of `Pair<offeringIndex, itemIndex>` to `Uri`
-3. **Image display** - Thumbnails shown on service items with blue "Mpya" badge
-4. **Backend integration** - Images upload to `/v1/service-offerings/{id}/images` endpoint
-5. **ServiceOfferingsRepository** - Added `createServiceOffering()` method for backend API
+### High Priority
 
-### 🔄 In Progress
-- Testing complete end-to-end flow (pick image → display → register → upload)
-- Debugging provider registration failures
+1. **Implement Edit Service Functionality** ⏸️
+   - Create EditServiceScreen or reuse ProviderRegistrationScreen
+   - Pre-populate form with existing service data
+   - Call `updateServiceOffering()` API on save
+   - **Files**: MyServicesScreen.kt:168, ServiceOfferingsRepository.kt:109
 
-### 📋 Todo List
-- [ ] Fix provider registration failure
-- [ ] Test complete image upload flow end-to-end
-- [ ] Migrate hardcoded discovery data to database
+2. **Fix Service Creation Bug** ⏸️
+   - Debug `ForgottenCoroutineScopeException` in ProviderRegistrationScreen
+   - Services can't be created through registration flow
+   - **File**: ProviderRegistrationScreen.kt (registration submission)
+
+3. **Image Upload for Services** ⏸️
+   - Implement UI for picking multiple images per service
+   - Use `uploadServiceImage()` from ServiceOfferingsRepository
+   - Show image gallery/carousel in MyServicesScreen
+   - Set primary/cover image
+   - **Files**: MyServicesScreen.kt, MainActivity.kt (image picker state)
+
+4. **Automatic Token Refresh** ⏸️
+   - Access tokens expire after 30 minutes
+   - Implement HTTP interceptor or proactive refresh
+   - See `TODO_AUTH_REFRESH.md` for detailed plan
+   - **Files**: IOUtils.kt (HTTP layer), AuthRepository.kt
+
+### Medium Priority
+
+5. **Pull-to-Refresh** ⏸️
+   - Add SwipeRefresh to MyServicesScreen
+   - Currently requires navigating away and back to reload
+
+6. **Search/Filter Services** ⏸️
+   - Search bar in MyServicesScreen
+   - Filter by category, active/inactive status
+
+7. **Batch Operations** ⏸️
+   - Multi-select services
+   - Bulk delete, activate/deactivate
+
+8. **Service Analytics** ⏸️
+   - View count per service
+   - Booking count
+   - Revenue tracking
+
+### Low Priority
+
+9. **Service Versioning** ⏸️
+   - Track price change history
+   - Audit log for modifications
+
+10. **Production Database Seeding** ⏸️
+    - Production server has schema but no data
+    - Decide on seed data strategy
 
 ---
 
-## 🏗️ Architecture Changes (This Session)
+## 🎯 Current Session Summary
 
-### Image Upload Flow
-```kotlin
-// 1. User clicks "Picha +" on a service item
-onPickServiceImage(offeringIndex, itemIndex)
+### Completed Today (2025-11-25)
+1. ✅ **MyServicesScreen** - Full UI for viewing/managing services
+2. ✅ **ServiceOfferingsRepository** - CRUD operations for services
+3. ✅ **Backend API** - Service offerings endpoints
+4. ✅ **Database migration** - service_offerings and service_offering_images tables
+5. ✅ **Clean UI design** - Bullets, icons, separators as requested
+6. ✅ **Navigation integration** - Provider Dashboard → Huduma → MyServicesScreen
+7. ✅ **Delete functionality** - With confirmation dialog
+8. ✅ **Sample data** - Added 4 test services to local database
 
-// 2. MainActivity tracks target and launches picker
-_pendingImageTarget.value = Pair(offeringIndex, itemIndex)
-serviceImagePickerLauncher.launch("image/*")
+### Current Configuration
+- **API URL**: Local development (`http://192.168.100.8:8000`)
+- **Configured in**: `Hubi/local.properties`
+- **Test Account**: `+255754021728` (Hassan Ahmed)
+- **Sample Services**: 4 electrical/construction services in local DB
 
-// 3. On image selected, store in map
-_selectedServiceImages.value += (target to uri)
+---
 
-// 4. Display thumbnail on service item
-LocalImageThumbnail(imageUri = selectedServiceImages[Pair(offeringIndex, itemIndex)])
+## 🏗️ Architecture
 
-// 5. On submit, upload for each service offering
-serviceRepo.uploadServiceImage(
-    offeringId = created.id,
-    imageUri = uri,
-    isPrimary = true
-)
+### Service Management Flow
+```
+User taps "Huduma" button
+  ↓
+MainActivity navigates to Screen.MyServices
+  ↓
+MyServicesScreen loads via ServiceOfferingsRepository.getServiceOfferings()
+  ↓
+Services displayed in LazyColumn with edit/delete buttons
+  ↓
+Delete: Confirmation dialog → deleteServiceOffering() → remove from list
+Edit: TODO - not yet implemented
+Add: FAB → ProviderRegistrationScreen
 ```
 
-### Key Components Modified
-- **MainActivity.kt** - Image picker state management with per-item tracking
-- **ProviderRegistrationScreen.kt** - Pass selectedServiceImages map through component tree
-- **ServiceOfferingEditor.kt** - Image display in confirmed service items
-- **ServiceOfferingsRepository.kt** - Backend API integration for creating offerings and uploading images
+### Data Layer
+```
+UI (MyServicesScreen)
+  ↓
+Repository (ServiceOfferingsRepository)
+  ↓
+Network (HttpURLConnection via IOUtils)
+  ↓
+Backend API (/v1/service-offerings/)
+  ↓
+Database (service_offerings table)
+```
+
+### State Management
+- No ViewModels
+- State hoisted to screen level with `remember`, `mutableStateOf`, `rememberCoroutineScope`
+- Loading/error states managed locally
+- Navigation handled via callbacks to MainActivity
 
 ---
 
@@ -123,10 +223,6 @@ adb exec-out screencap -p > /home/n2/Desktop/hubi/design/screenshot.png
 ```bash
 # Build & install
 cd Hubi
-./gradlew :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-
-# Quick build + install
 ./gradlew :app:assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # Clean build
@@ -139,7 +235,7 @@ adb shell am start -n com.africapoa.hubi/.MainActivity
 adb exec-out screencap -p > /home/n2/Desktop/hubi/design/screenshot.png
 
 # View logs
-adb logcat | grep "ProviderRegistration\|ServiceOfferings\|MainActivity"
+adb logcat | grep "ServiceOfferings\|MyServices"
 ```
 
 ### Backend API
@@ -162,6 +258,21 @@ curl http://192.168.100.8:8000/healthz
 
 **Backend URL:** `http://192.168.100.8:8000`
 
+### Database Management
+```bash
+# Connect to local database
+docker exec -i hubi-postgres psql -U hubi -d hubi
+
+# Connect to production database
+ssh oracle "docker exec -i hubi-postgres psql -U hubi_dev -d hubi_dev"
+
+# Add sample service
+docker exec -i hubi-postgres psql -U hubi -d hubi << 'EOF'
+INSERT INTO service_offerings (provider_profile_id, category_id, name, description, price_tsh, duration_minutes, available_from, available_to, display_order, is_active)
+VALUES (3, 2, 'Fundi wa umeme', 'Electrical repairs', 50000, 120, '07:00', '19:00', 0, true);
+EOF
+```
+
 ---
 
 ## Configuration
@@ -169,14 +280,14 @@ curl http://192.168.100.8:8000/healthz
 ### Backend (`backend/app/config.py`)
 - Access token: 7 days
 - Refresh token: 1 year
-- Database: `hubi_dev`
-- User: `hubi_dev`
+- Database: `hubi` / `hubi_dev`
+- User: `hubi` / `hubi_dev`
 
-### Android (`BuildConfig`)
+### Android (`BuildConfig`, `local.properties`)
 - Package: `com.africapoa.hubi`
 - Min SDK: 24
 - Target SDK: 34
-- API URL: `http://192.168.100.8:8000`
+- API URL: `http://192.168.100.8:8000` (local) or `https://hubi.africapoa.com` (production)
 
 ### SMS Retriever
 - App signature: `HH6kbWypgS5`
@@ -186,74 +297,92 @@ curl http://192.168.100.8:8000/healthz
 
 ## Database Schema (Key Tables)
 
-### provider_profiles
-- `accepts_home_visits` - Provider comes to customer
-- `accepts_at_location` - Customer comes to provider
-- `business_address` - Physical address
-- `business_location_lat/lng` - GPS coordinates
-
 ### service_offerings
-- `provider_profile_id` - FK to provider
-- `category_id` - Service category
-- `name`, `description`, `price_tsh`, `duration_minutes`
-- `available_from`, `available_to` - Availability hours
-- `is_active`, `display_order`
+```sql
+CREATE TABLE service_offerings (
+    id SERIAL PRIMARY KEY,
+    provider_profile_id INTEGER NOT NULL REFERENCES provider_profiles(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES service_categories(id),
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    price_tsh INTEGER,
+    duration_minutes INTEGER,
+    available_from TIME,
+    available_to TIME,
+    display_order INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT now(),
+    updated_at TIMESTAMP
+);
+```
 
 ### service_offering_images
-- `service_offering_id` - FK to service offering
-- `image_url` - Path to uploaded image
-- `caption`, `display_order`, `is_primary`
-- `file_size_bytes`, `width_px`, `height_px`
-
-### jobs
-- `service_location_type` - 'customer_location' or 'provider_location'
-- `appointment_time` - Scheduled appointment
+```sql
+CREATE TABLE service_offering_images (
+    id SERIAL PRIMARY KEY,
+    service_offering_id INTEGER NOT NULL REFERENCES service_offerings(id) ON DELETE CASCADE,
+    image_url VARCHAR(512) NOT NULL,
+    caption TEXT,
+    display_order INTEGER DEFAULT 0,
+    is_primary BOOLEAN DEFAULT false,
+    file_size_bytes INTEGER,
+    width_px INTEGER,
+    height_px INTEGER,
+    uploaded_at TIMESTAMP DEFAULT now()
+);
+```
 
 ---
 
 ## Key Files
 
-### Android
+### New Files (This Session)
 ```
 Hubi/app/src/main/java/com/africapoa/hubi/
-├── MainActivity.kt                    # Navigation, token refresh, image picker state
-├── data/
-│   ├── auth/AuthRepository.kt         # OTP auth, token refresh
-│   ├── location/LocationDatabase.kt   # Offline location autocomplete
-│   ├── DiscoveryRepository.kt         # Provider search
-│   ├── ServiceOfferingsRepository.kt  # Service offerings CRUD, image upload
-│   └── booking/BookingRepository.kt   # Booking management
-├── ui/screens/
-│   ├── LoginScreen.kt                 # OTP login
-│   ├── ProviderRegistrationScreen.kt  # Provider registration with images
-│   ├── ServiceOfferingEditor.kt       # Service offering UI components
-│   ├── DiscoverScreen.kt              # Provider discovery
-│   └── BookProviderScreen.kt          # Booking
-└── preferences/UserPreferences.kt     # Auth tokens, user state
+├── data/ServiceOfferingsRepository.kt      # CRUD operations + image upload
+└── ui/screens/MyServicesScreen.kt          # Service management UI
+
+backend/
+├── app/api/v1/service_offerings.py         # API endpoints
+├── app/models/service.py                   # Database models
+├── app/schemas/service_offering.py         # Pydantic schemas
+└── alembic/versions/0006_add_service_offerings.py  # Migration
 ```
 
-### Backend
+### Modified Files
 ```
-backend/app/
-├── api/v1/
-│   ├── auth.py                        # OTP auth, token refresh
-│   ├── locations.py                   # Location database API
-│   ├── service_offerings.py           # Service offerings CRUD + image upload
-│   ├── discovery.py                   # Provider search
-│   └── jobs.py                        # Booking management
-├── models/
-│   ├── user.py                        # User & provider profiles
-│   ├── service.py                     # Service offerings & images
-│   └── job.py                         # Jobs
-└── config.py                          # Token lifetimes, config
+Hubi/app/src/main/java/com/africapoa/hubi/
+├── MainActivity.kt                         # Added MyServices screen navigation
+└── data/DiscoveryDtos.kt                   # Added ServiceImage model
+
+backend/app/api/v1/__init__.py              # Registered service offerings router
+```
+
+### Other Important Files
+```
+Hubi/app/src/main/java/com/africapoa/hubi/
+├── MainActivity.kt                         # Navigation, token refresh, state
+├── data/
+│   ├── auth/AuthRepository.kt              # OTP auth, token refresh
+│   ├── location/LocationDatabase.kt        # Offline location autocomplete
+│   ├── DiscoveryRepository.kt              # Provider search
+│   └── booking/BookingRepository.kt        # Booking management
+├── ui/screens/
+│   ├── LoginScreen.kt                      # OTP login
+│   ├── ProviderRegistrationScreen.kt       # Provider registration
+│   ├── ServiceOfferingEditor.kt            # Service offering components
+│   ├── DiscoverScreen.kt                   # Provider discovery
+│   └── BookProviderScreen.kt               # Booking
+└── preferences/UserPreferences.kt          # Auth tokens, user state
 ```
 
 ---
 
-## API Endpoints (Service Offerings)
+## API Endpoints
 
-### POST `/v1/service-offerings/`
-Create a new service offering
+### Service Offerings
+
+**POST `/v1/service-offerings/`** - Create service offering
 ```json
 {
   "category_id": 1,
@@ -267,39 +396,64 @@ Create a new service offering
 }
 ```
 
-### POST `/v1/service-offerings/{offering_id}/images`
-Upload image for a service offering (multipart/form-data)
-- `file` - Image file (jpg, jpeg, png, webp, max 5MB)
-- `caption` - Optional image caption
-- `is_primary` - Boolean, mark as primary image
+**GET `/v1/service-offerings/`** - List current provider's offerings
 
-### GET `/v1/service-offerings/`
-List current provider's service offerings
+**PUT `/v1/service-offerings/{id}`** - Update offering
+
+**DELETE `/v1/service-offerings/{id}`** - Delete offering
+
+**POST `/v1/service-offerings/{id}/images`** - Upload image (multipart/form-data)
+- `file` - Image file (jpg, jpeg, png, webp, max 5MB)
+- `caption` - Optional caption
+- `is_primary` - Boolean, mark as primary
+
+**DELETE `/v1/service-offerings/{offering_id}/images/{image_id}`** - Delete image
 
 ---
 
 ## Debugging Tips
 
-### Image Upload Issues
+### Service Management Issues
 ```bash
-# Check logs for image selection
-adb logcat | grep "MainActivity.*Photo picker"
+# Android logs for service fetching
+adb logcat | grep "ServiceOfferingsRepo"
 
-# Check service offerings creation
-adb logcat | grep "ProviderRegistration.*Created service offering"
+# Check API calls
+adb logcat | grep "getJson\|postJson\|deleteJson"
 
-# Check image upload
-adb logcat | grep "ProviderRegistration.*Uploaded image"
-
-# Backend logs for image upload
+# Backend logs
 docker logs hubi-backend | grep "service-offerings"
 ```
 
-### Provider Registration Issues
-```bash
-# Android logs
-adb logcat | grep "ProviderRegistration"
+### Database Queries
+```sql
+-- Check provider's services
+SELECT so.id, so.name, so.price_tsh, pp.id as provider_profile_id
+FROM service_offerings so
+JOIN provider_profiles pp ON so.provider_profile_id = pp.id
+JOIN users u ON pp.user_id = u.id
+WHERE u.phone = '+255754021728';
 
-# Backend logs
-docker logs hubi-backend --tail 100 | grep "register-as-provider"
+-- Check images
+SELECT * FROM service_offering_images WHERE service_offering_id = 1;
 ```
+
+---
+
+## Git Status
+**Latest commit:**
+```
+commit 69b6761 feat: add service management screen for providers
+```
+
+**Branch:** main
+**All changes committed:** ✅
+
+---
+
+## Next Session Priorities
+
+1. **Implement edit functionality** - Most requested, currently just placeholder
+2. **Fix service creation bug** - Blocking new service additions through registration
+3. **Add image upload UI** - Backend ready, needs UI integration
+4. **Token refresh** - Critical for production stability (30-min token expiry)
