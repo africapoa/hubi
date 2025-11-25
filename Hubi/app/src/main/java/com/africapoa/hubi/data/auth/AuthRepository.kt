@@ -2,10 +2,9 @@ package com.africapoa.hubi.data.auth
 
 import android.util.Log
 import com.africapoa.hubi.BuildConfig
-import com.africapoa.hubi.utils.SetHeaders
+import com.africapoa.hubi.utils.hubiHeaders
 import com.africapoa.hubi.utils.post
 import com.google.gson.Gson
-import java.net.HttpURLConnection
 
 object AuthRepository {
     private val gson = Gson()
@@ -31,12 +30,10 @@ object AuthRepository {
             val responseJson = post(
                 url = url,
                 data = requestJson,
-                setHeaders = object : SetHeaders {
-                    override fun set(con: HttpURLConnection?) {
-                        con?.setRequestProperty("Content-Type", "application/json")
-                        con?.setRequestProperty("Accept", "application/json")
-                    }
-                }
+                setHeaders = hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json"
+                ))
             )
 
             Log.d(TAG, "Response JSON: $responseJson")
@@ -80,12 +77,10 @@ object AuthRepository {
             val responseJson = post(
                 url = url,
                 data = requestJson,
-                setHeaders = object : SetHeaders {
-                    override fun set(con: HttpURLConnection?) {
-                        con?.setRequestProperty("Content-Type", "application/json")
-                        con?.setRequestProperty("Accept", "application/json")
-                    }
-                }
+                setHeaders = hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json"
+                ))
             )
 
             val response = gson.fromJson(responseJson, VerifyOTPResponse::class.java)
@@ -155,13 +150,11 @@ object AuthRepository {
             val responseJson = post(
                 url = url,
                 data = requestJson,
-                setHeaders = object : SetHeaders {
-                    override fun set(con: HttpURLConnection?) {
-                        con?.setRequestProperty("Content-Type", "application/json")
-                        con?.setRequestProperty("Accept", "application/json")
-                        con?.setRequestProperty("Authorization", "Bearer $authToken")
-                    }
-                }
+                setHeaders = hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $authToken"
+                ))
             )
 
             Log.d(TAG, "Provider registration response: $responseJson")
@@ -204,12 +197,10 @@ object AuthRepository {
             val responseJson = post(
                 url = url,
                 data = requestJson,
-                setHeaders = object : SetHeaders {
-                    override fun set(con: HttpURLConnection?) {
-                        con?.setRequestProperty("Content-Type", "application/json")
-                        con?.setRequestProperty("Accept", "application/json")
-                    }
-                }
+                setHeaders = hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json"
+                ))
             )
 
             val response = gson.fromJson(responseJson, RefreshTokenResponse::class.java)

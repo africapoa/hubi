@@ -14,7 +14,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        val apiUrl = project.findProperty("API_URL") as String? ?: "http://10.0.2.2:8000"
+        val apiUrl = project.findProperty("API_URL") as String? ?: "https://hubi.africapoa.com"
         buildConfigField("String", "API_URL", "\"${apiUrl}\"")
         val maptilerKey = project.findProperty("MAPTILER_API_KEY") as String? ?: ""
         buildConfigField("String", "MAPTILER_API_KEY", "\"${maptilerKey}\"")

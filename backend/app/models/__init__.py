@@ -1,1 +1,1 @@
-from app.models import audit, catalog, job, otp, user  # noqa: F401
+from app.models import audit, catalog, job, otp, service, user  # noqa: F401

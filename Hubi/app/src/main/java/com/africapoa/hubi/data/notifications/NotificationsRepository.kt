@@ -3,8 +3,9 @@ package com.africapoa.hubi.data.notifications
 import android.content.Context
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.preferences.UserPreferences
-import com.africapoa.hubi.utils.getJson
-import com.africapoa.hubi.utils.putJson
+import com.africapoa.hubi.utils.get
+import com.africapoa.hubi.utils.put
+import com.africapoa.hubi.utils.hubiHeaders
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.first
 
@@ -19,9 +20,13 @@ class NotificationsRepository(private val context: Context) {
                 return Result.failure(Exception("Not authenticated"))
             }
 
-            val response = getJson(
+            val response = get(
                 "${BuildConfig.API_URL}/v1/notifications/settings",
-                mapOf("Authorization" to "Bearer $token")
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
             )
 
             val settings = gson.fromJson(response, NotificationSettingsDto::class.java)
@@ -38,10 +43,14 @@ class NotificationsRepository(private val context: Context) {
                 return Result.failure(Exception("Not authenticated"))
             }
 
-            val response = putJson(
+            val response = put(
                 "${BuildConfig.API_URL}/v1/notifications/settings",
                 gson.toJson(request),
-                mapOf("Authorization" to "Bearer $token")
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
             )
 
             val settings = gson.fromJson(response, NotificationSettingsDto::class.java)

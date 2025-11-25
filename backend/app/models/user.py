@@ -81,6 +81,7 @@ class ProviderProfile(Base):
     accepts_at_location = Column(Boolean, default=False)
 
     user = relationship("User", back_populates="provider_profile")
+    service_offerings = relationship("ServiceOffering", back_populates="provider", cascade="all, delete-orphan")
 
 
 class Address(Base):

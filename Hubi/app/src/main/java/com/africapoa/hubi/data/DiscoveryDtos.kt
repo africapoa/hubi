@@ -38,10 +38,23 @@ data class DiscoveryProviderDto(
     @SerializedName("business_address") val businessAddress: String? = null
 )
 
+data class ServiceImageDto(
+    val id: Int,
+    val url: String,
+    val caption: String?,
+    @SerializedName("display_order") val displayOrder: Int = 0,
+    @SerializedName("file_size_bytes") val fileSizeBytes: Int?,
+    @SerializedName("width_px") val widthPx: Int?,
+    @SerializedName("height_px") val heightPx: Int?,
+    @SerializedName("is_primary") val isPrimary: Boolean = false
+)
+
 data class ProviderSubServiceDto(
+    val id: Int?,  // Service offering ID
     val name: String,
     val price: String,
     val duration: String?,
     @SerializedName("available_from") val availableFrom: String?,
-    @SerializedName("available_to") val availableTo: String?
+    @SerializedName("available_to") val availableTo: String?,
+    val images: List<ServiceImageDto>?
 )

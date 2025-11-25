@@ -13,6 +13,7 @@ from app.api.v1 import (
     provider_dashboard,
     providers,
     reviews,
+    service_offerings,
     uploads,
     users,
 )
@@ -32,3 +33,4 @@ router.include_router(discovery.router)
 router.include_router(favorites.router)
 router.include_router(notifications.router)
 router.include_router(provider_dashboard.router)
+router.include_router(service_offerings.router, prefix="/service-offerings", tags=["service-offerings"])

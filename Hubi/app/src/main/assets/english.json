@@ -1,0 +1,623 @@
+{
+  "login": {
+    "welcome": "Welcome!",
+    "tagline": "For Quality Services and Products",
+    "phoneLabel": "Phone",
+    "phonePlaceholder": "712345678",
+    "phonePrefix": "+255 ",
+    "buttonContinue": "Continue",
+    "infoMessage": "We'll send you an SMS with a verification code",
+    "errors": {
+      "phoneRequired": "Please enter your phone number",
+      "phoneInvalid": "Phone number must be 9 digits"
+    }
+  },
+  "otp": {
+    "title": "Verify",
+    "subtitle": "Enter the code sent to you",
+    "backButton": "Go back",
+    "otpLabel": "OTP Code",
+    "otpPlaceholder": "123456",
+    "buttonVerify": "Verify",
+    "messagePrefix": "We sent a code to",
+    "resendQuestion": "Didn't receive the code? ",
+    "resendButton": "Resend",
+    "resendCountdown": "Resend after {seconds}s",
+    "errors": {
+      "otpRequired": "Please enter the OTP code",
+      "otpInvalid": "Code must be 6 digits"
+    }
+  },
+  "discover": {
+    "title": "Discover",
+    "search": {
+      "placeholder": "Search services...",
+      "clearButton": "Clear"
+    },
+    "refresh": "Refresh",
+    "notifications": "Notifications",
+    "filters": "Filters",
+    "nearMe": "Near me",
+    "sections": {
+      "areas": "Areas",
+      "providers": "Service Providers",
+      "allProviders": "All service providers",
+      "moreButton": "More"
+    },
+    "categories": {
+      "all": "All"
+    },
+    "loading": "Loading service providers...",
+    "empty": {
+      "noResults": "No results",
+      "noProviders": "No service providers",
+      "filterSuggestion": "Try changing filters or search",
+      "generalMessage": "No service providers found at the moment. Please check back later."
+    }
+  },
+  "map": {
+    "title": "Map",
+    "titleNearby": "Near {area}",
+    "backButton": "Back",
+    "myLocation": "My location",
+    "filters": "Filters",
+    "search": "Search",
+    "searchPlaceholder": "Search services or provider...",
+    "clearSearch": "Clear",
+    "filterTitle": "Select service type",
+    "filterClose": "Close",
+    "filterApply": "Apply",
+    "filterAll": "All",
+    "providersCount": "Service providers ({count})",
+    "expandProviders": "Show providers",
+    "collapseProviders": "Close",
+    "expandHint": "Expand",
+    "tapForDetails": "Tap circle for details",
+    "services": {
+      "label": "Services",
+      "open": "Open",
+      "closed": "Closed"
+    }
+  },
+  "providerDetail": {
+    "closeButton": "Close",
+    "openNow": "Open Now",
+    "closed": "Closed",
+    "since": "Since {year}",
+    "servicesTitle": "Available Services ({count})",
+    "actions": {
+      "booking": "Book",
+      "profile": "Profile",
+      "navigate": "Navigate",
+      "call": "Call"
+    },
+    "distance": "{km} km",
+    "travelTime": "{minutes} min"
+  },
+  "booking": {
+    "title": "Request service",
+    "mapButton": "Map",
+    "backButton": "Back",
+    "sections": {
+      "services": "Select services you need",
+      "servicesSelected": "Selected services:",
+      "serviceDetails": "Service details",
+      "dateTime": "Date and time",
+      "contact": "Contact",
+      "budget": "Budget"
+    },
+    "fields": {
+      "description": {
+        "label": "Describe your request",
+        "placeholder": "e.g. Deep clean 2-bedroom house"
+      },
+      "date": {
+        "label": "Date",
+        "placeholder": "Select date"
+      },
+      "time": {
+        "label": "Time",
+        "placeholder": "Select time"
+      },
+      "name": {
+        "label": "Your name",
+        "placeholder": "Juma Mohamed"
+      },
+      "phone": {
+        "label": "Phone number",
+        "placeholder": "+255..."
+      },
+      "price": {
+        "label": "Expected price",
+        "placeholder": "TSh 50,000"
+      }
+    },
+    "buttons": {
+      "submit": "Submit request",
+      "ok": "OK",
+      "cancel": "Cancel"
+    },
+    "businessAddress": "Business Address:",
+    "availability": "Availability: {from} - {to}",
+    "confirmation": {
+      "title": "Request sent!",
+      "message": "We'll notify you when {providerName} responds.",
+      "reference": "Reference: {jobId}",
+      "button": "OK"
+    },
+    "errors": {
+      "phoneRequired": "Add phone number so the provider can contact you."
+    }
+  },
+  "providerRegistration": {
+    "title": "Register as Service Provider",
+    "backButton": "Back",
+    "sections": {
+      "basicInfo": "Basic Information",
+      "serviceType": "Service Type",
+      "services": "Services You Offer"
+    },
+    "fields": {
+      "businessName": {
+        "label": "Business Name",
+        "placeholder": "Example: Fundi Bora Services"
+      },
+      "serviceLocation": {
+        "question": "Where will you provide services?",
+        "homeVisits": {
+          "title": "I go to customers",
+          "description": "I provide services at customers' homes/offices"
+        },
+        "atLocation": {
+          "title": "Customers come to me",
+          "description": "I have an office/shop/studio where customers come"
+        },
+        "validationMessage": "Select at least one service delivery method"
+      },
+      "businessAddress": {
+        "label": "Business Address",
+        "placeholder": "Example: Uhuru Street, Kariakoo, Dar es Salaam"
+      }
+    },
+    "addService": "Add Another Service Type",
+    "submitButton": "Submit",
+    "editButton": "Edit",
+    "errors": {
+      "businessNameRequired": "Enter business name",
+      "serviceTypeRequired": "Select at least one service delivery method",
+      "addressRequired": "Enter business address",
+      "serviceRequired": "Add at least one service",
+      "registrationFailed": "Registration failed. Try again."
+    }
+  },
+  "providerProfile": {
+    "title": "Service Provider Profile",
+    "backButton": "Back",
+    "stats": {
+      "rating": "Rating",
+      "since": "Since",
+      "distance": "Distance",
+      "status": "Status",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "sections": {
+      "services": "Services Offered",
+      "serviceDuration": "Duration:",
+      "serviceAvailability": "Available:",
+      "contact": "Contact"
+    },
+    "infoMessage": "Tap \"Book\" to order a service from this provider.",
+    "actions": {
+      "call": "Call",
+      "book": "Book"
+    }
+  },
+  "profile": {
+    "sections": {
+      "accountInfo": "Account Information",
+      "history": "History",
+      "support": "Support"
+    },
+    "providerDashboard": {
+      "title": "Service Provider Dashboard",
+      "subtitle": "View jobs and earnings"
+    },
+    "becomeProvider": {
+      "title": "Become a Service Provider",
+      "subtitle": "Start offering services and earn income"
+    },
+    "menu": {
+      "profile": {
+        "label": "Profile",
+        "description": "Edit your information"
+      },
+      "camera": {
+        "label": "Photo",
+        "description": "Change your photo"
+      },
+      "notifications": {
+        "label": "Notifications",
+        "description": "Manage notifications"
+      },
+      "bookings": {
+        "label": "Bookings",
+        "description": "View your bookings"
+      },
+      "favorites": {
+        "label": "Favorites",
+        "description": "Service providers you like"
+      },
+      "payments": {
+        "label": "Payments",
+        "description": "Payment history"
+      },
+      "reviews": {
+        "label": "Reviews",
+        "description": "Your reviews"
+      },
+      "help": {
+        "label": "Help",
+        "description": "Frequently asked questions"
+      },
+      "about": {
+        "label": "About",
+        "description": "App information"
+      },
+      "logout": {
+        "label": "Logout",
+        "description": "Sign out of account"
+      }
+    },
+    "version": "Version 1.0.0",
+    "languageDialog": {
+      "title": "Choose Language / Chagua Lugha",
+      "swahili": {
+        "name": "Kiswahili",
+        "description": "Tanzanian Language"
+      },
+      "english": {
+        "name": "English",
+        "description": "International Language"
+      },
+      "closeButton": "Close / Funga"
+    }
+  },
+  "myBookings": {
+    "title": "My Bookings",
+    "tabs": {
+      "ongoing": "Ongoing",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "empty": {
+      "ongoing": "No ongoing bookings",
+      "completed": "No completed bookings",
+      "cancelled": "No cancelled bookings",
+      "general": "No bookings",
+      "message": "Request a service to get started"
+    },
+    "status": {
+      "requested": "Requested",
+      "accepted": "Accepted",
+      "inProgress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "requestId": "Request #{id}",
+    "actions": {
+      "view": "View",
+      "contact": "Contact"
+    }
+  },
+  "jobStatus": {
+    "title": "Request status",
+    "backButton": "Back",
+    "requestId": "Request #{id}",
+    "nearYou": "Near you",
+    "sections": {
+      "timeline": "Request timeline",
+      "actions": "Actions"
+    },
+    "timeline": {
+      "requested": {
+        "title": "Sent",
+        "description": "Request submitted"
+      },
+      "accepted": {
+        "title": "Accepted",
+        "description": "Provider accepted"
+      },
+      "inProgress": {
+        "title": "In Progress",
+        "description": "Service in progress"
+      },
+      "completed": {
+        "title": "Completed",
+        "description": "Service completed"
+      },
+      "current": "Now"
+    },
+    "actions": {
+      "call": "Call",
+      "map": "Map",
+      "modify": "Modify",
+      "cancel": "Cancel request",
+      "refresh": "Refresh"
+    },
+    "scheduledFor": "Scheduled for {date}"
+  },
+  "payments": {
+    "title": "Payment History",
+    "backButton": "Back",
+    "summary": {
+      "totalSpent": "Total Spent",
+      "completedPayments": "{count} completed payments"
+    },
+    "status": {
+      "completed": "Completed",
+      "pending": "Pending",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "fields": {
+      "amount": "Amount",
+      "paymentMethod": "Payment Method",
+      "transactionId": "ID: {id}"
+    },
+    "empty": {
+      "title": "No Payments",
+      "message": "Your payment history will appear here"
+    },
+    "errors": {
+      "failed": "An error occurred",
+      "retryButton": "Try Again"
+    }
+  },
+  "notifications": {
+    "title": "Notification Settings",
+    "backButton": "Back",
+    "sections": {
+      "channels": "Notification Channels",
+      "types": "Notification Types"
+    },
+    "channels": {
+      "push": {
+        "title": "Push Notifications",
+        "subtitle": "Receive notifications on your phone"
+      },
+      "email": {
+        "title": "Email",
+        "subtitle": "Receive notifications via email"
+      },
+      "sms": {
+        "title": "SMS",
+        "subtitle": "Receive text messages"
+      }
+    },
+    "types": {
+      "bookingUpdates": {
+        "title": "Booking Updates",
+        "subtitle": "Notifications about your bookings"
+      },
+      "messages": {
+        "title": "New Messages",
+        "subtitle": "Message notifications from providers"
+      },
+      "promotions": {
+        "title": "Promotions and Offers",
+        "subtitle": "Discounts and special offers"
+      },
+      "nearbyProviders": {
+        "title": "Nearby Providers",
+        "subtitle": "New providers in your area"
+      }
+    },
+    "infoMessage": "Your settings are changed immediately. You can change them anytime."
+  },
+  "favorites": {
+    "title": "My Favorites",
+    "backButton": "Back",
+    "loading": "Loading favorites...",
+    "empty": {
+      "title": "No Favorites",
+      "message": "Service providers you save will appear here"
+    },
+    "providerInfo": {
+      "jobs": "{count} jobs",
+      "hourlyRate": "TSh {rate}/hr",
+      "available": "Available",
+      "unavailable": "Unavailable"
+    },
+    "errors": {
+      "title": "An error occurred",
+      "retryButton": "Try Again"
+    }
+  },
+  "reviews": {
+    "title": "My Reviews",
+    "backButton": "Back",
+    "summary": {
+      "averageRating": "Average Rating",
+      "totalReviews": "Total",
+      "reviewsLabel": "reviews"
+    },
+    "empty": {
+      "title": "No Reviews",
+      "message": "Reviews you've given will appear here"
+    },
+    "errors": {
+      "title": "An error occurred",
+      "retryButton": "Try Again"
+    }
+  },
+  "help": {
+    "title": "Help & Questions",
+    "backButton": "Back",
+    "contactSupport": {
+      "title": "Need help?",
+      "message": "Our team is ready to help you. Contact us via phone, email, or message.",
+      "callButton": "Call",
+      "emailButton": "Email"
+    },
+    "faqTitle": "Frequently Asked Questions",
+    "faqCategories": {
+      "basicUsage": "Basic Usage",
+      "bookings": "Bookings",
+      "payments": "Payments",
+      "becomeProvider": "Become a Provider",
+      "privacy": "Privacy",
+      "support": "Support",
+      "area": "Area",
+      "reviews": "Reviews"
+    },
+    "expandButton": "Expand",
+    "collapseButton": "Close",
+    "notAnswered": {
+      "title": "Question not answered?",
+      "message": "Contact us directly and we'll help you as soon as possible."
+    }
+  },
+  "about": {
+    "title": "About",
+    "backButton": "Back",
+    "appName": "Hubi",
+    "version": "Version 1.0.0",
+    "tagline": "For Quality Services and Products",
+    "description": "Hubi is a platform connecting service providers and customers. Get fast, quality services from experts near you.",
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "phone": "Phone",
+      "website": "Website"
+    },
+    "legal": {
+      "title": "Terms and Policies",
+      "termsOfUse": "Terms of Use",
+      "privacyPolicy": "Privacy Policy"
+    },
+    "copyright": "© 2025 Hubi. All rights reserved.",
+    "logoLabel": "Hubi logo"
+  },
+  "editProfile": {
+    "title": "Edit Profile",
+    "backButton": "Back",
+    "infoMessage": "Update your personal information here",
+    "fields": {
+      "name": {
+        "label": "Name",
+        "placeholder": "Enter your name",
+        "error": "Name is required"
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "example@example.com",
+        "error": "Email is invalid"
+      },
+      "phone": {
+        "label": "Phone number",
+        "readonlyMessage": "Phone number cannot be changed"
+      }
+    },
+    "saveButton": "Save Changes",
+    "cancelButton": "Cancel"
+  },
+  "providerDashboard": {
+    "title": "Service Provider Dashboard",
+    "subtitle": "Welcome!",
+    "sections": {
+      "todaySummary": "Today's Summary",
+      "quickActions": "Quick Actions",
+      "pendingRequests": "Pending Requests"
+    },
+    "stats": {
+      "earningsToday": "Earnings Today",
+      "activeJobs": "Active Jobs",
+      "rating": "Rating",
+      "completedJobs": "Completed Jobs"
+    },
+    "quickActions": {
+      "services": "Services",
+      "earnings": "Earnings"
+    },
+    "bookingRequests": {
+      "noPending": "No pending requests",
+      "accept": "Accept",
+      "reject": "Reject"
+    },
+    "errors": {
+      "loadFailed": "An error occurred",
+      "retryButton": "Try Again"
+    }
+  },
+  "bottomNav": {
+    "discover": "Discover",
+    "map": "Map",
+    "bookings": "Bookings",
+    "profile": "Me"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Try Again",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "submit": "Submit",
+    "back": "Back",
+    "next": "Continue",
+    "done": "Done",
+    "refresh": "Refresh",
+    "search": "Search",
+    "filter": "Filters",
+    "all": "All",
+    "more": "More",
+    "less": "Less",
+    "view": "View",
+    "open": "Open",
+    "closed": "Closed",
+    "available": "Available",
+    "unavailable": "Unavailable",
+    "distance": "{km} km",
+    "minutes": "{count} minutes",
+    "hours": "{count} hours",
+    "days": "{count} days",
+    "weeks": "{count} weeks",
+    "since": "Since {year}",
+    "from": "From",
+    "to": "to",
+    "price": "TSh {amount}",
+    "services": "services",
+    "jobs": "jobs"
+  },
+  "serviceCategories": {
+    "cleaning": "Cleaning",
+    "plumbing": "Plumbing",
+    "electrical": "Electrical",
+    "carpentry": "Carpentry",
+    "painting": "Painting",
+    "gardening": "Gardening",
+    "security": "Security",
+    "moving": "Moving",
+    "repairs": "Repairs",
+    "other": "Other"
+  },
+  "badges": {
+    "homeVisit": "Comes to you",
+    "atLocation": "You go there"
+  },
+  "errors": {
+    "network": "Network error",
+    "server": "Server error",
+    "timeout": "Request timed out",
+    "unknown": "Unexpected error",
+    "sorry": "Sorry!"
+  },
+  "empty": {
+    "noResults": "No results",
+    "noProviders": "No service providers"
+  }
+}

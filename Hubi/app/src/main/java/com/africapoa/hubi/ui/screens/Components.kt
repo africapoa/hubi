@@ -18,7 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.MiscellaneousServices
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.africapoa.hubi.R
+import com.africapoa.hubi.utils.Lang
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -57,26 +64,26 @@ fun BottomNavigationBar(
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Home, contentDescription = "Gundua") },
-            label = { Text("Gundua") },
+            icon = { Icon(Icons.Default.Home, contentDescription = Lang.str("bottomNav.discover")) },
+            label = { Text(Lang.str("bottomNav.discover")) },
             selected = selectedTab == 0,
             onClick = { onTabSelected(0) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Map, contentDescription = "Ramani") },
-            label = { Text("Ramani") },
+            icon = { Icon(Icons.Default.Map, contentDescription = Lang.str("bottomNav.map")) },
+            label = { Text(Lang.str("bottomNav.map")) },
             selected = selectedTab == 1,
             onClick = { onTabSelected(1) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = "Miadi") },
-            label = { Text("Miadi") },
+            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = Lang.str("bottomNav.bookings")) },
+            label = { Text(Lang.str("bottomNav.bookings")) },
             selected = selectedTab == 2,
             onClick = { onTabSelected(2) }
         )
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = "Mimi") },
-            label = { Text("Mimi") },
+            icon = { Icon(Icons.Default.Person, contentDescription = Lang.str("bottomNav.profile")) },
+            label = { Text(Lang.str("bottomNav.profile")) },
             selected = selectedTab == 3,
             onClick = { onTabSelected(3) }
         )
@@ -465,6 +472,149 @@ fun ProviderAvatar(imageUrl: String?) {
                 text = "PICHA",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+/**
+ * Error state card with retry button
+ */
+@Composable
+fun ErrorStateCard(
+    errorMessage: String,
+    errorType: LoadingState.ErrorType = LoadingState.ErrorType.UNKNOWN,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // Error icon based on type
+            val (icon, tint) = when (errorType) {
+                LoadingState.ErrorType.NETWORK -> Icons.Default.CloudOff to MaterialTheme.colorScheme.error
+                LoadingState.ErrorType.SERVER -> Icons.Default.Error to MaterialTheme.colorScheme.error
+                LoadingState.ErrorType.TIMEOUT -> Icons.Default.HourglassEmpty to MaterialTheme.colorScheme.error
+                else -> Icons.Default.ErrorOutline to MaterialTheme.colorScheme.error
+            }
+
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = Lang.str("errors.sorry"),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            androidx.compose.material3.Button(
+                onClick = onRetry,
+                modifier = Modifier.fillMaxWidth(0.7f)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(Lang.str("common.retry"))
+            }
+        }
+    }
+}
+
+/**
+ * Empty state card (no providers found)
+ */
+@Composable
+fun EmptyStateCard(
+    title: String = "Hakuna matokeo",
+    message: String = "Hakuna watoa huduma waliopatikana",
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.SearchOff,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }

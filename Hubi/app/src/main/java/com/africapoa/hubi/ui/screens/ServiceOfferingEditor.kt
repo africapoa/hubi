@@ -1,7 +1,13 @@
 package com.africapoa.hubi.ui.screens
 
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,14 +17,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import coil.compose.rememberAsyncImagePainter
 
 /**
  * Editor card for a single service offering.
@@ -36,6 +45,8 @@ fun ServiceOfferingCard(
     focusManager: FocusManager,
     onOfferingChange: (ServiceOffering) -> Unit,
     onDelete: () -> Unit,
+    onPickImage: (itemIndex: Int) -> Unit = {},
+    selectedServiceImages: Map<Pair<Int, Int>, android.net.Uri> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -107,7 +118,9 @@ fun ServiceOfferingCard(
                     offeringIndex = offeringIndex,
                     onItemsChange = { newItems ->
                         onOfferingChange(offering.copy(items = newItems))
-                    }
+                    },
+                    onPickImage = onPickImage,
+                    selectedServiceImages = selectedServiceImages
                 )
             }
         }
@@ -278,7 +291,9 @@ private fun ServiceItemsList(
     items: List<ServiceItem>,
     focusManager: FocusManager,
     offeringIndex: Int,
-    onItemsChange: (List<ServiceItem>) -> Unit
+    onItemsChange: (List<ServiceItem>) -> Unit,
+    onPickImage: (itemIndex: Int) -> Unit = {},
+    selectedServiceImages: Map<Pair<Int, Int>, android.net.Uri> = emptyMap()
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Label matching style of "Aina ya Huduma" and "Muda wa Kazi"
@@ -306,7 +321,9 @@ private fun ServiceItemsList(
                     },
                     onDelete = {
                         onItemsChange(items.filterIndexed { idx, _ -> idx != itemIndex })
-                    }
+                    },
+                    onPickImage = onPickImage,
+                    selectedServiceImages = selectedServiceImages
                 )
             }
         }
@@ -340,7 +357,9 @@ private fun ServiceItemField(
     offeringIndex: Int,
     focusManager: FocusManager,
     onItemChange: (ServiceItem) -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onPickImage: (itemIndex: Int) -> Unit = {},
+    selectedServiceImages: Map<Pair<Int, Int>, android.net.Uri> = emptyMap()
 ) {
     val focusRequester = remember(offeringIndex, itemIndex) { FocusRequester() }
     // Use local state for confirmed status to ensure recomposition works
@@ -409,8 +428,10 @@ private fun ServiceItemField(
             }
         }
     } else {
+        val imageUri = selectedServiceImages[Pair(offeringIndex, itemIndex)]
         ConfirmedServiceItem(
             text = item.text,
+            imageUri = imageUri,
             onEdit = {
                 Log.d("ServiceItemEdit", "[$offeringIndex-$itemIndex] Edit button clicked! Current state: isConfirmed=$isConfirmed, item.isConfirmed=${item.isConfirmed}")
                 justSwitchedToEdit = true  // Set BEFORE changing isConfirmed
@@ -419,7 +440,8 @@ private fun ServiceItemField(
                 onItemChange(item.copy(isConfirmed = false))
                 Log.d("ServiceItemEdit", "[$offeringIndex-$itemIndex] Called onItemChange with isConfirmed=false")
             },
-            onDelete = onDelete
+            onDelete = onDelete,
+            onAddImage = { onPickImage(itemIndex) }
         )
     }
 }
@@ -427,8 +449,12 @@ private fun ServiceItemField(
 @Composable
 private fun ConfirmedServiceItem(
     text: String,
+    images: List<ServiceImage> = emptyList(),
+    imageUri: android.net.Uri? = null,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onAddImage: () -> Unit = {},
+    onDeleteImage: (ServiceImage) -> Unit = {}
 ) {
     val parsed = parseServiceText(text)
 
@@ -514,6 +540,18 @@ private fun ConfirmedServiceItem(
                     }
                 }
             }
+        }
+
+        // Image gallery section (only show if images exist, imageUri exists, or allow adding)
+        if (images.isNotEmpty() || imageUri != null || true) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            ServiceImageGallery(
+                images = images,
+                imageUri = imageUri,
+                onAddImage = onAddImage,
+                onDeleteImage = onDeleteImage
+            )
         }
 
         // Faint separator divider
@@ -666,5 +704,232 @@ private fun formatPrice(price: String): String {
         }
     } catch (e: Exception) {
         price
+    }
+}
+
+/**
+ * Image gallery component for service offerings
+ * Shows uploaded images with add/delete capabilities
+ */
+@Composable
+private fun ServiceImageGallery(
+    images: List<ServiceImage>,
+    imageUri: android.net.Uri? = null,
+    onAddImage: () -> Unit,
+    onDeleteImage: (ServiceImage) -> Unit
+) {
+    val totalImages = images.size + (if (imageUri != null) 1 else 0)
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = "Picha za Huduma ($totalImages)",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 4.dp)
+        ) {
+            // Selected image URI (pending upload)
+            imageUri?.let { uri ->
+                item {
+                    LocalImageThumbnail(
+                        imageUri = uri,
+                        onDelete = { /* TODO: Clear selected image */ }
+                    )
+                }
+            }
+
+            // Existing uploaded images
+            items(images) { image ->
+                ServiceImageThumbnail(
+                    image = image,
+                    onDelete = { onDeleteImage(image) }
+                )
+            }
+
+            // Add image button
+            item {
+                AddImageButton(onClick = onAddImage)
+            }
+        }
+    }
+}
+
+/**
+ * Thumbnail for a single service image with delete button
+ */
+@Composable
+private fun ServiceImageThumbnail(
+    image: ServiceImage,
+    onDelete: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = RoundedCornerShape(8.dp)
+            )
+    ) {
+        // Image
+        Image(
+            painter = rememberAsyncImagePainter(
+                model = com.africapoa.hubi.BuildConfig.API_URL + image.url
+            ),
+            contentDescription = image.caption,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Primary badge
+        if (image.isPrimary) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp),
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Text(
+                    text = "Kuu",
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White
+                )
+            }
+        }
+
+        // Delete button
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(24.dp)
+                .padding(2.dp)
+        ) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Futa",
+                    tint = Color.White,
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(12.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Thumbnail for a local image URI (not yet uploaded)
+ */
+@Composable
+private fun LocalImageThumbnail(
+    imageUri: android.net.Uri,
+    onDelete: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .border(
+                width = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(8.dp)
+            )
+    ) {
+        // Image
+        Image(
+            painter = rememberAsyncImagePainter(model = imageUri),
+            contentDescription = "Selected image",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // "Pending" badge
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(4.dp),
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(4.dp)
+        ) {
+            Text(
+                text = "Mpya",
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White
+            )
+        }
+
+        // Delete button
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(24.dp)
+                .padding(2.dp)
+        ) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Futa",
+                    tint = Color.White,
+                    modifier = Modifier
+                        .padding(4.dp)
+                        .size(12.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Add image button - dashed border placeholder
+ */
+@Composable
+private fun AddImageButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = "Ongeza picha",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = "Picha",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.africapoa.hubi.data.DiscoveryResult
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,23 +20,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.ui.theme.*
+import com.africapoa.hubi.utils.Lang
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DiscoverScreen(
-    recentAreas: List<Area>,
-    topProviders: List<ServiceProvider>,
+    discoveryState: LoadingState<DiscoveryResult>,
+    onRetry: () -> Unit,
     onSelectArea: (Area) -> Unit,
     onSelectProvider: (ServiceProvider) -> Unit,
     onOpenNow: (ServiceProvider) -> Unit,
     onAreaOpenNow: (Area) -> Unit,
     onSearch: (String) -> Unit,
+    currentLanguage: String = "swahili",  // Triggers recomposition when language changes
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategories by rememberSaveable { mutableStateOf(setOf<String>()) }
     var showSearchSuggestions by remember { mutableStateOf(false) }
+    var isManualRefreshing by remember { mutableStateOf(false) }
+
+    // Handle manual refresh with animation
+    val handleRefresh: () -> Unit = {
+        isManualRefreshing = true
+        onRetry()
+    }
+
+    // Reset manual refresh state when loading completes
+    LaunchedEffect(discoveryState) {
+        if (discoveryState is LoadingState.Success || discoveryState is LoadingState.Error) {
+            delay(500) // Brief delay to show the animation
+            isManualRefreshing = false
+        }
+    }
+
+    // Extract data from state
+    val recentAreas = discoveryState.dataOrNull()?.areas ?: emptyList()
+    val topProviders = discoveryState.dataOrNull()?.providers ?: emptyList()
 
     // Get available categories
     val categories = remember(topProviders) {
@@ -124,12 +147,24 @@ fun DiscoverScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Gundua",
+                                Lang.str("discover.title"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                // Refresh button
+                                IconButton(
+                                    onClick = handleRefresh,
+                                    enabled = !isManualRefreshing && discoveryState !is LoadingState.Loading
+                                ) {
+                                    Icon(
+                                        Icons.Default.Refresh,
+                                        contentDescription = "Onyesha upya",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                                 IconButton(onClick = { /* TODO notifications */ }) {
                                     Icon(
                                         Icons.Default.NotificationsNone,
@@ -160,7 +195,7 @@ fun DiscoverScreen(
                                 onSearch(it)
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Tafuta huduma...", style = MaterialTheme.typography.bodyMedium) },
+                            placeholder = { Text(Lang.str("discover.search.placeholder"), style = MaterialTheme.typography.bodyMedium) },
                             leadingIcon = {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                             },
@@ -331,20 +366,79 @@ fun DiscoverScreen(
                 item {
                     Spacer(Modifier.height(24.dp))
                     SectionHeader(
-                        title = "Watoa huduma",
+                        title = Lang.str("discover.sections.providers"),
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                     Spacer(Modifier.height(12.dp))
                 }
 
-                // Provider cards (filtered by selected categories)
-                items(filteredProviders, key = { it.id }) { provider ->
-                    ProviderCard(
-                        provider = provider,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        onClick = { onSelectProvider(provider) },
-                        onOpenNow = { onOpenNow(provider) }
-                    )
+                // State-based content
+                when (discoveryState) {
+                    is LoadingState.Loading -> {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 64.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(40.dp),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        Lang.str("discover.loading"),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    is LoadingState.Error -> {
+                        item {
+                            ErrorStateCard(
+                                errorMessage = discoveryState.message,
+                                errorType = discoveryState.errorType,
+                                onRetry = onRetry
+                            )
+                        }
+                    }
+
+                    is LoadingState.Success -> {
+                        if (filteredProviders.isEmpty()) {
+                            // Show empty state
+                            item {
+                                EmptyStateCard(
+                                    title = if (searchQuery.isNotBlank() || selectedCategories.isNotEmpty()) {
+                                        "Hakuna matokeo"
+                                    } else {
+                                        "Hakuna watoa huduma"
+                                    },
+                                    message = if (searchQuery.isNotBlank() || selectedCategories.isNotEmpty()) {
+                                        "Jaribu kubadilisha vichujio au utafutaji"
+                                    } else {
+                                        "Hakuna watoa huduma waliopatikana kwa sasa. Tafadhali angalia baadaye."
+                                    }
+                                )
+                            }
+                        } else {
+                            // Show provider cards
+                            items(filteredProviders, key = { it.id }) { provider ->
+                                ProviderCard(
+                                    provider = provider,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    onClick = { onSelectProvider(provider) },
+                                    onOpenNow = { onOpenNow(provider) }
+                                )
+                            }
+                        }
+                    }
                 }
 
                 item { Spacer(Modifier.height(16.dp)) }
@@ -387,8 +481,8 @@ private fun SectionHeader(
 private fun DiscoverScreenPreview() {
     HubiTheme {
         DiscoverScreen(
-            recentAreas = emptyList(),
-            topProviders = emptyList(),
+            discoveryState = LoadingState.Success(DiscoveryResult(emptyList(), emptyList())),
+            onRetry = {},
             onSelectArea = {},
             onSelectProvider = {},
             onOpenNow = { _ -> },

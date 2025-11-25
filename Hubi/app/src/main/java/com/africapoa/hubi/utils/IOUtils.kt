@@ -290,3 +290,113 @@ suspend fun deleteJson(url: String, headers: Map<String, String> = emptyMap()): 
 interface SetHeaders {
     fun set(con: HttpURLConnection?)
 }
+
+/**
+ * Upload a multipart/form-data request with files and form fields
+ * @param url The URL to post to
+ * @param files Map of field names to file paths/data
+ * @param fields Map of text field names to values
+ * @param setHeaders Optional headers setter
+ * @return Response string
+ */
+suspend fun uploadMultipart(
+    url: String,
+    files: Map<String, Pair<String, ByteArray>>, // fieldName -> (filename, bytes)
+    fields: Map<String, String> = emptyMap(),
+    setHeaders: SetHeaders? = null
+): String = withContext(Dispatchers.IO) {
+    val boundary = "Boundary-${System.currentTimeMillis()}"
+    val lineEnd = "\r\n"
+    val twoHyphens = "--"
+
+    (URL(url).openConnection() as? HttpURLConnection)?.run {
+        requestMethod = "POST"
+        connectTimeout = 30000  // 30 seconds for file uploads
+        readTimeout = 60000     // 60 seconds read timeout
+        doOutput = true
+        doInput = true
+        useCaches = false
+
+        setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+        setRequestProperty("Connection", "Keep-Alive")
+        setHeaders?.set(this)
+
+        try {
+            Log.d("HTTP MULTIPART", "Uploading to URL: $url")
+
+            outputStream.use { output ->
+                val writer = output.bufferedWriter()
+
+                // Write text fields
+                fields.forEach { (fieldName, value) ->
+                    writer.append(twoHyphens).append(boundary).append(lineEnd)
+                    writer.append("Content-Disposition: form-data; name=\"$fieldName\"").append(lineEnd)
+                    writer.append(lineEnd)
+                    writer.append(value).append(lineEnd)
+                    writer.flush()
+                }
+
+                // Write file fields
+                files.forEach { (fieldName, fileData) ->
+                    val (filename, bytes) = fileData
+
+                    writer.append(twoHyphens).append(boundary).append(lineEnd)
+                    writer.append("Content-Disposition: form-data; name=\"$fieldName\"; filename=\"$filename\"").append(lineEnd)
+                    writer.append("Content-Type: application/octet-stream").append(lineEnd)
+                    writer.append("Content-Transfer-Encoding: binary").append(lineEnd)
+                    writer.append(lineEnd)
+                    writer.flush()
+
+                    output.write(bytes)
+                    output.flush()
+
+                    writer.append(lineEnd)
+                    writer.flush()
+                }
+
+                // End of multipart
+                writer.append(twoHyphens).append(boundary).append(twoHyphens).append(lineEnd)
+                writer.flush()
+            }
+
+            val code = responseCode
+            Log.d("HTTP MULTIPART", "Response code: $code")
+
+            // Read response
+            val responseData = if (code in 200..299) {
+                inputStream.readBytes()
+            } else {
+                errorStream?.readBytes() ?: ByteArray(0)
+            }
+
+            val responseText = String(responseData)
+            Log.d("HTTP MULTIPART", "Response: $responseText")
+
+            responseText
+        } catch (e: IOException) {
+            Log.e("HTTP MULTIPART Error", "Failed to upload to URL: $url", e)
+            Log.e("HTTP MULTIPART Error", "Response code: $responseCode, Response message: $responseMessage")
+            ""
+        } finally {
+            disconnect()
+        }
+    } ?: ""
+}
+
+// Hubi API Key for authenticating with the backend
+private const val HUBI_API_KEY = "0ade1553bb204353ea9bc6ecb9846cec6caa98fb8cb8e1bc0efb69ec46079a80"
+
+/**
+ * Creates a SetHeaders instance that automatically includes the Hubi API key
+ * and any additional headers provided
+ */
+fun hubiHeaders(additionalHeaders: Map<String, String> = emptyMap()): SetHeaders {
+    return object : SetHeaders {
+        override fun set(con: HttpURLConnection?) {
+            con?.setRequestProperty("X-Hubi-API-Key", HUBI_API_KEY)
+            additionalHeaders.forEach { (key, value) ->
+                con?.setRequestProperty(key, value)
+            }
+        }
+    }
+}

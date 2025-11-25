@@ -3,8 +3,10 @@ package com.africapoa.hubi.data
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.ui.screens.Area
 import com.africapoa.hubi.ui.screens.ProviderSubService
+import com.africapoa.hubi.ui.screens.ServiceImage
 import com.africapoa.hubi.ui.screens.ServiceProvider
 import com.africapoa.hubi.utils.get
+import com.africapoa.hubi.utils.hubiHeaders
 import com.google.gson.Gson
 
 data class DiscoveryResult(
@@ -17,7 +19,13 @@ object DiscoveryRepository {
 
     suspend fun fetchDiscovery(): DiscoveryResult {
         val baseUrl = BuildConfig.API_URL.trimEnd('/')
-        val json = get("$baseUrl/v1/discovery")
+        val json = get(
+            "$baseUrl/v1/discovery",
+            hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            ))
+        )
         val dto = gson.fromJson(json, DiscoveryResponseDto::class.java)
         return dto.toDomain(baseUrl)
     }
@@ -72,11 +80,26 @@ private fun DiscoveryProviderDto.toDomain(
 
 private fun ProviderSubServiceDto.toDomain(): ProviderSubService {
     return ProviderSubService(
+        id = id,
         name = name,
         price = price,
         duration = duration,
         availableFrom = availableFrom,
-        availableTo = availableTo
+        availableTo = availableTo,
+        images = images?.map { it.toDomain() } ?: emptyList()
+    )
+}
+
+private fun ServiceImageDto.toDomain(): ServiceImage {
+    return ServiceImage(
+        id = id,
+        url = url,
+        caption = caption,
+        displayOrder = displayOrder,
+        fileSizeBytes = fileSizeBytes,
+        widthPx = widthPx,
+        heightPx = heightPx,
+        isPrimary = isPrimary
     )
 }
 

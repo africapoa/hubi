@@ -7,12 +7,25 @@ data class Area(
     val imageUrl: String? = null
 )
 
+data class ServiceImage(
+    val id: Int,
+    val url: String,
+    val caption: String? = null,
+    val displayOrder: Int = 0,
+    val fileSizeBytes: Int? = null,
+    val widthPx: Int? = null,
+    val heightPx: Int? = null,
+    val isPrimary: Boolean = false
+)
+
 data class ProviderSubService(
+    val id: Int? = null,  // Service offering ID (null for legacy hardcoded services)
     val name: String,
     val price: String,
     val duration: String? = null,
     val availableFrom: String? = null,
-    val availableTo: String? = null
+    val availableTo: String? = null,
+    val images: List<ServiceImage> = emptyList()
 )
 
 data class ServiceProvider(

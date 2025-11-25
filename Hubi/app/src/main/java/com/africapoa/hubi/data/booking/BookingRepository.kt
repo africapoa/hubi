@@ -1,8 +1,8 @@
 package com.africapoa.hubi.data.booking
 
 import com.africapoa.hubi.BuildConfig
-import com.africapoa.hubi.utils.SetHeaders
 import com.africapoa.hubi.utils.get
+import com.africapoa.hubi.utils.hubiHeaders
 import com.africapoa.hubi.utils.post
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
@@ -21,7 +21,10 @@ object BookingRepository {
         val url = "$baseUrl/v1/jobs"
         val payload = gson.toJson(request.toDto())
         val response = runCatching {
-            post(url, payload, JsonHeaders)
+            post(url, payload, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
         }.getOrNull()
 
         if (response.isNullOrBlank()) {
@@ -72,7 +75,12 @@ object BookingRepository {
     suspend fun fetchJobStatus(jobId: String, providerName: String): BookingConfirmation? {
         val baseUrl = BuildConfig.API_URL.trimEnd('/')
         val url = "$baseUrl/v1/jobs/$jobId"
-        val response = runCatching { get(url, JsonHeaders) }.getOrNull()
+        val response = runCatching {
+            get(url, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
+        }.getOrNull()
         if (response.isNullOrBlank()) return null
         val dto = runCatching { gson.fromJson(response, CreateJobResponseDto::class.java) }.getOrNull()
         return dto?.let {
@@ -83,13 +91,6 @@ object BookingRepository {
                 scheduledAt = it.scheduledAt,
                 message = it.message
             )
-        }
-    }
-
-    private object JsonHeaders : SetHeaders {
-        override fun set(con: java.net.HttpURLConnection?) {
-            con?.setRequestProperty("Content-Type", "application/json")
-            con?.setRequestProperty("Accept", "application/json")
         }
     }
 }

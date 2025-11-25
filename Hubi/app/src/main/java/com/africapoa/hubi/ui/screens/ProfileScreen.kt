@@ -29,8 +29,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
 import com.africapoa.hubi.R
+import com.africapoa.hubi.preferences.UserPreferences
+import com.africapoa.hubi.utils.Lang
 import com.africapoa.hubi.ui.theme.HubiTheme
 import com.africapoa.hubi.ui.theme.ProfileGradient
 
@@ -60,11 +69,29 @@ fun ProfileScreen(
     userEmail: String = "johndoe@example.com",
     userPhotoUrl: String? = null,
     userRole: String = "customer",  // customer, provider, admin
+    userPreferences: UserPreferences? = null,
+    currentLanguage: String = "swahili",  // Triggers recomposition when language changes
     onNavigate: (ProfileDestination) -> Unit = {},
     onProviderDashboard: () -> Unit = {},
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Language Picker Dialog
+    if (showLanguageDialog && userPreferences != null) {
+        LanguagePickerDialog(
+            currentLanguage = currentLanguage,
+            onLanguageSelected = { language ->
+                scope.launch {
+                    userPreferences.setLanguage(language)
+                    showLanguageDialog = false
+                }
+            },
+            onDismiss = { showLanguageDialog = false }
+        )
+    }
+
     Scaffold(
         modifier = modifier,
         bottomBar = { BottomNavigationBar(selectedTab = 3, onTabSelected = onBottomNavigation) }
@@ -174,14 +201,14 @@ fun ProfileScreen(
                                 Spacer(Modifier.width(16.dp))
                                 Column {
                                     Text(
-                                        "Dashibodi ya Mtoa Huduma",
+                                        Lang.str("profile.providerDashboard.title"),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = Color.White
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        "Angalia kazi na mapato",
+                                        Lang.str("profile.providerDashboard.subtitle"),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.9f)
                                     )
@@ -230,14 +257,14 @@ fun ProfileScreen(
                             Spacer(Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    "Kuwa Mtoa Huduma",
+                                    Lang.str("profile.becomeProvider.title"),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Anza kutoa huduma na kupata kipato",
+                                    Lang.str("profile.becomeProvider.subtitle"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.9f)
                                 )
@@ -259,7 +286,7 @@ fun ProfileScreen(
             // Maleneo aa Akaunti (Account Settings)
             item {
                 SectionHeader(
-                    title = "Maelezo ya Akaunti",
+                    title = Lang.str("profile.sections.accountInfo"),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(8.dp))
@@ -277,8 +304,8 @@ fun ProfileScreen(
                     Column {
                         InfoListItem(
                             leadingIcon = Icons.Default.Person,
-                            label = "Wasifu",
-                            value = "Hariri maelezo yako",
+                            label = Lang.str("profile.menu.profile.label"),
+                            value = Lang.str("profile.menu.profile.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.EditProfile) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -286,8 +313,8 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.CameraAlt,
-                            label = "Picha",
-                            value = "Badilisha picha yako",
+                            label = Lang.str("profile.menu.camera.label"),
+                            value = Lang.str("profile.menu.camera.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Camera) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -295,10 +322,19 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.Notifications,
-                            label = "Arifa",
-                            value = "Dhibiti arifa",
+                            label = Lang.str("profile.menu.notifications.label"),
+                            value = Lang.str("profile.menu.notifications.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Notifications) },
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        InfoListItem(
+                            leadingIcon = Icons.Default.Language,
+                            label = "Lugha / Language",
+                            value = if (currentLanguage == "swahili") Lang.str("profile.languageDialog.swahili.name") else Lang.str("profile.languageDialog.english.name"),
+                            showTrailingArrow = true,
+                            onClick = { showLanguageDialog = true },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
@@ -312,7 +348,7 @@ fun ProfileScreen(
             // Historia (History)
             item {
                 SectionHeader(
-                    title = "Historia",
+                    title = Lang.str("profile.sections.history"),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(8.dp))
@@ -330,8 +366,8 @@ fun ProfileScreen(
                     Column {
                         InfoListItem(
                             leadingIcon = Icons.AutoMirrored.Filled.Assignment,
-                            label = "Miadi",
-                            value = "Tazama miadi yako",
+                            label = Lang.str("profile.menu.bookings.label"),
+                            value = Lang.str("profile.menu.bookings.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.MyBookings) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -339,8 +375,8 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.Favorite,
-                            label = "Vipenzi",
-                            value = "Watoa huduma unaopenda",
+                            label = Lang.str("profile.menu.favorites.label"),
+                            value = Lang.str("profile.menu.favorites.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Favorites) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -348,8 +384,8 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.Payment,
-                            label = "Malipo",
-                            value = "Historia ya malipo",
+                            label = Lang.str("profile.menu.payments.label"),
+                            value = Lang.str("profile.menu.payments.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Payments) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -357,8 +393,8 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.Star,
-                            label = "Tathmini",
-                            value = "Tathmini zako",
+                            label = Lang.str("profile.menu.reviews.label"),
+                            value = Lang.str("profile.menu.reviews.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Reviews) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -374,7 +410,7 @@ fun ProfileScreen(
             // Usaidizi (Support)
             item {
                 SectionHeader(
-                    title = "Usaidizi",
+                    title = Lang.str("profile.sections.support"),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(8.dp))
@@ -392,8 +428,8 @@ fun ProfileScreen(
                     Column {
                         InfoListItem(
                             leadingIcon = Icons.AutoMirrored.Filled.Help,
-                            label = "Msaada",
-                            value = "Maswali yanayoulizwa sana",
+                            label = Lang.str("profile.menu.help.label"),
+                            value = Lang.str("profile.menu.help.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Help) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -401,8 +437,8 @@ fun ProfileScreen(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         InfoListItem(
                             leadingIcon = Icons.Default.Info,
-                            label = "Kuhusu",
-                            value = "Maelezo ya programu",
+                            label = Lang.str("profile.menu.about.label"),
+                            value = Lang.str("profile.menu.about.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.About) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -411,8 +447,8 @@ fun ProfileScreen(
                         InfoListItem(
                             leadingIcon = Icons.AutoMirrored.Filled.ExitToApp,
                             leadingIconTint = MaterialTheme.colorScheme.error,
-                            label = "Toka",
-                            value = "Ondoka kwenye akaunti",
+                            label = Lang.str("profile.menu.logout.label"),
+                            value = Lang.str("profile.menu.logout.description"),
                             showTrailingArrow = true,
                             onClick = { onNavigate(ProfileDestination.Logout) },
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)
@@ -428,7 +464,7 @@ fun ProfileScreen(
             // App version
             item {
                 Text(
-                    "Toleo 1.0.0",
+                    Lang.str("profile.version"),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
@@ -453,6 +489,137 @@ private fun SectionHeader(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium
     )
+}
+
+@Composable
+private fun LanguagePickerDialog(
+    currentLanguage: String,
+    onLanguageSelected: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp)
+            ) {
+                Text(
+                    text = Lang.str("profile.languageDialog.title"),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // Swahili Option
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onLanguageSelected("swahili") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (currentLanguage == "swahili")
+                            MaterialTheme.colorScheme.primaryContainer
+                        else Color(0xFFF5F5F5)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Lang.str("profile.languageDialog.swahili.name"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (currentLanguage == "swahili")
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = Lang.str("profile.languageDialog.swahili.description"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (currentLanguage == "swahili")
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (currentLanguage == "swahili") {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // English Option
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onLanguageSelected("english") },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (currentLanguage == "english")
+                            MaterialTheme.colorScheme.primaryContainer
+                        else Color(0xFFF5F5F5)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = Lang.str("profile.languageDialog.english.name"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = if (currentLanguage == "english")
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = Lang.str("profile.languageDialog.english.description"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (currentLanguage == "english")
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (currentLanguage == "english") {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(Lang.str("profile.languageDialog.closeButton"))
+                }
+            }
+        }
+    }
 }
 
 sealed class ProfileDestination {

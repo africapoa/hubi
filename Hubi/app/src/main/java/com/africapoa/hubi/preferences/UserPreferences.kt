@@ -155,6 +155,32 @@ class UserPreferences(context: Context) {
         }
     }
 
+    /**
+     * Get the current language preference
+     */
+    val language: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[LANGUAGE] ?: "swahili" // Default to Swahili
+        }
+
+    /**
+     * Set the app language
+     */
+    suspend fun setLanguage(language: String) {
+        android.util.Log.d("UserPreferences", "💾 Saving language: $language")
+        dataStore.edit { prefs ->
+            prefs[LANGUAGE] = language
+        }
+        android.util.Log.d("UserPreferences", "✅ Language saved: $language")
+    }
+
     private companion object {
         val NAME = stringPreferencesKey("name")
         val EMAIL = stringPreferencesKey("email")
@@ -165,5 +191,6 @@ class UserPreferences(context: Context) {
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")
         val USER_ID = stringPreferencesKey("user_id")
         val IS_LOGGED_IN = booleanPreferencesKey("is_logged_in")
+        val LANGUAGE = stringPreferencesKey("language")
     }
 }

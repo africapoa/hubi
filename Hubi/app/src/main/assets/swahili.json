@@ -1,0 +1,623 @@
+{
+  "login": {
+    "welcome": "Karibu!",
+    "tagline": "Kwa Huduma na Bidhaa bora",
+    "phoneLabel": "Simu",
+    "phonePlaceholder": "712345678",
+    "phonePrefix": "+255 ",
+    "buttonContinue": "Endelea",
+    "infoMessage": "Tutakutumia ujumbe wa SMS wenye msimbo wa uthibitisho",
+    "errors": {
+      "phoneRequired": "Tafadhali weka namba yako ya simu",
+      "phoneInvalid": "Namba ya simu lazima iwe na tarakimu 9"
+    }
+  },
+  "otp": {
+    "title": "Thibitisha",
+    "subtitle": "Weka msimbo uliotumwa",
+    "backButton": "Rudi nyuma",
+    "otpLabel": "Msimbo wa OTP",
+    "otpPlaceholder": "123456",
+    "buttonVerify": "Thibitisha",
+    "messagePrefix": "Tumekutumia msimbo kwa",
+    "resendQuestion": "Hukupata msimbo? ",
+    "resendButton": "Tuma tena",
+    "resendCountdown": "Tuma tena baada ya {seconds}s",
+    "errors": {
+      "otpRequired": "Tafadhali weka msimbo wa OTP",
+      "otpInvalid": "Msimbo lazima uwe na tarakimu 6"
+    }
+  },
+  "discover": {
+    "title": "Gundua",
+    "search": {
+      "placeholder": "Tafuta huduma...",
+      "clearButton": "Futa"
+    },
+    "refresh": "Onyesha upya",
+    "notifications": "Arifa",
+    "filters": "Vichujio",
+    "nearMe": "Karibu nami",
+    "sections": {
+      "areas": "Maeneo",
+      "providers": "Watoa huduma",
+      "allProviders": "Watoa huduma wote",
+      "moreButton": "Zaidi"
+    },
+    "categories": {
+      "all": "Zote"
+    },
+    "loading": "Inapakia watoa huduma...",
+    "empty": {
+      "noResults": "Hakuna matokeo",
+      "noProviders": "Hakuna watoa huduma",
+      "filterSuggestion": "Jaribu kubadilisha vichujio au utafutaji",
+      "generalMessage": "Hakuna watoa huduma waliopatikana kwa sasa. Tafadhali angalia baadaye."
+    }
+  },
+  "map": {
+    "title": "Ramani",
+    "titleNearby": "Karibu na {area}",
+    "backButton": "Rudi",
+    "myLocation": "Mahali pangu",
+    "filters": "Vichujio",
+    "search": "Tafuta",
+    "searchPlaceholder": "Tafuta huduma au mtoa huduma...",
+    "clearSearch": "Futa",
+    "filterTitle": "Chagua aina ya huduma",
+    "filterClose": "Funga",
+    "filterApply": "Tekeleza",
+    "filterAll": "Zote",
+    "providersCount": "Watoa huduma ({count})",
+    "expandProviders": "Onyesha watoa huduma",
+    "collapseProviders": "Funga",
+    "expandHint": "Panua",
+    "tapForDetails": "Bofya duara kwa maelezo",
+    "services": {
+      "label": "Huduma",
+      "open": "Wazi",
+      "closed": "Imefungwa"
+    }
+  },
+  "providerDetail": {
+    "closeButton": "Funga",
+    "openNow": "Wazi Sasa",
+    "closed": "Imefungwa",
+    "since": "Tangu {year}",
+    "servicesTitle": "Huduma Zinazopatikana ({count})",
+    "actions": {
+      "booking": "Miadi",
+      "profile": "Wasifu",
+      "navigate": "Nenda",
+      "call": "Piga"
+    },
+    "distance": "{km} km",
+    "travelTime": "{minutes} dak"
+  },
+  "booking": {
+    "title": "Omba huduma",
+    "mapButton": "Ramani",
+    "backButton": "Rudi",
+    "sections": {
+      "services": "Chagua huduma unazotaka",
+      "servicesSelected": "Huduma zilizochaguliwa:",
+      "serviceDetails": "Maelezo ya huduma",
+      "dateTime": "Tarehe na muda",
+      "contact": "Mawasiliano",
+      "budget": "Bajeti"
+    },
+    "fields": {
+      "description": {
+        "label": "Eleza ombi lako",
+        "placeholder": "mf. Safisha kwa undani nyumba ya vyumba 2"
+      },
+      "date": {
+        "label": "Tarehe",
+        "placeholder": "Chagua tarehe"
+      },
+      "time": {
+        "label": "Muda",
+        "placeholder": "Chagua muda"
+      },
+      "name": {
+        "label": "Jina lako",
+        "placeholder": "Juma Mohamed"
+      },
+      "phone": {
+        "label": "Namba ya simu",
+        "placeholder": "+255..."
+      },
+      "price": {
+        "label": "Matarajio ya bei",
+        "placeholder": "TSh 50,000"
+      }
+    },
+    "buttons": {
+      "submit": "Wasilisha ombi",
+      "ok": "Sawa",
+      "cancel": "Futa"
+    },
+    "businessAddress": "Anwani ya Ofisi:",
+    "availability": "Upatikanaji: {from} - {to}",
+    "confirmation": {
+      "title": "Ombi limetumwa!",
+      "message": "Tutakujulisha {providerName} atakapojibu.",
+      "reference": "Rejea: {jobId}",
+      "button": "Sawa"
+    },
+    "errors": {
+      "phoneRequired": "Ongeza namba ya simu ili mtoa huduma aweze kuwasiliana nawe."
+    }
+  },
+  "providerRegistration": {
+    "title": "Sajili Kama Mtoa Huduma",
+    "backButton": "Rudi",
+    "sections": {
+      "basicInfo": "Maelezo ya Msingi",
+      "serviceType": "Aina ya Huduma",
+      "services": "Huduma Unazotoa"
+    },
+    "fields": {
+      "businessName": {
+        "label": "Jina la Biashara",
+        "placeholder": "Mfano: Fundi Bora Services"
+      },
+      "serviceLocation": {
+        "question": "Wapi utatoa huduma?",
+        "homeVisits": {
+          "title": "Ninakwenda kwa wateja",
+          "description": "Ninatoa huduma kwenye nyumba/ofisi za wateja"
+        },
+        "atLocation": {
+          "title": "Wateja wanakuja kwangu",
+          "description": "Nina ofisi/duka/studio ambapo wateja wanakuja"
+        },
+        "validationMessage": "Chagua angalau njia moja ya kutoa huduma"
+      },
+      "businessAddress": {
+        "label": "Anwani ya Biashara",
+        "placeholder": "Mfano: Mtaa wa Uhuru, Kariakoo, Dar es Salaam"
+      }
+    },
+    "addService": "Ongeza Aina Nyingine ya Huduma",
+    "submitButton": "Wasilisha",
+    "editButton": "Badilisha",
+    "errors": {
+      "businessNameRequired": "Jaza jina la biashara",
+      "serviceTypeRequired": "Chagua angalau njia moja ya kutoa huduma",
+      "addressRequired": "Jaza anwani ya biashara",
+      "serviceRequired": "Ongeza angalau huduma moja",
+      "registrationFailed": "Imeshindwa kusajili. Jaribu tena."
+    }
+  },
+  "providerProfile": {
+    "title": "Wasifu wa Mtoa Huduma",
+    "backButton": "Rudi",
+    "stats": {
+      "rating": "Ukadiriaji",
+      "since": "Tangu",
+      "distance": "Umbali",
+      "status": "Hali",
+      "open": "Wazi",
+      "closed": "Imefungwa"
+    },
+    "sections": {
+      "services": "Huduma Zinazotolewa",
+      "serviceDuration": "Muda wake:",
+      "serviceAvailability": "Iko wazi:",
+      "contact": "Mawasiliano"
+    },
+    "infoMessage": "Bonyeza \"Weka Miadi\" ili kuagiza huduma kutoka kwa mtoa huduma huyu.",
+    "actions": {
+      "call": "Piga Simu",
+      "book": "Weka Miadi"
+    }
+  },
+  "profile": {
+    "sections": {
+      "accountInfo": "Maelezo ya Akaunti",
+      "history": "Historia",
+      "support": "Usaidizi"
+    },
+    "providerDashboard": {
+      "title": "Dashibodi ya Mtoa Huduma",
+      "subtitle": "Angalia kazi na mapato"
+    },
+    "becomeProvider": {
+      "title": "Kuwa Mtoa Huduma",
+      "subtitle": "Anza kutoa huduma na kupata kipato"
+    },
+    "menu": {
+      "profile": {
+        "label": "Wasifu",
+        "description": "Hariri maelezo yako"
+      },
+      "camera": {
+        "label": "Picha",
+        "description": "Badilisha picha yako"
+      },
+      "notifications": {
+        "label": "Arifa",
+        "description": "Dhibiti arifa"
+      },
+      "bookings": {
+        "label": "Miadi",
+        "description": "Tazama miadi yako"
+      },
+      "favorites": {
+        "label": "Vipenzi",
+        "description": "Watoa huduma unaopenda"
+      },
+      "payments": {
+        "label": "Malipo",
+        "description": "Historia ya malipo"
+      },
+      "reviews": {
+        "label": "Tathmini",
+        "description": "Tathmini zako"
+      },
+      "help": {
+        "label": "Msaada",
+        "description": "Maswali yanayoulizwa sana"
+      },
+      "about": {
+        "label": "Kuhusu",
+        "description": "Maelezo ya programu"
+      },
+      "logout": {
+        "label": "Toka",
+        "description": "Ondoka kwenye akaunti"
+      }
+    },
+    "version": "Toleo 1.0.0",
+    "languageDialog": {
+      "title": "Chagua Lugha / Choose Language",
+      "swahili": {
+        "name": "Kiswahili",
+        "description": "Lugha ya Tanzania"
+      },
+      "english": {
+        "name": "English",
+        "description": "International Language"
+      },
+      "closeButton": "Funga / Close"
+    }
+  },
+  "myBookings": {
+    "title": "Miadi yangu",
+    "tabs": {
+      "ongoing": "Zinazoendelea",
+      "completed": "Timilifu",
+      "cancelled": "Zilofutwa"
+    },
+    "empty": {
+      "ongoing": "Hakuna miadi inayoendelea",
+      "completed": "Hakuna miadi iliyokamilika",
+      "cancelled": "Hakuna miadi iliyofutwa",
+      "general": "Hakuna miadi",
+      "message": "Omba huduma ili kuanza"
+    },
+    "status": {
+      "requested": "Imeombwa",
+      "accepted": "Imekubaliwa",
+      "inProgress": "Inaendelea",
+      "completed": "Imekamilika",
+      "cancelled": "Imefutwa"
+    },
+    "requestId": "Ombi #{id}",
+    "actions": {
+      "view": "Tazama",
+      "contact": "Wasiliana"
+    }
+  },
+  "jobStatus": {
+    "title": "Hali ya ombi",
+    "backButton": "Rudi",
+    "requestId": "Ombi #{id}",
+    "nearYou": "Karibu nawe",
+    "sections": {
+      "timeline": "Mwenendo wa ombi",
+      "actions": "Vitendo"
+    },
+    "timeline": {
+      "requested": {
+        "title": "Limetumwa",
+        "description": "Ombi limefikishwa"
+      },
+      "accepted": {
+        "title": "Limekubaliwa",
+        "description": "Mtoa huduma amekubali"
+      },
+      "inProgress": {
+        "title": "Inaendelea",
+        "description": "Huduma inaendelea"
+      },
+      "completed": {
+        "title": "Kumalizika",
+        "description": "Huduma imekamilika"
+      },
+      "current": "Sasa"
+    },
+    "actions": {
+      "call": "Piga simu",
+      "map": "Ramani",
+      "modify": "Badilisha",
+      "cancel": "Ghairi ombi",
+      "refresh": "Sasisha"
+    },
+    "scheduledFor": "Imepangwa kwa {date}"
+  },
+  "payments": {
+    "title": "Historia ya Malipo",
+    "backButton": "Rudi",
+    "summary": {
+      "totalSpent": "Jumla ya Matumizi",
+      "completedPayments": "{count} malipo yamekamilika"
+    },
+    "status": {
+      "completed": "Imekamilika",
+      "pending": "Inasubiri",
+      "failed": "Imeshindwa",
+      "refunded": "Imerudishwa"
+    },
+    "fields": {
+      "amount": "Kiasi",
+      "paymentMethod": "Njia ya Malipo",
+      "transactionId": "ID: {id}"
+    },
+    "empty": {
+      "title": "Hakuna Malipo",
+      "message": "Historia ya malipo yako itaonekana hapa"
+    },
+    "errors": {
+      "failed": "Kosa limetokea",
+      "retryButton": "Jaribu Tena"
+    }
+  },
+  "notifications": {
+    "title": "Mipangilio ya Arifa",
+    "backButton": "Rudi",
+    "sections": {
+      "channels": "Njia za Arifa",
+      "types": "Aina za Arifa"
+    },
+    "channels": {
+      "push": {
+        "title": "Arifa za Simu",
+        "subtitle": "Pokea arifa kwenye simu"
+      },
+      "email": {
+        "title": "Barua Pepe",
+        "subtitle": "Pokea arifa kwa email"
+      },
+      "sms": {
+        "title": "SMS",
+        "subtitle": "Pokea ujumbe mfupi"
+      }
+    },
+    "types": {
+      "bookingUpdates": {
+        "title": "Masasisho ya Miadi",
+        "subtitle": "Arifa kuhusu miadi yako"
+      },
+      "messages": {
+        "title": "Ujumbe Mpya",
+        "subtitle": "Arifa za ujumbe kutoka kwa watoa huduma"
+      },
+      "promotions": {
+        "title": "Matangazo na Ofa",
+        "subtitle": "Punguzo na ofa maalum"
+      },
+      "nearbyProviders": {
+        "title": "Watoa Huduma Karibu",
+        "subtitle": "Watoa huduma wapya katika eneo lako"
+      }
+    },
+    "infoMessage": "Mipangilio yako inabadilishwa moja kwa moja. Unaweza kubadilisha wakati wowote."
+  },
+  "favorites": {
+    "title": "Vipenzi Vyangu",
+    "backButton": "Rudi",
+    "loading": "Inapakia vipenzi...",
+    "empty": {
+      "title": "Hakuna Vipenzi",
+      "message": "Watoa huduma utakaowaokolewa wataonekana hapa"
+    },
+    "providerInfo": {
+      "jobs": "{count} kazi",
+      "hourlyRate": "TSh {rate}/saa",
+      "available": "Anapatikana",
+      "unavailable": "Hapatikani"
+    },
+    "errors": {
+      "title": "Kosa limetokea",
+      "retryButton": "Jaribu Tena"
+    }
+  },
+  "reviews": {
+    "title": "Tathmini Zangu",
+    "backButton": "Rudi",
+    "summary": {
+      "averageRating": "Wastani wa Tathmini",
+      "totalReviews": "Jumla",
+      "reviewsLabel": "tathmini"
+    },
+    "empty": {
+      "title": "Hakuna Tathmini",
+      "message": "Tathmini ulizotoa zitaonekana hapa"
+    },
+    "errors": {
+      "title": "Kosa limetokea",
+      "retryButton": "Jaribu Tena"
+    }
+  },
+  "help": {
+    "title": "Msaada & Maswali",
+    "backButton": "Rudi",
+    "contactSupport": {
+      "title": "Je, unahitaji msaada?",
+      "message": "Timu yetu iko tayari kukusaidia. Wasiliana nasi kupitia simu, barua pepe, au ujumbe.",
+      "callButton": "Piga Simu",
+      "emailButton": "Barua Pepe"
+    },
+    "faqTitle": "Maswali Yanayoulizwa Mara kwa Mara",
+    "faqCategories": {
+      "basicUsage": "Matumizi ya Msingi",
+      "bookings": "Miadi",
+      "payments": "Malipo",
+      "becomeProvider": "Kuwa Mtoa Huduma",
+      "privacy": "Faragha",
+      "support": "Msaada",
+      "area": "Eneo",
+      "reviews": "Tathmini"
+    },
+    "expandButton": "Fungua",
+    "collapseButton": "Funga",
+    "notAnswered": {
+      "title": "Hajajibiwa swali lako?",
+      "message": "Wasiliana nasi moja kwa moja na tutakusaidia haraka iwezekanavyo."
+    }
+  },
+  "about": {
+    "title": "Kuhusu",
+    "backButton": "Rudi",
+    "appName": "Hubi",
+    "version": "Toleo 1.0.0",
+    "tagline": "Kwa Huduma na Bidhaa bora",
+    "description": "Hubi ni jukwaa linalounganisha watoa huduma na watumiaji. Pata huduma za haraka na za ubora kutoka kwa wataalamu wa karibu nawe.",
+    "contact": {
+      "title": "Mawasiliano",
+      "email": "Barua pepe",
+      "phone": "Simu",
+      "website": "Tovuti"
+    },
+    "legal": {
+      "title": "Masharti na Sera",
+      "termsOfUse": "Masharti ya Matumizi",
+      "privacyPolicy": "Sera ya Faragha"
+    },
+    "copyright": "© 2025 Hubi. Haki zote zimehifadhiwa.",
+    "logoLabel": "Logo ya Hubi"
+  },
+  "editProfile": {
+    "title": "Hariri Wasifu",
+    "backButton": "Rudi",
+    "infoMessage": "Badilisha taarifa zako za kibinafsi hapa",
+    "fields": {
+      "name": {
+        "label": "Jina",
+        "placeholder": "Weka jina lako",
+        "error": "Jina ni lazima"
+      },
+      "email": {
+        "label": "Barua pepe",
+        "placeholder": "mfano@example.com",
+        "error": "Barua pepe si sahihi"
+      },
+      "phone": {
+        "label": "Namba ya simu",
+        "readonlyMessage": "Namba ya simu haiwezi kubadilishwa"
+      }
+    },
+    "saveButton": "Hifadhi Mabadiliko",
+    "cancelButton": "Ghairi"
+  },
+  "providerDashboard": {
+    "title": "Dashibodi ya Mtoa Huduma",
+    "subtitle": "Karibu!",
+    "sections": {
+      "todaySummary": "Muhtasari wa Leo",
+      "quickActions": "Vitendo vya Haraka",
+      "pendingRequests": "Maombi Yanayosubiri"
+    },
+    "stats": {
+      "earningsToday": "Mapato Leo",
+      "activeJobs": "Kazi Zinazoendelea",
+      "rating": "Ukadiriaji",
+      "completedJobs": "Kazi Zilizokamilika"
+    },
+    "quickActions": {
+      "services": "Huduma",
+      "earnings": "Mapato"
+    },
+    "bookingRequests": {
+      "noPending": "Hakuna maombi ya sasa",
+      "accept": "Kubali",
+      "reject": "Kataa"
+    },
+    "errors": {
+      "loadFailed": "Hitilafu imetokea",
+      "retryButton": "Jaribu Tena"
+    }
+  },
+  "bottomNav": {
+    "discover": "Gundua",
+    "map": "Ramani",
+    "bookings": "Miadi",
+    "profile": "Mimi"
+  },
+  "common": {
+    "loading": "Inapakia...",
+    "error": "Kosa limetokea",
+    "retry": "Jaribu Tena",
+    "ok": "Sawa",
+    "cancel": "Futa",
+    "close": "Funga",
+    "save": "Hifadhi",
+    "edit": "Badilisha",
+    "delete": "Futa",
+    "submit": "Wasilisha",
+    "back": "Rudi",
+    "next": "Endelea",
+    "done": "Imekamilika",
+    "refresh": "Onyesha upya",
+    "search": "Tafuta",
+    "filter": "Vichujio",
+    "all": "Zote",
+    "more": "Zaidi",
+    "less": "Punguza",
+    "view": "Tazama",
+    "open": "Wazi",
+    "closed": "Imefungwa",
+    "available": "Anapatikana",
+    "unavailable": "Hapatikani",
+    "distance": "{km} km",
+    "minutes": "{count} dakika",
+    "hours": "{count} saa",
+    "days": "{count} siku",
+    "weeks": "{count} wiki",
+    "since": "Tangu {year}",
+    "from": "Kuanzia",
+    "to": "mpaka",
+    "price": "TSh {amount}",
+    "services": "huduma",
+    "jobs": "kazi"
+  },
+  "serviceCategories": {
+    "cleaning": "Usafi",
+    "plumbing": "Mabomba",
+    "electrical": "Umeme",
+    "carpentry": "Useremala",
+    "painting": "Rangi",
+    "gardening": "Bustani",
+    "security": "Ulinzi",
+    "moving": "Usafirishaji",
+    "repairs": "Ukarabati",
+    "other": "Nyingine"
+  },
+  "badges": {
+    "homeVisit": "Anakuja",
+    "atLocation": "Unaenda"
+  },
+  "errors": {
+    "network": "Tatizo la mtandao",
+    "server": "Tatizo la seva",
+    "timeout": "Muda umeisha",
+    "unknown": "Kosa lisilo la kawaida",
+    "sorry": "Samahani!"
+  },
+  "empty": {
+    "noResults": "Hakuna matokeo",
+    "noProviders": "Hakuna watoa huduma"
+  }
+}

@@ -35,7 +35,8 @@ data class ServiceCategory(
 
 data class ServiceItem(
     val text: String = "",  // Format: "service name, duration, price" (e.g., "Kusafisha vyumba, 2hrs, 2000")
-    val isConfirmed: Boolean = false
+    val isConfirmed: Boolean = false,
+    val imageUri: android.net.Uri? = null
 )
 
 data class ServiceOffering(
@@ -52,10 +53,15 @@ data class ServiceOffering(
 @Composable
 fun ProviderRegistrationScreen(
     authToken: String,
+    currentRole: String = "customer",
     onBack: () -> Unit = {},
     onRegistrationComplete: (updatedRole: String) -> Unit = {},
+    onPickServiceImage: (offeringIndex: Int, itemIndex: Int) -> Unit = { _, _ -> },
+    selectedServiceImages: Map<Pair<Int, Int>, android.net.Uri> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     // Form state
     var businessName by remember { mutableStateOf("") }
     var isBusinessNameConfirmed by remember { mutableStateOf(false) }
@@ -424,7 +430,11 @@ fun ProviderRegistrationScreen(
                                         serviceOfferings = serviceOfferings.filterIndexed { index, _ ->
                                             index != offeringIndex
                                         }
-                                    }
+                                    },
+                                    onPickImage = { itemIndex ->
+                                        onPickServiceImage(offeringIndex, itemIndex)
+                                    },
+                                    selectedServiceImages = selectedServiceImages
                                 )
                             }
                         }
@@ -477,54 +487,134 @@ fun ProviderRegistrationScreen(
                                 errorMessage = null
 
                                 scope.launch {
-                                    // Extract categories
-                                    val categories = serviceOfferings
-                                        .filter { it.category.isNotBlank() }
-                                        .map {
-                                            // Try to match to known categories, otherwise use "other"
-                                            availableCategories.find { cat ->
-                                                cat.name.equals(it.category, ignoreCase = true)
-                                            }?.id ?: "other"
-                                        }
-                                        .distinct()
+                                    // Check if already a provider
+                                    val isAlreadyProvider = currentRole == "provider"
 
-                                    // Build bio
-                                    val bio = buildString {
-                                        serviceOfferings.forEach { offering ->
-                                            if (offering.category.isNotBlank()) {
-                                                appendLine("${offering.category}:")
-                                                appendLine("Muda: ${offering.availabilityStart} - ${offering.availabilityEnd}")
-                                                offering.items.filter { it.text.isNotBlank() }.forEach { item ->
-                                                    appendLine("• ${item.text}")
+                                    if (!isAlreadyProvider) {
+                                        // Extract categories
+                                        val categories = serviceOfferings
+                                            .filter { it.category.isNotBlank() }
+                                            .map {
+                                                // Try to match to known categories, otherwise use "other"
+                                                availableCategories.find { cat ->
+                                                    cat.name.equals(it.category, ignoreCase = true)
+                                                }?.id ?: "other"
+                                            }
+                                            .distinct()
+
+                                        // Build bio
+                                        val bio = buildString {
+                                            serviceOfferings.forEach { offering ->
+                                                if (offering.category.isNotBlank()) {
+                                                    appendLine("${offering.category}:")
+                                                    appendLine("Muda: ${offering.availabilityStart} - ${offering.availabilityEnd}")
+                                                    offering.items.filter { it.text.isNotBlank() }.forEach { item ->
+                                                        appendLine("• ${item.text}")
+                                                    }
+                                                    appendLine()
                                                 }
-                                                appendLine()
                                             }
                                         }
+
+                                        AuthRepository.registerAsProvider(
+                                            authToken = authToken,
+                                            businessName = businessName,
+                                            categories = categories,
+                                            bio = bio,
+                                            serviceArea = businessAddress.ifBlank { "Dar es Salaam" },
+                                            yearsExperience = 0,
+                                            businessAddress = if (acceptsAtLocation) businessAddress else null,
+                                            acceptsHomeVisits = acceptsHomeVisits,
+                                            acceptsAtLocation = acceptsAtLocation
+                                        ).onSuccess { response ->
+                                            Log.d("ProviderRegistration", "Provider registration successful. Now creating service offerings...")
+                                        }.onFailure { error ->
+                                            isLoading = false
+                                            errorMessage = error.message ?: "Imeshindwa kusajili. Jaribu tena."
+                                            Log.e("ProviderRegistration", "Registration failed", error)
+                                            return@launch
+                                        }
+                                    } else {
+                                        Log.d("ProviderRegistration", "User already a provider. Skipping registration, creating service offerings only...")
                                     }
 
-                                    AuthRepository.registerAsProvider(
-                                        authToken = authToken,
-                                        businessName = businessName,
-                                        categories = categories,
-                                        bio = bio,
-                                        serviceArea = businessAddress.ifBlank { "Dar es Salaam" },
-                                        yearsExperience = 0,
-                                        businessAddress = if (acceptsAtLocation) businessAddress else null,
-                                        acceptsHomeVisits = acceptsHomeVisits,
-                                        acceptsAtLocation = acceptsAtLocation
-                                    ).onSuccess { response ->
-                                        isLoading = false
-                                        Log.d("ProviderRegistration", "Registration successful")
-                                        if (response.user != null) {
-                                            onRegistrationComplete(response.user.role ?: "provider")
-                                        } else {
-                                            onRegistrationComplete("provider")
+                                    // Now create service offerings in the backend (for both new and existing providers)
+                                    val serviceRepo = com.africapoa.hubi.data.ServiceOfferingsRepository(context)
+                                    var createdCount = 0
+                                    var uploadedImageCount = 0
+
+                                    serviceOfferings.forEachIndexed { index, offering ->
+                                            if (offering.category.isNotBlank()) {
+                                                // Find category ID
+                                                val categoryId = availableCategories.find { cat ->
+                                                    cat.name.equals(offering.category, ignoreCase = true)
+                                                }?.id?.toIntOrNull()
+
+                                                // Parse each service item
+                                                offering.items.forEachIndexed { itemIndex, item ->
+                                                    if (item.text.isNotBlank()) {
+                                                        // Parse item text: "name, duration, price"
+                                                        val parts = item.text.split(",").map { it.trim() }
+                                                        val name = parts.getOrNull(0) ?: item.text
+                                                        val durationStr = parts.getOrNull(1)
+                                                        val priceStr = parts.getOrNull(2)
+
+                                                        // Parse duration (e.g., "2hrs", "30min")
+                                                        val durationMinutes = durationStr?.let {
+                                                            parseDurationToMinutes(it)
+                                                        }
+
+                                                        // Parse price (e.g., "50000", "TSh 5000")
+                                                        val priceTsh = priceStr?.let {
+                                                            parsePriceToInt(it)
+                                                        }
+
+                                                        // Create offering
+                                                        scope.launch {
+                                                            val createResult = serviceRepo.createServiceOffering(
+                                                                categoryId = categoryId,
+                                                                name = name,
+                                                                description = offering.category,
+                                                                priceTsh = priceTsh,
+                                                                durationMinutes = durationMinutes,
+                                                                availableFrom = offering.availabilityStart,
+                                                                availableTo = offering.availabilityEnd,
+                                                                displayOrder = index
+                                                            )
+
+                                                            createResult.onSuccess { created ->
+                                                                createdCount++
+                                                                Log.d("ProviderRegistration", "Created service offering: ${created.name} (ID: ${created.id})")
+
+                                                                // Upload image if one was selected for this specific item
+                                                                val imageUri = selectedServiceImages[Pair(index, itemIndex)]
+                                                                imageUri?.let { uri ->
+                                                                    val uploadResult = serviceRepo.uploadServiceImage(
+                                                                        offeringId = created.id,
+                                                                        imageUri = uri,
+                                                                        isPrimary = true
+                                                                    )
+
+                                                                    uploadResult.onSuccess { img ->
+                                                                        uploadedImageCount++
+                                                                        Log.d("ProviderRegistration", "Uploaded image for offering ${created.id}: ${img.imageUrl}")
+                                                                    }.onFailure { err ->
+                                                                        Log.e("ProviderRegistration", "Failed to upload image: ${err.message}")
+                                                                    }
+                                                                }
+                                                            }.onFailure { err ->
+                                                                Log.e("ProviderRegistration", "Failed to create offering: ${err.message}")
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
-                                    }.onFailure { error ->
-                                        isLoading = false
-                                        errorMessage = error.message ?: "Imeshindwa kusajili. Jaribu tena."
-                                        Log.e("ProviderRegistration", "Registration failed", error)
-                                    }
+
+                                    Log.d("ProviderRegistration", "Created $createdCount service offerings, uploaded $uploadedImageCount images")
+
+                                    isLoading = false
+                                    onRegistrationComplete("provider")
                                 }
                             }
                         }
@@ -549,6 +639,35 @@ fun ProviderRegistrationScreen(
             }
         }
     }
+}
+
+/**
+ * Parse duration string to minutes
+ * Examples: "2hrs" -> 120, "30min" -> 30, "2 masaa" -> 120
+ */
+private fun parseDurationToMinutes(durationStr: String): Int? {
+    val normalized = durationStr.lowercase().trim()
+
+    // Extract number
+    val numberMatch = Regex("\\d+").find(normalized)
+    val number = numberMatch?.value?.toIntOrNull() ?: return null
+
+    return when {
+        normalized.contains("hour") || normalized.contains("hr") || normalized.contains("masaa") || normalized.contains("saa") -> number * 60
+        normalized.contains("min") || normalized.contains("dakika") || normalized.contains("dk") -> number
+        normalized.contains("day") || normalized.contains("siku") || normalized.contains("sk") -> number * 24 * 60
+        normalized.contains("week") || normalized.contains("wiki") || normalized.contains("wk") -> number * 7 * 24 * 60
+        else -> number // Assume minutes if no unit specified
+    }
+}
+
+/**
+ * Parse price string to integer
+ * Examples: "50000" -> 50000, "TSh 5000" -> 5000, "sh 5000" -> 5000
+ */
+private fun parsePriceToInt(priceStr: String): Int? {
+    val normalized = priceStr.replace(Regex("[^0-9]"), "").trim()
+    return normalized.toIntOrNull()
 }
 
 /**

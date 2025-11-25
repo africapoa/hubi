@@ -3,9 +3,10 @@ package com.africapoa.hubi.data.favorites
 import android.content.Context
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.preferences.UserPreferences
-import com.africapoa.hubi.utils.getJson
-import com.africapoa.hubi.utils.postJson
-import com.africapoa.hubi.utils.deleteJson
+import com.africapoa.hubi.utils.get
+import com.africapoa.hubi.utils.post
+import com.africapoa.hubi.utils.delete
+import com.africapoa.hubi.utils.hubiHeaders
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.first
 
@@ -20,9 +21,13 @@ class FavoritesRepository(private val context: Context) {
                 return Result.failure(Exception("Not authenticated"))
             }
 
-            val response = getJson(
+            val response = get(
                 "${BuildConfig.API_URL}/v1/favorites",
-                mapOf("Authorization" to "Bearer $token")
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
             )
 
             val favoritesResponse = gson.fromJson(response, FavoritesResponse::class.java)
@@ -39,10 +44,14 @@ class FavoritesRepository(private val context: Context) {
                 return Result.failure(Exception("Not authenticated"))
             }
 
-            val response = postJson(
+            val response = post(
                 "${BuildConfig.API_URL}/v1/favorites/$providerId",
                 "",
-                mapOf("Authorization" to "Bearer $token")
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
             )
 
             val addResponse = gson.fromJson(response, AddFavoriteResponse::class.java)
@@ -59,9 +68,13 @@ class FavoritesRepository(private val context: Context) {
                 return Result.failure(Exception("Not authenticated"))
             }
 
-            val response = deleteJson(
+            val response = delete(
                 "${BuildConfig.API_URL}/v1/favorites/$providerId",
-                mapOf("Authorization" to "Bearer $token")
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
             )
 
             val removeResponse = gson.fromJson(response, RemoveFavoriteResponse::class.java)

@@ -33,11 +33,16 @@ import com.africapoa.hubi.preferences.UserProfile
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import com.africapoa.hubi.data.auth.AuthRepository
+import com.africapoa.hubi.utils.Lang
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.WellKnownTileServer
 
 class MainActivity : ComponentActivity() {
+    // Track which service item is being edited (offeringIndex, itemIndex)
+    private val _pendingImageTarget = mutableStateOf<Pair<Int, Int>?>(null)
+    private val _selectedServiceImages = mutableStateOf<Map<Pair<Int, Int>, Uri>>(emptyMap())
+
     private val photoPickerLauncher = registerForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -49,6 +54,21 @@ class MainActivity : ComponentActivity() {
             }
             Log.d("MainActivity", "Photo selected: $it")
         }
+    }
+
+    // Use GetContent instead of PickVisualMedia for better compatibility
+    private val serviceImagePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        Log.d("MainActivity", "Photo picker callback triggered. URI: $uri")
+        uri?.let {
+            _pendingImageTarget.value?.let { target ->
+                // Associate image with specific service item
+                _selectedServiceImages.value = _selectedServiceImages.value + (target to it)
+                Log.d("MainActivity", "Service image selected for item ${target.first}:${target.second}: $it")
+                _pendingImageTarget.value = null
+            }
+        } ?: Log.d("MainActivity", "No image selected (URI was null)")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,6 +86,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             HubiTheme {
                 val userPreferences = remember { UserPreferences(applicationContext) }
+
+                // Observe language preference and initialize/switch Lang
+                val currentLanguage by userPreferences.language.collectAsState(initial = "swahili")
+                androidx.compose.runtime.SideEffect {
+                    Lang.init(applicationContext, currentLanguage)
+                    Log.d("MainActivity", "Language set to: $currentLanguage")
+                }
                 val userProfile by userPreferences.profile.collectAsState(
                     initial = UserProfile(
                         name = "Mtumiaji wa Hubi",
@@ -81,23 +108,50 @@ class MainActivity : ComponentActivity() {
                 var authLoading by remember { mutableStateOf(false) }
                 var authError by remember { mutableStateOf<String?>(null) }
 
-                var discoveryData by remember {
-                    mutableStateOf(DiscoveryResult(emptyList(), emptyList()))
-                }
-                var isLoading by remember { mutableStateOf(true) }
+                // Service image picker state - directly observe the class-level MutableState
+                val selectedServiceImages by _selectedServiceImages
 
-                LaunchedEffect(Unit) {
+                // Discovery data state management
+                var discoveryState by remember {
+                    mutableStateOf<LoadingState<DiscoveryResult>>(LoadingState.Loading)
+                }
+
+                // Function to fetch discovery data (can be called for retry)
+                val fetchDiscoveryData: suspend () -> Unit = {
+                    discoveryState = LoadingState.Loading
                     runCatching { DiscoveryRepository.fetchDiscovery() }
-                        .onSuccess {
-                            discoveryData = it
-                            Log.d("MainActivity", "Discovery data loaded: ${it.providers.size} providers, ${it.areas.size} areas")
+                        .onSuccess { data ->
+                            discoveryState = LoadingState.Success(data)
+                            Log.d("MainActivity", "Discovery data loaded: ${data.providers.size} providers, ${data.areas.size} areas")
                         }
                         .onFailure { error ->
                             Log.e("MainActivity", "Failed to fetch discovery data", error)
                             Log.e("MainActivity", "API URL: ${BuildConfig.API_URL}")
                             Log.e("MainActivity", "Error message: ${error.message}")
+
+                            // Determine error type based on exception
+                            val errorType = when {
+                                error is java.net.UnknownHostException -> LoadingState.ErrorType.NETWORK
+                                error is java.net.SocketTimeoutException -> LoadingState.ErrorType.TIMEOUT
+                                error.message?.contains("500") == true -> LoadingState.ErrorType.SERVER
+                                error.message?.contains("404") == true -> LoadingState.ErrorType.NOT_FOUND
+                                else -> LoadingState.ErrorType.UNKNOWN
+                            }
+
+                            val errorMessage = when (errorType) {
+                                LoadingState.ErrorType.NETWORK -> "Hakuna muunganisho wa mtandao"
+                                LoadingState.ErrorType.SERVER -> "Seva haipo kwa sasa"
+                                LoadingState.ErrorType.TIMEOUT -> "Muda umekwisha, jaribu tena"
+                                else -> "Kuna tatizo, jaribu tena"
+                            }
+
+                            discoveryState = LoadingState.Error(errorMessage, errorType)
                         }
-                    isLoading = false
+                }
+
+                // Initial data fetch
+                LaunchedEffect(Unit) {
+                    fetchDiscoveryData()
                 }
 
                 // Silent token refresh on app startup (sliding sessions)
@@ -269,6 +323,9 @@ class MainActivity : ComponentActivity() {
                         Screen.Reviews, Screen.Help, Screen.ProviderDashboard -> {
                             currentScreen = Screen.Profile
                         }
+                        Screen.MyServices -> {
+                            currentScreen = Screen.ProviderDashboard
+                        }
                         Screen.ProviderProfile -> {
                             profileProvider = null
                             currentScreen = screenBeforeProfile
@@ -279,57 +336,52 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                val shouldShowLoader = isLoading && discoveryData.areas.isEmpty()
-                if (shouldShowLoader) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                } else {
-                    when (currentScreen) {
-                        Screen.Login -> LoginScreen(
-                            onRequestOTP = handleRequestOTP,
-                            isLoading = authLoading,
-                            errorMessage = authError
-                        )
+                when (currentScreen) {
+                    Screen.Login -> LoginScreen(
+                        onRequestOTP = handleRequestOTP,
+                        isLoading = authLoading,
+                        errorMessage = authError
+                    )
 
-                        Screen.OTPVerification -> OTPVerificationScreen(
-                            phoneNumber = authPhoneNumber,
-                            onVerifyOTP = handleVerifyOTP,
-                            onResendOTP = { handleRequestOTP(authPhoneNumber) },
-                            onBack = {
-                                authError = null
-                                currentScreen = Screen.Login
-                            },
-                            isLoading = authLoading,
-                            errorMessage = authError
-                        )
+                    Screen.OTPVerification -> OTPVerificationScreen(
+                        phoneNumber = authPhoneNumber,
+                        onVerifyOTP = handleVerifyOTP,
+                        onResendOTP = { handleRequestOTP(authPhoneNumber) },
+                        onBack = {
+                            authError = null
+                            currentScreen = Screen.Login
+                        },
+                        isLoading = authLoading,
+                        errorMessage = authError
+                    )
 
-                        Screen.Discover -> DiscoverScreen(
-                            recentAreas = discoveryData.areas,
-                            topProviders = discoveryData.providers,
-                            onSelectArea = { /* future action */ },
-                            onSelectProvider = { provider ->
-                                profileProvider = provider
-                                screenBeforeProfile = Screen.Discover
-                                previousScreen = Screen.Discover
-                                currentScreen = Screen.ProviderProfile
-                            },
-                            onOpenNow = { provider ->
-                                initialSelectedProviderId = provider.id
-                                currentAreaName = provider.areaName
-                                openMap()
-                            },
-                            onAreaOpenNow = { area ->
-                                initialSelectedProviderId = null
-                                currentAreaName = area.name
-                                openMap()
-                            },
-                            onSearch = {},
-                            onBottomNavigation = handleBottomNavigation
-                        )
+                    Screen.Discover -> DiscoverScreen(
+                        discoveryState = discoveryState,
+                        onRetry = { scope.launch { fetchDiscoveryData() } },
+                        onSelectArea = { /* future action */ },
+                        onSelectProvider = { provider ->
+                            profileProvider = provider
+                            screenBeforeProfile = Screen.Discover
+                            previousScreen = Screen.Discover
+                            currentScreen = Screen.ProviderProfile
+                        },
+                        onOpenNow = { provider ->
+                            initialSelectedProviderId = provider.id
+                            currentAreaName = provider.areaName
+                            openMap()
+                        },
+                        onAreaOpenNow = { area ->
+                            initialSelectedProviderId = null
+                            currentAreaName = area.name
+                            openMap()
+                        },
+                        onSearch = {},
+                        currentLanguage = currentLanguage,
+                        onBottomNavigation = handleBottomNavigation
+                    )
 
-                        Screen.Map -> MapScreen(
-                            providers = discoveryData.providers,
+                    Screen.Map -> MapScreen(
+                        providers = discoveryState.dataOrNull()?.providers ?: emptyList(),
                             onBack = { currentScreen = Screen.Discover },
                             onProviderSelected = { provider ->
                                 profileProvider = provider
@@ -401,6 +453,8 @@ class MainActivity : ComponentActivity() {
                             userEmail = userProfile.email.ifBlank { userProfile.phone },
                             userPhotoUrl = userProfile.photoUrl,
                             userRole = userProfile.role,
+                            userPreferences = userPreferences,
+                            currentLanguage = currentLanguage,
                             onProviderDashboard = {
                                 currentScreen = Screen.ProviderDashboard
                             },
@@ -478,6 +532,7 @@ class MainActivity : ComponentActivity() {
 
                         Screen.ProviderRegistration -> ProviderRegistrationScreen(
                             authToken = userProfile.authToken ?: "",
+                            currentRole = userProfile.role,
                             onBack = {
                                 currentScreen = Screen.Profile
                             },
@@ -488,7 +543,15 @@ class MainActivity : ComponentActivity() {
                                 }
                                 // Navigate back to profile
                                 currentScreen = Screen.Profile
-                            }
+                            },
+                            onPickServiceImage = { offeringIndex, itemIndex ->
+                                Log.d("MainActivity", "onPickServiceImage called for item $offeringIndex:$itemIndex")
+                                _pendingImageTarget.value = Pair(offeringIndex, itemIndex)
+                                // Launch with image/* MIME type for GetContent
+                                serviceImagePickerLauncher.launch("image/*")
+                                Log.d("MainActivity", "Picker launch() method returned")
+                            },
+                            selectedServiceImages = selectedServiceImages
                         )
 
                         Screen.About -> AboutScreen(
@@ -556,10 +619,19 @@ class MainActivity : ComponentActivity() {
                                 Log.d("MainActivity", "Navigate to earnings")
                             },
                             onNavigateToServices = {
-                                currentScreen = Screen.ProviderRegistration
+                                currentScreen = Screen.MyServices
                             },
                             onNavigateToProfile = {
                                 currentScreen = Screen.Profile
+                            }
+                        )
+
+                        Screen.MyServices -> MyServicesScreen(
+                            onBack = {
+                                currentScreen = Screen.ProviderDashboard
+                            },
+                            onAddService = {
+                                currentScreen = Screen.ProviderRegistration
                             }
                         )
 
@@ -591,7 +663,6 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                }
             }
         }
     }
@@ -643,7 +714,8 @@ private enum class Screen {
     Reviews,
     Help,
     ProviderProfile,
-    ProviderDashboard
+    ProviderDashboard,
+    MyServices
 }
 
 private data class ActiveJobState(
