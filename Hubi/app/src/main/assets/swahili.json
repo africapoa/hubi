@@ -522,6 +522,42 @@
     "saveButton": "Hifadhi Mabadiliko",
     "cancelButton": "Ghairi"
   },
+  "editService": {
+    "title": "Hariri Huduma",
+    "infoMessage": "Badilisha maelezo ya huduma yako hapa",
+    "fields": {
+      "name": {
+        "label": "Jina la Huduma",
+        "placeholder": "Mfano: Kusafisha nyumba"
+      },
+      "description": {
+        "label": "Maelezo",
+        "placeholder": "Eleza huduma yako kwa ufupi"
+      },
+      "price": {
+        "label": "Bei",
+        "placeholder": "50000"
+      },
+      "duration": {
+        "label": "Muda",
+        "placeholder": "120",
+        "suffix": "dakika"
+      },
+      "availability": {
+        "label": "Muda wa Upatikanaji"
+      },
+      "active": {
+        "label": "Huduma Inafanya Kazi",
+        "description": "Wateja wanaweza kuiona na kuiomba"
+      }
+    },
+    "saveButton": "Hifadhi Mabadiliko",
+    "cancelButton": "Ghairi",
+    "errors": {
+      "nameRequired": "Jina la huduma ni lazima",
+      "saveFailed": "Imeshindwa kuhifadhi. Jaribu tena."
+    }
+  },
   "providerDashboard": {
     "title": "Dashibodi ya Mtoa Huduma",
     "subtitle": "Karibu!",

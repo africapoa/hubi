@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 fun MyServicesScreen(
     onBack: () -> Unit = {},
     onAddService: () -> Unit = {},
+    onEditService: (ServiceOfferingCreateResponse) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -165,7 +166,7 @@ fun MyServicesScreen(
                         items(offerings) { offering ->
                             ServiceOfferingItem(
                                 offering = offering,
-                                onEdit = { /* TODO: Navigate to edit */ },
+                                onEdit = { onEditService(offering) },
                                 onDelete = {
                                     offeringToDelete = offering
                                     showDeleteDialog = true

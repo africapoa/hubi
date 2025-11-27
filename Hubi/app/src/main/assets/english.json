@@ -522,6 +522,42 @@
     "saveButton": "Save Changes",
     "cancelButton": "Cancel"
   },
+  "editService": {
+    "title": "Edit Service",
+    "infoMessage": "Update your service details here",
+    "fields": {
+      "name": {
+        "label": "Service Name",
+        "placeholder": "Example: House cleaning"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Describe your service briefly"
+      },
+      "price": {
+        "label": "Price",
+        "placeholder": "50000"
+      },
+      "duration": {
+        "label": "Duration",
+        "placeholder": "120",
+        "suffix": "minutes"
+      },
+      "availability": {
+        "label": "Availability Hours"
+      },
+      "active": {
+        "label": "Service Active",
+        "description": "Customers can see and request it"
+      }
+    },
+    "saveButton": "Save Changes",
+    "cancelButton": "Cancel",
+    "errors": {
+      "nameRequired": "Service name is required",
+      "saveFailed": "Failed to save. Try again."
+    }
+  },
   "providerDashboard": {
     "title": "Service Provider Dashboard",
     "subtitle": "Welcome!",

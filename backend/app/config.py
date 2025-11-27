@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     jwt_access_exp_minutes: int = 60 * 24 * 7  # 7 days
     jwt_refresh_exp_minutes: int = 60 * 24 * 365  # 1 year
 
-    otp_sms_provider: str = "mock"
+    otp_sms_provider: str = "mock"  # "mock" or "beem"
     sms_sender_id: str = "HUBI"
     whatsapp_template: str = (
         "Habari, ningependa huduma ya **{category}** kwa **{date}**, Job ID: {jobId}"
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     ]
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / "backend" / ".env",
+        env_file="/app/.env",
         env_file_encoding="utf-8",
         extra="allow",
     )

@@ -210,6 +210,7 @@ class MainActivity : ComponentActivity() {
                 var bookingProvider by remember { mutableStateOf<ServiceProvider?>(null) }
                 var profileProvider by remember { mutableStateOf<ServiceProvider?>(null) }
                 var activeJob by remember { mutableStateOf<ActiveJobState?>(null) }
+                var editingService by remember { mutableStateOf<com.africapoa.hubi.data.ServiceOfferingCreateResponse?>(null) }
 
                 val openMap: () -> Unit = {
                     currentScreen = Screen.Map
@@ -325,6 +326,10 @@ class MainActivity : ComponentActivity() {
                         }
                         Screen.MyServices -> {
                             currentScreen = Screen.ProviderDashboard
+                        }
+                        Screen.EditService -> {
+                            editingService = null
+                            currentScreen = Screen.MyServices
                         }
                         Screen.ProviderProfile -> {
                             profileProvider = null
@@ -632,8 +637,31 @@ class MainActivity : ComponentActivity() {
                             },
                             onAddService = {
                                 currentScreen = Screen.ProviderRegistration
+                            },
+                            onEditService = { service ->
+                                editingService = service
+                                currentScreen = Screen.EditService
                             }
                         )
+
+                        Screen.EditService -> {
+                            val service = editingService
+                            if (service == null) {
+                                currentScreen = Screen.MyServices
+                            } else {
+                                EditServiceScreen(
+                                    offering = service,
+                                    onBack = {
+                                        editingService = null
+                                        currentScreen = Screen.MyServices
+                                    },
+                                    onSaveSuccess = { updated ->
+                                        editingService = null
+                                        currentScreen = Screen.MyServices
+                                    }
+                                )
+                            }
+                        }
 
                         Screen.ProviderProfile -> {
                             val provider = profileProvider
@@ -715,7 +743,8 @@ private enum class Screen {
     Help,
     ProviderProfile,
     ProviderDashboard,
-    MyServices
+    MyServices,
+    EditService
 }
 
 private data class ActiveJobState(

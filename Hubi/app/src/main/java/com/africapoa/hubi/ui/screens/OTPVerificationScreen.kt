@@ -78,12 +78,13 @@ fun OTPVerificationScreen(
 
         // Register broadcast receiver for SMS
         smsReceiver = SMSHelper.registerSMSBroadcastReceiver(context) { otp ->
-            // SECURITY: Only auto-fill the OTP field, don't auto-submit
-            // The backend will validate the OTP when user clicks verify button
-            // This prevents accepting OTP from untrusted senders
+            // Auto-fill and auto-submit OTP
+            // The SMS Retriever API already validates the app hash (HH6kbWypgS5)
+            // so only legitimate OTPs for this app will be received
             otpCode = otp
             otpError = null
-            // User must manually click "Thibitisha" button to verify
+            // Auto-submit for seamless login experience
+            onVerifyOTP(otp)
         }
     }
 
@@ -274,8 +275,6 @@ fun OTPVerificationScreen(
                                 if (it.all { char -> char.isDigit() } && it.length <= 6) {
                                     otpCode = it
                                     otpError = null
-                                    // SECURITY: Don't auto-submit, let user verify manually
-                                    // This ensures the OTP is validated against backend
                                 }
                             },
                             modifier = Modifier
