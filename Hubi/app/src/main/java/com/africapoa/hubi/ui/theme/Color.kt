@@ -43,11 +43,18 @@ val Warning = Orange500
 val Error = Color(0xFFD32F2F)
 val Info = Blue500
 
-// Gradient Definitions
+// Gradient Definitions - Light Mode
 val DiscoverGradient = Brush.verticalGradient(
     colors = listOf(
         Blue500,      // #2196F3
         Blue300       // #64B5F6
+    )
+)
+
+val DiscoverGradientDark = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF1565C0),  // Darker blue
+        Color(0xFF1976D2)   // Medium dark blue
     )
 )
 
@@ -58,10 +65,24 @@ val MapGradient = Brush.verticalGradient(
     )
 )
 
+val MapGradientDark = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF0277BD),  // Dark cyan
+        Color(0xFF00838F)   // Dark teal
+    )
+)
+
 val BookingGradient = Brush.verticalGradient(
     colors = listOf(
         Blue600,      // #1976D2
         Blue500       // #2196F3
+    )
+)
+
+val BookingGradientDark = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF0D47A1),  // Very dark blue
+        Color(0xFF1565C0)   // Dark blue
     )
 )
 
@@ -70,6 +91,14 @@ val ProfileGradient = Brush.verticalGradient(
         Purple700,    // #7B1FA2
         Indigo500,    // #5E35B1
         Indigo600     // #3F51B5
+    )
+)
+
+val ProfileGradientDark = Brush.verticalGradient(
+    colors = listOf(
+        Color(0xFF4A148C),  // Very dark purple
+        Color(0xFF311B92),  // Dark indigo
+        Color(0xFF283593)   // Dark blue-indigo
     )
 )
 
@@ -104,3 +133,9 @@ val Pink80 = Color(0xFFEFB8C8)
 val Purple40 = Color(0xFF6650a4)
 val PurpleGrey40 = Color(0xFF625b71)
 val Pink40 = Color(0xFF7D5260)
+
+// Theme-aware gradient helpers
+fun discoverGradient(isDark: Boolean) = if (isDark) DiscoverGradientDark else DiscoverGradient
+fun mapGradient(isDark: Boolean) = if (isDark) MapGradientDark else MapGradient
+fun bookingGradient(isDark: Boolean) = if (isDark) BookingGradientDark else BookingGradient
+fun profileGradient(isDark: Boolean) = if (isDark) ProfileGradientDark else ProfileGradient

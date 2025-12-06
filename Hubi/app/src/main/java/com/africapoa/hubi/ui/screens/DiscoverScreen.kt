@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -37,6 +38,7 @@ fun DiscoverScreen(
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isDarkTheme = isSystemInDarkTheme()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategories by rememberSaveable { mutableStateOf(setOf<String>()) }
     var showSearchSuggestions by remember { mutableStateOf(false) }
@@ -137,7 +139,7 @@ fun DiscoverScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(DiscoverGradient)
+                            .background(discoverGradient(isDarkTheme))
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
                         // Title and Icons Row
@@ -222,8 +224,8 @@ fun DiscoverScreen(
                             },
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = Color.White,
-                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                focusedContainerColor = MaterialTheme.colorScheme.surface,
                                 unfocusedBorderColor = Color.Transparent,
                                 focusedBorderColor = MaterialTheme.colorScheme.primary
                             ),
@@ -242,7 +244,7 @@ fun DiscoverScreen(
                                 .padding(horizontal = 16.dp, vertical = 4.dp),
                             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                             shape = RoundedCornerShape(8.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(
                                 modifier = Modifier.padding(vertical = 4.dp)

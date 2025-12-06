@@ -161,7 +161,7 @@ fun MyServicesScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                     ) {
                         items(offerings) { offering ->
                             ServiceOfferingItem(
@@ -221,7 +221,7 @@ private fun ServiceOfferingItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp)
     ) {
         // Title and action buttons

@@ -1,6 +1,7 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import com.africapoa.hubi.ui.theme.discoverGradient
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +33,8 @@ fun ProviderProfileScreen(
     onCallClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDarkTheme = isSystemInDarkTheme()
+
     Column(modifier = modifier.fillMaxSize()) {
         // Top AppBar
         TopAppBar(
@@ -51,7 +55,7 @@ fun ProviderProfileScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .background(Color(0xFFF2F2F2))  // Light gray outer background
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
         ) {
             // Blue gradient header background
@@ -59,14 +63,7 @@ fun ProviderProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(80.dp)
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color(0xFF2196F3), // Blue from app bar
-                                Color(0xFFF2F2F2)  // Match outer background
-                            )
-                        )
-                    )
+                    .background(discoverGradient(isDarkTheme))
             )
 
             Card(
@@ -81,7 +78,7 @@ fun ProviderProfileScreen(
                 ),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -97,7 +94,7 @@ fun ProviderProfileScreen(
                             shape = CircleShape,
                             shadowElevation = 8.dp,
                             tonalElevation = 2.dp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.surface
                         ) {
                             Box(
                                 modifier = Modifier
@@ -126,21 +123,21 @@ fun ProviderProfileScreen(
                         Spacer(Modifier.height(8.dp))
 
                         Surface(
-                            color = Color(0xFFE3F2FD),
+                            color = MaterialTheme.colorScheme.primaryContainer,
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text(
                                 text = provider.category,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFF1976D2)
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
 
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = Color(0xFFE0E0E0)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
 
                     // Stats Section - Rating, Since, Distance, Status
@@ -167,13 +164,13 @@ fun ProviderProfileScreen(
                                         text = String.format("%.1f", provider.rating),
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = FontWeight.Medium,
-                                        color = Color.Black
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                                 Text(
                                     text = "Ukadiriaji",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -196,7 +193,7 @@ fun ProviderProfileScreen(
                                 Text(
                                     text = "Tangu",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -227,7 +224,7 @@ fun ProviderProfileScreen(
                                 Text(
                                     text = "Umbali",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
 
@@ -261,7 +258,7 @@ fun ProviderProfileScreen(
                                 Text(
                                     text = "Hali",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF757575)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -271,7 +268,7 @@ fun ProviderProfileScreen(
                     if (provider.subServices.isNotEmpty()) {
                         HorizontalDivider(
                             thickness = 1.dp,
-                            color = Color(0xFFBDBDBD)
+                            color = MaterialTheme.colorScheme.outlineVariant
                         )
 
                         Column(
@@ -308,7 +305,7 @@ fun ProviderProfileScreen(
                                 if (index > 0) {
                                     HorizontalDivider(
                                         thickness = 0.5.dp,
-                                        color = Color(0xFFE0E0E0)
+                                        color = MaterialTheme.colorScheme.outlineVariant
                                     )
                                 }
 
@@ -316,7 +313,7 @@ fun ProviderProfileScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(
-                                            if (index % 2 == 0) Color.Transparent else Color(0xFFFAFAFA)
+                                            if (index % 2 == 0) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                                         )
                                         .padding(vertical = 12.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -338,14 +335,14 @@ fun ProviderProfileScreen(
                                                     style = MaterialTheme.typography.bodyMedium.copy(
                                                         fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
                                                     ),
-                                                    color = Color(0xFF757575)
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
                                                     text = duration,
                                                     style = MaterialTheme.typography.bodyMedium.copy(
                                                         fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
                                                     ),
-                                                    color = Color.Black
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
                                         }
@@ -357,7 +354,7 @@ fun ProviderProfileScreen(
                                                     style = MaterialTheme.typography.bodyMedium.copy(
                                                         fontSize = MaterialTheme.typography.bodyMedium.fontSize * 0.8
                                                     ),
-                                                    color = Color(0xFF757575)
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
                                                     text = "${service.availableFrom} - ${service.availableTo}",
@@ -385,7 +382,7 @@ fun ProviderProfileScreen(
                     // Contact Information Section
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = Color(0xFFE0E0E0)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
 
                     Column(
@@ -481,27 +478,27 @@ fun ProviderProfileScreen(
                     // Info Section
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = Color(0xFFE0E0E0)
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color(0xFFE3F2FD))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             Icons.Default.Info,
                             contentDescription = null,
-                            tint = Color(0xFF2196F3),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
                             text = "Bonyeza \"Weka Miadi\" ili kuagiza huduma kutoka kwa mtoa huduma huyu.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF1976D2)
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

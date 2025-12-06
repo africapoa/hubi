@@ -190,7 +190,7 @@ fun <T> SearchableDropdown(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(12.dp, RoundedCornerShape(16.dp))
-                    .background(Color.White, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
             ) {
                 // Filter items based on search (with fuzzy matching if enabled)
                 val filteredItems = items.filter { item ->

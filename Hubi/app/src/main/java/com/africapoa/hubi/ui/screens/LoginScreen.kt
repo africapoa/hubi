@@ -104,7 +104,7 @@ fun LoginScreen(
                     modifier = Modifier
                         .size(110.dp)
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(MaterialTheme.colorScheme.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -181,7 +181,7 @@ fun LoginScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
                         TextField(
@@ -246,7 +246,7 @@ fun LoginScreen(
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier
                             .offset(x = 20.dp, y = (-8).dp)
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                             .padding(horizontal = 4.dp)
                     )
 

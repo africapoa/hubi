@@ -26,8 +26,31 @@
             android:theme="@style/Theme.Hubi">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Deep links: App scheme (hubi://) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hubi" />
+            </intent-filter>
+
+            <!-- Deep links: Web URLs (https://hubi.co.tz) -->
+            <!-- Note: Requires /.well-known/assetlinks.json on server for verification -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="hubi.co.tz"
+                    android:pathPrefix="/provider" />
+                <data
+                    android:scheme="https"
+                    android:host="hubi.co.tz"
+                    android:pathPrefix="/service" />
             </intent-filter>
         </activity>
     </application>

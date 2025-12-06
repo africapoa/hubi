@@ -3,6 +3,7 @@ package com.africapoa.hubi.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,7 +29,7 @@ import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.CreateBookingRequest
 import com.africapoa.hubi.data.booking.buildScheduledAt
-import com.africapoa.hubi.ui.theme.BookingGradient
+import com.africapoa.hubi.ui.theme.bookingGradient
 import com.africapoa.hubi.ui.theme.HubiTheme
 import kotlinx.coroutines.launch
 
@@ -42,6 +43,8 @@ fun BookProviderScreen(
     userName: String = "",
     userPhone: String = ""
 ) {
+    val isDarkTheme = isSystemInDarkTheme()
+
     // Calculate default date/time: current time + travel time + 5 minutes
     val defaultDateTime = remember {
         val calendar = java.util.Calendar.getInstance()
@@ -102,7 +105,7 @@ fun BookProviderScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(BookingGradient)
+                    .background(bookingGradient(isDarkTheme))
                     .statusBarsPadding()
             ) {
                 Column(
@@ -176,7 +179,7 @@ fun BookProviderScreen(
                 modifier = Modifier.fillMaxWidth(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),

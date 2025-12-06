@@ -3,6 +3,7 @@ package com.africapoa.hubi.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +42,7 @@ import com.africapoa.hubi.R
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.utils.Lang
 import com.africapoa.hubi.ui.theme.HubiTheme
-import com.africapoa.hubi.ui.theme.ProfileGradient
+import com.africapoa.hubi.ui.theme.profileGradient
 
 // Wave shape with smooth bezier curve - matching LoginScreen
 private val WaveShape = GenericShape { size, _ ->
@@ -76,6 +77,7 @@ fun ProfileScreen(
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isDarkTheme = isSystemInDarkTheme()
     var showLanguageDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Language Picker Dialog
@@ -114,14 +116,7 @@ fun ProfileScreen(
                             clip = true
                         }
                         .clip(WaveShape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0xFF2196F3), // Blue500 - matches app theme
-                                    Color(0xFF1976D2)  // Blue600 - slightly darker
-                                )
-                            )
-                        ),
+                        .background(profileGradient(isDarkTheme)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -299,7 +294,7 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column {
                         InfoListItem(
@@ -361,7 +356,7 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column {
                         InfoListItem(
@@ -423,7 +418,7 @@ fun ProfileScreen(
                         .padding(horizontal = 16.dp),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column {
                         InfoListItem(
@@ -503,7 +498,7 @@ private fun LanguagePickerDialog(
                 .fillMaxWidth()
                 .padding(16.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp)
