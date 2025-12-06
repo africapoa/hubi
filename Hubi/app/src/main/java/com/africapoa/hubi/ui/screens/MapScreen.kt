@@ -1092,53 +1092,11 @@ private fun updateCamera(
     map.animateCamera(CameraUpdateFactory.newCameraPosition(position))
 }
 
-private fun averageCoordinate(providers: List<ServiceProvider>): Pair<Double, Double>? {
-    val coords = providers.mapNotNull { provider ->
-        val lat = provider.latitude
-        val lng = provider.longitude
-        if (lat != null && lng != null) lat to lng else null
-    }
-    if (coords.isEmpty()) return null
-    val latAvg = coords.sumOf { it.first } / coords.size
-    val lngAvg = coords.sumOf { it.second } / coords.size
-    return latAvg to lngAvg
-}
-
-private fun bitmapFromDrawable(
-    context: Context,
-    drawable: Drawable?,
-    sizeDp: Float = 36f
-): Bitmap? {
-    drawable ?: return null
-    val density = context.resources.displayMetrics.density
-    val sizePx = (sizeDp * density).toInt().coerceAtLeast(24)
-    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    drawable.setBounds(0, 0, canvas.width, canvas.height)
-    drawable.draw(canvas)
-    return bitmap
-}
-
-private fun checkLocationPermission(context: Context): Boolean {
-    val fineResult = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_FINE_LOCATION
-    )
-    val coarseResult = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_COARSE_LOCATION
-    )
-    val fineGranted = fineResult == PackageManager.PERMISSION_GRANTED
-    val coarseGranted = coarseResult == PackageManager.PERMISSION_GRANTED
-
-    Log.d("MapScreen", "checkLocationPermission: FINE=$fineResult (granted=$fineGranted), COARSE=$coarseResult (granted=$coarseGranted)")
-    return fineGranted || coarseGranted
-}
-
-private val REQUIRED_LOCATION_PERMISSIONS = arrayOf(
-    Manifest.permission.ACCESS_FINE_LOCATION,
-    Manifest.permission.ACCESS_COARSE_LOCATION
-)
+// Utility functions moved to MapUtils.kt:
+// - averageCoordinate
+// - bitmapFromDrawable
+// - checkLocationPermission
+// - REQUIRED_LOCATION_PERMISSIONS
 
 @Composable
 private fun RouteDistanceBadge(
@@ -1226,133 +1184,7 @@ private fun RouteDistanceBadge(
     }
 }
 
-@Composable
-private fun SelectedProviderDetailCard(
-    provider: ServiceProvider,
-    onNavigate: () -> Unit,
-    onCall: () -> Unit,
-    onBook: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AsyncImage(
-                    model = provider.imageUrl,
-                    contentDescription = provider.name,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = painterResource(R.drawable.hubi),
-                    placeholder = painterResource(R.drawable.hubi)
-                )
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = provider.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${provider.travelTimeMinutes} dakika · ${String.format("%.1f km", provider.distanceKm)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = provider.category,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    if (provider.subServices.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.MiscellaneousServices,
-                                contentDescription = "Huduma",
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = "${provider.subServices.size} huduma",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    Text(
-                        text = if (provider.isOpenNow) "Wazi" else "Imefungwa",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (provider.isOpenNow)
-                            MaterialTheme.colorScheme.primary
-                        else
-                            MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onBook,
-                    modifier = Modifier.weight(1f),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
-                ) {
-                    Text("Weka nafasi")
-                }
-
-                FilledTonalButton(
-                    onClick = onNavigate,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        Icons.Default.Navigation,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Elekea")
-                }
-
-                OutlinedButton(
-                    onClick = onCall,
-                    modifier = Modifier.weight(1f),
-                    enabled = provider.phoneNumber?.isNotBlank() == true
-                ) {
-                    Icon(
-                        Icons.Default.Phone,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Piga")
-                }
-            }
-        }
-    }
-}
+// SelectedProviderDetailCard removed - was dead code (defined but never used)
 
 @Composable
 private fun ServiceOnMapCardEnhanced(
@@ -1444,15 +1276,7 @@ private fun ServiceOnMapCardEnhanced(
     }
 }
 
-private fun launchDialer(context: Context, phoneNumber: String) {
-    val sanitized = phoneNumber.trim()
-    if (sanitized.isEmpty()) return
-    val uri = Uri.parse("tel:${Uri.encode(sanitized)}")
-    val intent = Intent(Intent.ACTION_DIAL, uri).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    runCatching { context.startActivity(intent) }
-}
+// launchDialer moved to MapUtils.kt
 
 private fun updateRouteLayer(
     style: Style,
@@ -1501,58 +1325,8 @@ private fun updateRouteLayer(
     }
 }
 
-private fun buildStraightLine(
-    userLocation: LatLng,
-    provider: ServiceProvider
-): LineString? {
-    val lat = provider.latitude ?: return null
-    val lng = provider.longitude ?: return null
-    val points = listOf(
-        Point.fromLngLat(userLocation.longitude, userLocation.latitude),
-        Point.fromLngLat(lng, lat)
-    )
-    return LineString.fromLngLats(points)
-}
-
-/**
- * Calculate total distance in meters from a LineString using Haversine formula
- */
-private fun calculateRouteDistance(lineString: LineString): Double {
-    val coordinates = lineString.coordinates()
-    if (coordinates.size < 2) return 0.0
-
-    var totalDistance = 0.0
-    for (i in 0 until coordinates.size - 1) {
-        val start = coordinates[i]
-        val end = coordinates[i + 1]
-        totalDistance += haversineDistance(
-            start.latitude(), start.longitude(),
-            end.latitude(), end.longitude()
-        )
-    }
-    return totalDistance
-}
-
-/**
- * Haversine formula to calculate distance between two points in meters
- */
-private fun haversineDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-    val R = 6371000.0 // Earth radius in meters
-    val dLat = Math.toRadians(lat2 - lat1)
-    val dLon = Math.toRadians(lon2 - lon1)
-    val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
-            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
-            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
-    val c = 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
-    return R * c
-}
-
-/**
- * Estimate travel time in minutes based on distance (assumes average speed of 30 km/h in city)
- */
-private fun estimateTravelTime(distanceMeters: Double): Int {
-    val avgSpeedKmh = 30.0 // Average city driving speed
-    val distanceKm = distanceMeters / 1000.0
-    val hours = distanceKm / avgSpeedKmh
-    return (hours * 60).toInt().coerceAtLeast(1)
-}
+// Route utility functions moved to MapUtils.kt:
+// - buildStraightLine
+// - calculateRouteDistance
+// - haversineDistance
+// - estimateTravelTime

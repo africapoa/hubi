@@ -535,12 +535,4 @@ private fun refreshJobStatus(
     }
 }
 
-private fun launchDialer(context: android.content.Context, phoneNumber: String) {
-    val sanitized = phoneNumber.trim()
-    if (sanitized.isEmpty()) return
-    val uri = Uri.parse("tel:${Uri.encode(sanitized)}")
-    val intent = Intent(Intent.ACTION_DIAL, uri).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
-    runCatching { context.startActivity(intent) }
-}
+// launchDialer moved to MapUtils.kt and shared across screens
