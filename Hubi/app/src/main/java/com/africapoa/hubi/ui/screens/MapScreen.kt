@@ -9,6 +9,9 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.util.Log
+import com.africapoa.hubi.ui.components.ContentListItem
+import com.africapoa.hubi.ui.components.IconText
+import com.africapoa.hubi.ui.components.StatusBadge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1098,11 +1101,17 @@ private fun updateCamera(
 // - checkLocationPermission
 // - REQUIRED_LOCATION_PERMISSIONS
 
+/**
+ * Route distance badge - shows distance and travel time.
+ * Refactored to use IconText atoms.
+ */
 @Composable
 private fun RouteDistanceBadge(
     distanceKm: Double,
     durationMin: Int
 ) {
+    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1119,38 +1128,31 @@ private fun RouteDistanceBadge(
             Row(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Navigation,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
+                IconText(
+                    icon = Icons.Default.Navigation,
                     text = "%.1f km".format(distanceKm),
+                    iconSize = 20.dp,
+                    spacing = 8.dp,
+                    color = contentColor,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = " · ",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                    color = contentColor.copy(alpha = 0.6f)
                 )
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
+                IconText(
+                    icon = Icons.Default.Schedule,
                     text = "$durationMin min",
+                    iconSize = 18.dp,
+                    color = contentColor,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -1161,119 +1163,59 @@ private fun RouteDistanceBadge(
             color = Color(0xFFFF9800).copy(alpha = 0.9f),
             shadowElevation = 2.dp
         ) {
-            Row(
+            IconText(
+                icon = Icons.Default.Place,
+                text = "Bofya duara kwa maelezo",
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Place,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Bofya duara kwa maelezo",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White
-                )
-            }
+                color = Color.White,
+                iconTint = Color.White,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
 
 // SelectedProviderDetailCard removed - was dead code (defined but never used)
 
+/**
+ * Provider card for map list - now uses reusable atomic components.
+ * Reduced from ~90 lines to ~25 lines.
+ */
 @Composable
 private fun ServiceOnMapCardEnhanced(
     provider: ServiceProvider,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
+    ContentListItem(
+        title = provider.name,
+        imageUrl = provider.imageUrl,
+        imageSize = 48.dp,
+        subtitle = "${provider.travelTimeMinutes} dakika · ${String.format("%.1f km", provider.distanceKm)}",
         onClick = onClick,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (selected) 4.dp else 1.dp
-        ),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected)
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-            else
-                Color.White
-        ),
-        border = if (selected)
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        else null
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            AsyncImage(
-                model = provider.imageUrl,
-                contentDescription = provider.name,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                error = painterResource(R.drawable.hubi),
-                placeholder = painterResource(R.drawable.hubi)
-            )
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = provider.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
-                Text(
-                    text = "${provider.travelTimeMinutes} dakika · ${String.format("%.1f km", provider.distanceKm)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
+        selected = selected,
+        trailing = {
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 if (provider.subServices.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.MiscellaneousServices,
-                            contentDescription = "Huduma",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = "${provider.subServices.size} huduma",
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    IconText(
+                        icon = Icons.Default.MiscellaneousServices,
+                        text = "${provider.subServices.size} huduma",
+                        color = MaterialTheme.colorScheme.primary,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-                Text(
-                    text = if (provider.isOpenNow) "Wazi" else "Imefungwa",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (provider.isOpenNow)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.error
+                StatusBadge(
+                    isPositive = provider.isOpenNow,
+                    positiveText = "Wazi",
+                    negativeText = "Imefungwa"
                 )
             }
         }
-    }
+    )
 }
 
 // launchDialer moved to MapUtils.kt
