@@ -89,8 +89,10 @@
       "booking": "Book",
       "profile": "Profile",
       "navigate": "Navigate",
-      "call": "Call"
+      "call": "Call",
+      "share": "Share"
     },
+    "shareMessage": "Check out this service provider on Hubi: {name}\n{link}",
     "distance": "{km} km",
     "travelTime": "{minutes} min"
   },

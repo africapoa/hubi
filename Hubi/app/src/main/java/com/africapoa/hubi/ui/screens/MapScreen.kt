@@ -441,7 +441,16 @@ fun MapScreen(
                     },
                     onViewProfile = { onProviderSelected(provider) },
                     onCall = { launchDialer(context, provider.phoneNumber.orEmpty()) },
-                    onBook = { onBookProvider(provider) }
+                    onBook = { onBookProvider(provider) },
+                    onShare = {
+                        val deepLink = "https://hubi.co.tz/provider/${provider.id}"
+                        val shareText = "Angalia mtoa huduma huyu kwenye Hubi: ${provider.name}\n$deepLink"
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(shareIntent, "Shiriki kupitia"))
+                    }
                 )
             }
         }

@@ -89,8 +89,10 @@
       "booking": "Miadi",
       "profile": "Wasifu",
       "navigate": "Nenda",
-      "call": "Piga"
+      "call": "Piga",
+      "share": "Shiriki"
     },
+    "shareMessage": "Angalia mtoa huduma huyu kwenye Hubi: {name}\n{link}",
     "distance": "{km} km",
     "travelTime": "{minutes} dak"
   },

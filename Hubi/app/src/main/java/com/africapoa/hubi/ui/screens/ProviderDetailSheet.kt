@@ -35,7 +35,8 @@ fun ProviderDetailSheet(
     onNavigate: () -> Unit,
     onViewProfile: () -> Unit,
     onCall: () -> Unit,
-    onBook: () -> Unit
+    onBook: () -> Unit,
+    onShare: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -397,6 +398,28 @@ fun ProviderDetailSheet(
                         )
                         Text(
                             text = "Piga",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onShare,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Shiriki",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp
                         )
