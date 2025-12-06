@@ -264,8 +264,10 @@ fun HubiNavHost(
         }
 
         composable(HubiRoutes.MY_BOOKINGS) {
+            // TODO: Fetch real bookings from BookingRepository
+            // For now, show empty state until backend endpoint is implemented
             MyBookingsScreen(
-                bookings = getSampleBookings(), // TODO: Get real bookings
+                bookings = emptyList(),
                 onBookingClick = { booking ->
                     navController.navigate(HubiRoutes.jobStatus(booking.jobId))
                 },
@@ -361,32 +363,4 @@ fun HubiNavHost(
             navController.popBackStack()
         }
     }
-}
-
-// TODO: Move to repository
-private fun getSampleBookings(): List<BookingItem> {
-    return listOf(
-        BookingItem(
-            id = "1",
-            jobId = "JOB-1000",
-            providerName = "John's Cleaning",
-            providerPhotoUrl = null,
-            category = "Usafi",
-            scheduledDate = "15 Nov, 10:00 AM",
-            price = "TSh 50,000",
-            status = com.africapoa.hubi.data.booking.JobStatus.IN_PROGRESS,
-            providerPhone = "+255712345678"
-        ),
-        BookingItem(
-            id = "2",
-            jobId = "JOB-1001",
-            providerName = "Mary's Plumbing",
-            providerPhotoUrl = null,
-            category = "Mabomba",
-            scheduledDate = "14 Nov, 2:00 PM",
-            price = "TSh 75,000",
-            status = com.africapoa.hubi.data.booking.JobStatus.COMPLETED,
-            providerPhone = "+255723456789"
-        )
-    )
 }

@@ -15,18 +15,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
-import com.africapoa.hubi.data.DiscoveryRepository
-import com.africapoa.hubi.data.DiscoveryResult
-import com.africapoa.hubi.data.auth.AuthRepository
 import com.africapoa.hubi.navigation.HubiNavHost
 import com.africapoa.hubi.navigation.HubiRoutes
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.preferences.UserProfile
-import com.africapoa.hubi.ui.screens.LoadingState
 import com.africapoa.hubi.ui.theme.HubiTheme
 import com.africapoa.hubi.utils.Lang
+import com.africapoa.hubi.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import androidx.core.graphics.toColorInt
@@ -34,7 +31,6 @@ import androidx.core.graphics.toColorInt
 class MainActivity : ComponentActivity() {
 
     // ==================== Image Picker State ====================
-    // Track which service item is being edited (offeringIndex, itemIndex)
     private val _pendingImageTarget = mutableStateOf<Pair<Int, Int>?>(null)
     private val _selectedServiceImages = mutableStateOf<Map<Pair<Int, Int>, Uri>>(emptyMap())
 
@@ -68,7 +64,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize MapLibre before any MapView is created
         MapLibre.getInstance(applicationContext)
 
         enableEdgeToEdge(
@@ -80,8 +75,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             HubiTheme {
                 val navController = rememberNavController()
+                val viewModel: MainViewModel = viewModel()
                 val userPreferences = remember { UserPreferences(applicationContext) }
                 val scope = rememberCoroutineScope()
+
+                // ==================== ViewModel State ====================
+                val authPhoneNumber by viewModel.authPhoneNumber.collectAsState()
+                val authLoading by viewModel.authLoading.collectAsState()
+                val authError by viewModel.authError.collectAsState()
+                val discoveryState by viewModel.discoveryState.collectAsState()
+                val navigateToOtp by viewModel.navigateToOtp.collectAsState()
 
                 // ==================== User State ====================
                 val currentLanguage by userPreferences.language.collectAsState(initial = "swahili")
@@ -98,76 +101,27 @@ class MainActivity : ComponentActivity() {
                     )
                 )
 
-                // ==================== Auth State ====================
-                var authPhoneNumber by remember { mutableStateOf("") }
-                var authLoading by remember { mutableStateOf(false) }
-                var authError by remember { mutableStateOf<String?>(null) }
+                // ==================== Navigation Events ====================
 
-                // ==================== Discovery State ====================
-                var discoveryState by remember {
-                    mutableStateOf<LoadingState<DiscoveryResult>>(LoadingState.Loading)
+                // Handle OTP navigation event from ViewModel
+                LaunchedEffect(navigateToOtp) {
+                    navigateToOtp?.let { phoneNumber ->
+                        navController.navigate(HubiRoutes.otpVerification(phoneNumber))
+                        viewModel.onOtpNavigationHandled()
+                    }
                 }
 
-                val fetchDiscoveryData: suspend () -> Unit = {
-                    discoveryState = LoadingState.Loading
-                    runCatching { DiscoveryRepository.fetchDiscovery() }
-                        .onSuccess { data ->
-                            discoveryState = LoadingState.Success(data)
-                            Log.d("MainActivity", "Discovery data loaded: ${data.providers.size} providers")
-                        }
-                        .onFailure { error ->
-                            Log.e("MainActivity", "Failed to fetch discovery data", error)
-                            val errorType = when {
-                                error is java.net.UnknownHostException -> LoadingState.ErrorType.NETWORK
-                                error is java.net.SocketTimeoutException -> LoadingState.ErrorType.TIMEOUT
-                                error.message?.contains("500") == true -> LoadingState.ErrorType.SERVER
-                                error.message?.contains("404") == true -> LoadingState.ErrorType.NOT_FOUND
-                                else -> LoadingState.ErrorType.UNKNOWN
-                            }
-                            val errorMessage = when (errorType) {
-                                LoadingState.ErrorType.NETWORK -> "Hakuna muunganisho wa mtandao"
-                                LoadingState.ErrorType.SERVER -> "Seva haipo kwa sasa"
-                                LoadingState.ErrorType.TIMEOUT -> "Muda umekwisha, jaribu tena"
-                                else -> "Kuna tatizo, jaribu tena"
-                            }
-                            discoveryState = LoadingState.Error(errorMessage, errorType)
-                        }
-                }
-
-                // ==================== Side Effects ====================
-
-                // Initial data fetch
-                LaunchedEffect(Unit) {
-                    fetchDiscoveryData()
-                }
-
-                // Silent token refresh on app startup (sliding sessions)
-                LaunchedEffect(Unit) {
-                    val currentRefreshToken = userProfile.refreshToken
-                    if (userProfile.isLoggedIn && currentRefreshToken != null) {
-                        Log.d("MainActivity", "Attempting silent token refresh...")
-                        AuthRepository.refreshAccessToken(currentRefreshToken)
-                            .onSuccess { response ->
-                                userPreferences.setAuthToken(response.accessToken)
-                                userPreferences.setRefreshToken(response.refreshToken)
-                                Log.d("MainActivity", "Token refreshed successfully")
-                            }
-                            .onFailure { error ->
-                                Log.e("MainActivity", "Token refresh failed", error)
-                            }
+                // Silent token refresh on app startup
+                LaunchedEffect(userProfile.isLoggedIn, userProfile.refreshToken) {
+                    if (userProfile.isLoggedIn && userProfile.refreshToken != null) {
+                        viewModel.refreshToken(userProfile.refreshToken!!)
                     }
                 }
 
                 // Initialize location database on login
                 LaunchedEffect(userProfile.isLoggedIn) {
                     if (userProfile.isLoggedIn) {
-                        try {
-                            Log.d("MainActivity", "Initializing location database...")
-                            val success = com.africapoa.hubi.data.location.LocationDatabase.initialize(applicationContext)
-                            Log.d("MainActivity", if (success) "Location database ready" else "Location database init failed")
-                        } catch (e: Exception) {
-                            Log.e("MainActivity", "Error initializing location database", e)
-                        }
+                        viewModel.initializeLocationDatabase()
                     }
                 }
 
@@ -188,69 +142,11 @@ class MainActivity : ComponentActivity() {
                 // ==================== Service Image State ====================
                 val selectedServiceImages by _selectedServiceImages
 
-                // ==================== Auth Handlers ====================
-
-                val handleRequestOTP: (String) -> Unit = { phoneNumber ->
-                    authPhoneNumber = phoneNumber
-                    authLoading = true
-                    authError = null
-                    scope.launch {
-                        AuthRepository.requestOTP(phoneNumber)
-                            .onSuccess { response ->
-                                authLoading = false
-                                if (response.success) {
-                                    navController.navigate(HubiRoutes.otpVerification(phoneNumber))
-                                } else {
-                                    authError = response.message ?: "Imeshindwa kutuma OTP"
-                                }
-                            }
-                            .onFailure { error ->
-                                authLoading = false
-                                authError = error.message ?: "Hitilafu imetokea. Jaribu tena."
-                                Log.e("MainActivity", "OTP request failed", error)
-                            }
-                    }
-                }
-
-                val handleVerifyOTP: (String) -> Unit = { otpCode ->
-                    authLoading = true
-                    authError = null
-                    scope.launch {
-                        AuthRepository.verifyOTP(authPhoneNumber, otpCode)
-                            .onSuccess { response ->
-                                authLoading = false
-                                if (response.success && response.token != null && response.user != null) {
-                                    userPreferences.setAuthData(
-                                        token = response.token,
-                                        refreshToken = response.refreshToken,
-                                        userId = response.user.id,
-                                        phoneNumber = response.user.phoneNumber,
-                                        name = response.user.name,
-                                        email = response.user.email,
-                                        photoUrl = response.user.photoUrl,
-                                        role = response.user.role
-                                    )
-                                    // Navigation handled by LaunchedEffect on isLoggedIn change
-                                } else {
-                                    authError = response.message ?: "OTP si sahihi"
-                                }
-                            }
-                            .onFailure { error ->
-                                authLoading = false
-                                authError = error.message ?: "Hitilafu imetokea. Jaribu tena."
-                                Log.e("MainActivity", "OTP verification failed", error)
-                            }
-                    }
-                }
-
+                // ==================== Logout Handler (needs NavController) ====================
                 val handleLogout: () -> Unit = {
-                    scope.launch {
-                        userPreferences.logout()
-                        authPhoneNumber = ""
-                        authError = null
-                        navController.navigate(HubiRoutes.LOGIN) {
-                            popUpTo(0) { inclusive = true }
-                        }
+                    viewModel.logout()
+                    navController.navigate(HubiRoutes.LOGIN) {
+                        popUpTo(0) { inclusive = true }
                     }
                 }
 
@@ -267,13 +163,13 @@ class MainActivity : ComponentActivity() {
                     currentLanguage = currentLanguage,
                     // Discovery state
                     discoveryState = discoveryState,
-                    onRetryDiscovery = { scope.launch { fetchDiscoveryData() } },
+                    onRetryDiscovery = { viewModel.fetchDiscovery() },
                     // Auth state & handlers
                     authPhoneNumber = authPhoneNumber,
                     authLoading = authLoading,
                     authError = authError,
-                    onRequestOTP = handleRequestOTP,
-                    onVerifyOTP = handleVerifyOTP,
+                    onRequestOTP = { viewModel.requestOTP(it) },
+                    onVerifyOTP = { viewModel.verifyOTP(it) },
                     onLogout = handleLogout,
                     // Provider registration
                     selectedServiceImages = selectedServiceImages,
