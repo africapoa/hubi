@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,10 +50,20 @@ fun HubiNavHost(
     onRoleUpdated: (String) -> Unit,
     // Profile photo
     onPickProfilePhoto: () -> Unit,
+    // Cover photo
+    onPickCoverPhoto: () -> Unit,
+    // Service portfolio photo (takes service offering ID)
+    onPickServicePortfolioPhoto: (Int) -> Unit = {},
+    // Service image upload state
+    serviceImageUploadingCount: Int = 0,
+    serviceImageUploadTrigger: Long = 0L,
     // Profile save
     onSaveProfile: (String, String) -> Unit
 ) {
     val context = LocalContext.current
+
+    // State for editing service offering (shared between MyServices and EditService screens)
+    var editingServiceOffering by remember { mutableStateOf<ServiceOfferingCreateResponse?>(null) }
 
     // Helper for bottom navigation
     val handleBottomNavigation: (Int) -> Unit = { tabIndex ->
@@ -225,12 +236,15 @@ fun HubiNavHost(
                 userName = userProfile.name.ifBlank { "Mtumiaji wa Hubi" },
                 userEmail = userProfile.email.ifBlank { userProfile.phone },
                 userPhotoUrl = userProfile.photoUrl,
+                userCoverPhotoUrl = userProfile.coverPhotoUrl,
                 userRole = userProfile.role,
                 userPreferences = userPreferences,
                 currentLanguage = currentLanguage,
                 onProviderDashboard = {
                     navController.navigate(HubiRoutes.PROVIDER_DASHBOARD)
                 },
+                onChangeProfilePhoto = onPickProfilePhoto,
+                onChangeCoverPhoto = onPickCoverPhoto,
                 onNavigate = { destination ->
                     when (destination) {
                         ProfileDestination.MyBookings -> navController.navigate(HubiRoutes.MY_BOOKINGS)
@@ -345,6 +359,7 @@ fun HubiNavHost(
                 onBack = { navController.popBackStack() },
                 onAddService = { navController.navigate(HubiRoutes.PROVIDER_REGISTRATION) },
                 onEditService = { service ->
+                    editingServiceOffering = service
                     navController.navigate(HubiRoutes.editService(service.id))
                 }
             )
@@ -357,10 +372,33 @@ fun HubiNavHost(
         ) { backStackEntry ->
             val serviceId = backStackEntry.arguments?.getInt("serviceId") ?: return@composable
 
-            // TODO: Fetch service from API by ID
-            // For now, this needs the service data passed differently
-            Log.w("HubiNavHost", "EditService screen needs refactoring to fetch by serviceId: $serviceId")
-            navController.popBackStack()
+            // Use the stored service offering if available
+            val offering = editingServiceOffering
+            if (offering == null || offering.id != serviceId) {
+                // Only navigate back if we're still on this route
+                LaunchedEffect(Unit) {
+                    Log.w("HubiNavHost", "Service offering $serviceId not in state, navigating back")
+                    navController.popBackStack()
+                }
+                return@composable
+            }
+
+            EditServiceScreen(
+                offering = offering,
+                onBack = {
+                    navController.popBackStack()
+                    editingServiceOffering = null
+                },
+                onSaveSuccess = { updatedOffering ->
+                    navController.popBackStack()
+                    editingServiceOffering = null
+                },
+                onAddImage = { offeringId ->
+                    onPickServicePortfolioPhoto(offeringId)
+                },
+                uploadingCount = serviceImageUploadingCount,
+                imageUploadTrigger = serviceImageUploadTrigger
+            )
         }
     }
 }

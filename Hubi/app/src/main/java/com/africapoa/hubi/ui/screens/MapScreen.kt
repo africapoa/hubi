@@ -1,17 +1,8 @@
 package com.africapoa.hubi.ui.screens
 
-import android.Manifest
-import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.util.Log
-import com.africapoa.hubi.ui.components.ContentListItem
-import com.africapoa.hubi.ui.components.IconText
-import com.africapoa.hubi.ui.components.StatusBadge
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -22,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +30,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -48,37 +37,26 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.MiscellaneousServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.africapoa.hubi.ui.components.FilterSheet
+import com.africapoa.hubi.ui.components.SearchBarCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -90,63 +68,44 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import coil.compose.AsyncImage
 import com.africapoa.hubi.BuildConfig
-import com.africapoa.hubi.R
 import com.africapoa.hubi.location.LocationTracker
 import com.africapoa.hubi.ui.theme.LightBlue400
 import com.africapoa.hubi.data.routing.OpenRouteService
-import org.maplibre.geojson.LineString
-import org.maplibre.android.MapLibre
-import org.maplibre.android.WellKnownTileServer
-import org.maplibre.android.camera.CameraPosition
+import com.africapoa.hubi.ui.map.MapLibreBackground
+import com.africapoa.hubi.ui.map.ProviderMapCard
+import com.africapoa.hubi.ui.map.RouteDistanceBadge
+import com.africapoa.hubi.ui.map.buildStraightLine
+import com.africapoa.hubi.ui.map.calculateRouteDistance
+import com.africapoa.hubi.ui.map.checkLocationPermission
+import com.africapoa.hubi.ui.map.estimateTravelTime
+import com.africapoa.hubi.ui.map.launchDialer
+import com.africapoa.hubi.ui.map.REQUIRED_LOCATION_PERMISSIONS
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
-import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.iconAnchor
-import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
-import org.maplibre.android.style.layers.PropertyFactory.iconImage
-import org.maplibre.android.style.layers.PropertyFactory.iconSize
-import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.textAnchor
-import org.maplibre.android.style.layers.PropertyFactory.textColor
-import org.maplibre.android.style.layers.PropertyFactory.textField
-import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
-import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
-import org.maplibre.android.style.layers.PropertyFactory.textOffset
-import org.maplibre.android.style.layers.PropertyFactory.textSize
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.Point
+import org.maplibre.geojson.LineString
 
-private const val PROVIDER_SOURCE_ID = "providers-source"
-private const val PROVIDER_LAYER_ID = "providers-layer"
-private const val PROVIDER_ICON_ID = "providers-icon"
-private const val PROVIDER_ID_PROPERTY = "provider_id"
-private const val PROVIDER_NAME_PROPERTY = "provider_name"
-private const val ROUTE_SOURCE_ID = "route-source"
-private const val ROUTE_LAYER_ID = "route-layer"
-private const val ROUTE_COLOR_HEX = "#FF9800"
+/**
+ * MapScreen - Main map view for discovering providers.
+ *
+ * Responsibilities:
+ * - Screen composition and layout
+ * - State management
+ * - User interactions
+ *
+ * Delegates to:
+ * - MapRenderer.kt: Map rendering and lifecycle
+ * - MapLayers.kt: Layer management
+ * - MapComponents.kt: UI components
+ * - MapUtils.kt: Utility functions
+ */
 
 private data class RouteRequestKey(
     val providerId: Int,
@@ -233,6 +192,11 @@ fun MapScreen(
     BackHandler(onBack = onBack)
 
     val selectedProvider = providers.firstOrNull { it.id == selectedProviderId }
+
+    // Extract unique categories for filtering
+    val categories = remember(providers) {
+        providers.map { it.category }.distinct().sorted()
+    }
 
     // Filter providers based on search query and category
     val filteredProviders = remember(providers, searchQuery, selectedCategories) {
@@ -507,191 +471,22 @@ fun MapScreen(
                 .align(Alignment.TopCenter)
                 .padding(top = 70.dp)
         ) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-            ) {
-                TextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Tafuta huduma au mtoa huduma...") },
-                    leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null)
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Futa")
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent
-                    ),
-                    singleLine = true
-                )
-            }
+            SearchBarCard(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = "Tafuta huduma au mtoa huduma...",
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
 
         // Filter sheet
-        if (showFilters) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .clickable { showFilters = false }
-            )
-            Card(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.5f)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    // Drag handle
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(40.dp)
-                                .height(4.dp)
-                                .background(
-                                    Color.Gray.copy(alpha = 0.3f),
-                                    RoundedCornerShape(2.dp)
-                                )
-                        )
-                    }
-
-                    // Header
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Chagua aina ya huduma",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        IconButton(onClick = { showFilters = false }) {
-                            Icon(
-                                if (selectedCategories.isNotEmpty()) Icons.Default.Check else Icons.Default.Close,
-                                contentDescription = if (selectedCategories.isNotEmpty()) "Tekeleza" else "Funga",
-                                tint = if (selectedCategories.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // Scrollable categories
-                    val categories = remember(providers) {
-                        providers.map { it.category }.distinct().sorted()
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        // "All" option
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    selectedCategories = emptySet()
-                                }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = selectedCategories.isEmpty(),
-                                onCheckedChange = {
-                                    selectedCategories = emptySet()
-                                }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "Zote",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (selectedCategories.isEmpty()) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(Color.Gray.copy(alpha = 0.2f))
-                        )
-
-                        // Category options
-                        categories.forEach { category ->
-                            val isSelected = selectedCategories.contains(category)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedCategories = if (isSelected) {
-                                            selectedCategories - category
-                                        } else {
-                                            selectedCategories + category
-                                        }
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = isSelected,
-                                    onCheckedChange = { checked ->
-                                        selectedCategories = if (checked) {
-                                            selectedCategories + category
-                                        } else {
-                                            selectedCategories - category
-                                        }
-                                    }
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    category,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(Color.Gray.copy(alpha = 0.2f))
-                            )
-                        }
-
-                        Spacer(Modifier.height(16.dp))
-                    }
-                }
-            }
-        }
+        FilterSheet(
+            visible = showFilters,
+            categories = categories,
+            selectedCategories = selectedCategories,
+            onSelectionChange = { selectedCategories = it },
+            onDismiss = { showFilters = false }
+        )
 
         Card(
             modifier = Modifier
@@ -763,7 +558,7 @@ fun MapScreen(
                         )
 
                         providers.take(5).forEach { provider ->
-                            ServiceOnMapCardEnhanced(
+                            ProviderMapCard(
                                 provider = provider,
                                 selected = provider.id == selectedProviderId,
                                 onClick = {
@@ -803,472 +598,3 @@ fun MapScreen(
         }
     }
 }
-
-@Composable
-private fun MapLibreBackground(
-    providers: List<ServiceProvider>,
-    selectedProviderId: Int?,
-    userLocation: LatLng?,
-    routeGeometry: LineString?,
-    isPlaceholderRoute: Boolean,
-    onMarkerSelected: (ServiceProvider) -> Unit,
-    onMapReady: (MapLibreMap) -> Unit = {},
-    styleUrl: String,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val mapView = rememberMapViewWithLifecycle()
-    var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
-    var currentStyle by remember { mutableStateOf<Style?>(null) }
-    val markerBitmap = remember {
-        val drawable = ContextCompat.getDrawable(context, R.drawable.hubi)
-        bitmapFromDrawable(context, drawable)
-    }
-
-    AndroidView(
-        modifier = modifier,
-        factory = { mapView }
-    ) { view ->
-        view.getMapAsync { map ->
-            mapLibreMap = map
-            onMapReady(map)
-            map.setStyle(Style.Builder().fromUri(styleUrl)) { loadedStyle ->
-                currentStyle = loadedStyle
-                markerBitmap?.let {
-                    updateProviderLayer(loadedStyle, providers, it)
-                }
-            }
-        }
-    }
-
-    DisposableEffect(currentStyle, providers, markerBitmap) {
-        val style = currentStyle ?: return@DisposableEffect onDispose { }
-        markerBitmap?.let {
-            updateProviderLayer(style, providers, it)
-        }
-        onDispose { }
-    }
-
-    LaunchedEffect(currentStyle, selectedProviderId, providers) {
-        val style = currentStyle ?: return@LaunchedEffect
-        updateSelectionIndicator(style, providers, selectedProviderId)
-    }
-
-    LaunchedEffect(currentStyle, userLocation) {
-        val style = currentStyle ?: return@LaunchedEffect
-        updateUserLocationMarker(style, userLocation)
-    }
-
-    LaunchedEffect(currentStyle, routeGeometry, isPlaceholderRoute) {
-        val style = currentStyle ?: return@LaunchedEffect
-        Log.d("MapScreen", "Updating route layer with geometry: ${routeGeometry?.coordinates()?.size} points, placeholder=$isPlaceholderRoute")
-        updateRouteLayer(style, routeGeometry, isPlaceholderRoute)
-    }
-
-    DisposableEffect(mapLibreMap, providers, selectedProviderId) {
-        val map = mapLibreMap ?: return@DisposableEffect onDispose { }
-        updateCamera(map, providers, selectedProviderId)
-        val listener = MapLibreMap.OnMapClickListener { point ->
-            val screenPoint = map.projection.toScreenLocation(point)
-            val features = map.queryRenderedFeatures(screenPoint, PROVIDER_LAYER_ID)
-            val providerId = features.firstOrNull()
-                ?.getNumberProperty(PROVIDER_ID_PROPERTY)
-                ?.toInt()
-            val provider = providers.firstOrNull { it.id == providerId }
-            if (provider != null) {
-                onMarkerSelected(provider)
-                true
-            } else {
-                false
-            }
-        }
-        map.addOnMapClickListener(listener)
-        onDispose {
-            map.removeOnMapClickListener(listener)
-        }
-    }
-}
-
-@Composable
-private fun rememberMapViewWithLifecycle(): MapView {
-    val context = LocalContext.current
-    val mapView = remember {
-        ensureMapLibreInitialized(context)
-        MapView(context).apply {
-            onCreate(null)
-        }
-    }
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    DisposableEffect(lifecycleOwner, mapView) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = mapView.onStart()
-            override fun onResume(owner: LifecycleOwner) = mapView.onResume()
-            override fun onPause(owner: LifecycleOwner) = mapView.onPause()
-            override fun onStop(owner: LifecycleOwner) = mapView.onStop()
-            override fun onDestroy(owner: LifecycleOwner) = mapView.onDestroy()
-        }
-
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    return mapView
-}
-
-private fun ensureMapLibreInitialized(context: Context) {
-    if (MapLibre.hasInstance()) return
-    val appContext = context.applicationContext
-    val apiKey = BuildConfig.MAPTILER_API_KEY.takeIf { it.isNotBlank() }
-    if (apiKey != null) {
-        MapLibre.getInstance(appContext, apiKey, WellKnownTileServer.MapTiler)
-    } else {
-        MapLibre.getInstance(appContext)
-    }
-}
-
-private fun updateProviderLayer(
-    style: Style,
-    providers: List<ServiceProvider>,
-    markerBitmap: Bitmap
-) {
-    val features = providers.mapNotNull { provider ->
-        val lat = provider.latitude
-        val lng = provider.longitude
-        if (lat != null && lng != null) {
-            Feature.fromGeometry(Point.fromLngLat(lng, lat)).apply {
-                addNumberProperty(PROVIDER_ID_PROPERTY, provider.id)
-                addStringProperty(PROVIDER_NAME_PROPERTY, provider.name)
-            }
-        } else {
-            null
-        }
-    }
-
-    val featureCollection = FeatureCollection.fromFeatures(features)
-    runCatching {
-        style.addImage(PROVIDER_ICON_ID, markerBitmap)
-        val source = style.getSourceAs<GeoJsonSource>(PROVIDER_SOURCE_ID)
-            ?: GeoJsonSource(PROVIDER_SOURCE_ID, featureCollection).also {
-                style.addSource(it)
-            }
-        source.setGeoJson(featureCollection)
-
-        if (style.getLayer(PROVIDER_LAYER_ID) == null) {
-            val layer = SymbolLayer(PROVIDER_LAYER_ID, PROVIDER_SOURCE_ID).withProperties(
-                iconImage(PROVIDER_ICON_ID),
-                iconAllowOverlap(true),
-                iconIgnorePlacement(true),
-                iconAnchor("bottom"),
-                iconSize(0.5f),
-                textField(Expression.get(PROVIDER_NAME_PROPERTY)),
-                textSize(12f),
-                textAnchor("top"),
-                textOffset(arrayOf(0f, -0.6f)),
-                textAllowOverlap(true),
-                textColor("#FFFFFFFF"),
-                textHaloColor("#B3000000"),
-                textHaloWidth(1.5f)
-            )
-            style.addLayer(layer)
-        }
-    }.onFailure {
-        Log.w("MapScreen", "Provider layer skipped; style not ready", it)
-    }
-}
-
-private const val SELECTION_SOURCE_ID = "selection-source"
-private const val SELECTION_LAYER_ID = "selection-layer"
-private const val USER_LOCATION_SOURCE_ID = "user-location-source"
-private const val USER_LOCATION_LAYER_ID = "user-location-layer"
-
-private fun updateSelectionIndicator(
-    style: Style,
-    providers: List<ServiceProvider>,
-    selectedProviderId: Int?
-) {
-    val selectedProvider = providers.firstOrNull { it.id == selectedProviderId }
-    val feature = selectedProvider?.let { provider ->
-        val lat = provider.latitude
-        val lng = provider.longitude
-        if (lat != null && lng != null) {
-            Feature.fromGeometry(Point.fromLngLat(lng, lat))
-        } else null
-    }
-
-    val featureCollection = if (feature != null) {
-        FeatureCollection.fromFeature(feature)
-    } else {
-        FeatureCollection.fromFeatures(arrayOf())
-    }
-
-    runCatching {
-        val source = style.getSourceAs<GeoJsonSource>(SELECTION_SOURCE_ID)
-            ?: GeoJsonSource(SELECTION_SOURCE_ID, featureCollection).also {
-                style.addSource(it)
-            }
-        source.setGeoJson(featureCollection)
-
-        if (style.getLayer(SELECTION_LAYER_ID) == null) {
-            val layer = org.maplibre.android.style.layers.CircleLayer(SELECTION_LAYER_ID, SELECTION_SOURCE_ID).withProperties(
-                org.maplibre.android.style.layers.PropertyFactory.circleRadius(24f),
-                org.maplibre.android.style.layers.PropertyFactory.circleColor("#FF9800"),
-                org.maplibre.android.style.layers.PropertyFactory.circleOpacity(0.3f),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(3f),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor("#FF9800"),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeOpacity(0.8f),
-                // Offset circle upward to center around icon (icon is bottom-anchored)
-                org.maplibre.android.style.layers.PropertyFactory.circleTranslate(arrayOf(0f, -12f))
-            )
-            // Add below provider layer so it shows behind the marker
-            if (style.getLayer(PROVIDER_LAYER_ID) != null) {
-                style.addLayerBelow(layer, PROVIDER_LAYER_ID)
-            } else {
-                style.addLayer(layer)
-            }
-        }
-    }.onFailure {
-        Log.w("MapScreen", "Selection indicator skipped; style not ready", it)
-    }
-}
-
-private fun updateUserLocationMarker(
-    style: Style,
-    userLocation: LatLng?
-) {
-    val feature = userLocation?.let {
-        Feature.fromGeometry(Point.fromLngLat(it.longitude, it.latitude))
-    }
-
-    val featureCollection = if (feature != null) {
-        FeatureCollection.fromFeature(feature)
-    } else {
-        FeatureCollection.fromFeatures(arrayOf())
-    }
-
-    runCatching {
-        val source = style.getSourceAs<GeoJsonSource>(USER_LOCATION_SOURCE_ID)
-            ?: GeoJsonSource(USER_LOCATION_SOURCE_ID, featureCollection).also {
-                style.addSource(it)
-            }
-        source.setGeoJson(featureCollection)
-
-        if (style.getLayer(USER_LOCATION_LAYER_ID) == null) {
-            val layer = org.maplibre.android.style.layers.CircleLayer(USER_LOCATION_LAYER_ID, USER_LOCATION_SOURCE_ID).withProperties(
-                org.maplibre.android.style.layers.PropertyFactory.circleRadius(10f),
-                org.maplibre.android.style.layers.PropertyFactory.circleColor("#4285F4"), // Google Maps blue
-                org.maplibre.android.style.layers.PropertyFactory.circleOpacity(1.0f),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth(3f),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor("#FFFFFF"),
-                org.maplibre.android.style.layers.PropertyFactory.circleStrokeOpacity(1.0f)
-            )
-            // Add on top of everything else
-            style.addLayer(layer)
-        }
-    }.onFailure {
-        Log.w("MapScreen", "User location marker skipped; style not ready", it)
-    }
-}
-
-private fun updateCamera(
-    map: MapLibreMap,
-    providers: List<ServiceProvider>,
-    selectedProviderId: Int?
-) {
-    val target = providers.firstOrNull { it.id == selectedProviderId }
-        ?.let { provider ->
-            provider.latitude?.let { lat ->
-                provider.longitude?.let { lng ->
-                    LatLng(lat, lng)
-                }
-            }
-        } ?: averageCoordinate(providers)?.let { (lat, lng) -> LatLng(lat, lng) }
-
-    val latLng = target ?: return
-    val zoom = if (selectedProviderId != null) 14.0 else 12.0
-    val position = CameraPosition.Builder()
-        .target(latLng)
-        .zoom(zoom)
-        .build()
-    map.animateCamera(CameraUpdateFactory.newCameraPosition(position))
-}
-
-// Utility functions moved to MapUtils.kt:
-// - averageCoordinate
-// - bitmapFromDrawable
-// - checkLocationPermission
-// - REQUIRED_LOCATION_PERMISSIONS
-
-/**
- * Route distance badge - shows distance and travel time.
- * Refactored to use IconText atoms.
- */
-@Composable
-private fun RouteDistanceBadge(
-    distanceKm: Double,
-    durationMin: Int
-) {
-    val contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // Distance and time badge
-        Card(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                IconText(
-                    icon = Icons.Default.Navigation,
-                    text = "%.1f km".format(distanceKm),
-                    iconSize = 20.dp,
-                    spacing = 8.dp,
-                    color = contentColor,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = " · ",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = contentColor.copy(alpha = 0.6f)
-                )
-                IconText(
-                    icon = Icons.Default.Schedule,
-                    text = "$durationMin min",
-                    iconSize = 18.dp,
-                    color = contentColor,
-                    iconTint = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        // Tap hint chip
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFFFF9800).copy(alpha = 0.9f),
-            shadowElevation = 2.dp
-        ) {
-            IconText(
-                icon = Icons.Default.Place,
-                text = "Bofya duara kwa maelezo",
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                color = Color.White,
-                iconTint = Color.White,
-                fontWeight = FontWeight.Medium
-            )
-        }
-    }
-}
-
-// SelectedProviderDetailCard removed - was dead code (defined but never used)
-
-/**
- * Provider card for map list - now uses reusable atomic components.
- * Reduced from ~90 lines to ~25 lines.
- */
-@Composable
-private fun ServiceOnMapCardEnhanced(
-    provider: ServiceProvider,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    ContentListItem(
-        title = provider.name,
-        imageUrl = provider.imageUrl,
-        imageSize = 48.dp,
-        subtitle = "${provider.travelTimeMinutes} dakika · ${String.format("%.1f km", provider.distanceKm)}",
-        onClick = onClick,
-        selected = selected,
-        trailing = {
-            Column(
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                if (provider.subServices.isNotEmpty()) {
-                    IconText(
-                        icon = Icons.Default.MiscellaneousServices,
-                        text = "${provider.subServices.size} huduma",
-                        color = MaterialTheme.colorScheme.primary,
-                        iconTint = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                StatusBadge(
-                    isPositive = provider.isOpenNow,
-                    positiveText = "Wazi",
-                    negativeText = "Imefungwa"
-                )
-            }
-        }
-    )
-}
-
-// launchDialer moved to MapUtils.kt
-
-private fun updateRouteLayer(
-    style: Style,
-    routeGeometry: LineString?,
-    isPlaceholder: Boolean = false
-) {
-    val featureCollection = routeGeometry?.let {
-        FeatureCollection.fromFeature(Feature.fromGeometry(it))
-    } ?: FeatureCollection.fromFeatures(arrayOf())
-
-    // Use faint color for placeholder, vivid color for real route
-    val routeColor = if (isPlaceholder) "#FFCC80" else ROUTE_COLOR_HEX  // Faint orange vs vivid orange
-    val routeOpacity = if (isPlaceholder) 0.5f else 1.0f
-
-    runCatching {
-        val source = style.getSourceAs<GeoJsonSource>(ROUTE_SOURCE_ID)
-            ?: GeoJsonSource(ROUTE_SOURCE_ID, featureCollection).also {
-                style.addSource(it)
-            }
-        source.setGeoJson(featureCollection)
-
-        val existingLayer = style.getLayerAs<org.maplibre.android.style.layers.LineLayer>(ROUTE_LAYER_ID)
-        if (existingLayer != null) {
-            // Update existing layer color and opacity
-            existingLayer.setProperties(
-                org.maplibre.android.style.layers.PropertyFactory.lineColor(routeColor),
-                org.maplibre.android.style.layers.PropertyFactory.lineOpacity(routeOpacity)
-            )
-        } else {
-            // Create new layer
-            val layer = org.maplibre.android.style.layers.LineLayer(ROUTE_LAYER_ID, ROUTE_SOURCE_ID).withProperties(
-                org.maplibre.android.style.layers.PropertyFactory.lineColor(routeColor),
-                org.maplibre.android.style.layers.PropertyFactory.lineWidth(7f),
-                org.maplibre.android.style.layers.PropertyFactory.lineOpacity(routeOpacity),
-                org.maplibre.android.style.layers.PropertyFactory.lineCap("round"),
-                org.maplibre.android.style.layers.PropertyFactory.lineJoin("round")
-            )
-            if (style.getLayer(PROVIDER_LAYER_ID) != null) {
-                style.addLayerBelow(layer, PROVIDER_LAYER_ID)
-            } else {
-                style.addLayer(layer)
-            }
-        }
-    }.onFailure {
-        Log.w("MapScreen", "Route layer skipped; style not ready", it)
-    }
-}
-
-// Route utility functions moved to MapUtils.kt:
-// - buildStraightLine
-// - calculateRouteDistance
-// - haversineDistance
-// - estimateTravelTime

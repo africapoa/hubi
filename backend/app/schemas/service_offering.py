@@ -71,10 +71,25 @@ class ServiceOfferingResponse(BaseModel):
     @classmethod
     def from_orm(cls, obj):
         # Convert time objects to string format
+        # Convert images relationship to ServiceImageResponse list
+        images_data = [
+            ServiceImageResponse(
+                id=img.id,
+                url=img.image_url,
+                caption=img.caption,
+                display_order=img.display_order,
+                file_size_bytes=img.file_size_bytes,
+                width_px=img.width_px,
+                height_px=img.height_px,
+                is_primary=img.is_primary
+            )
+            for img in obj.images
+        ]
         data = {
             **obj.__dict__,
             'available_from': obj.available_from.strftime('%H:%M') if obj.available_from else None,
-            'available_to': obj.available_to.strftime('%H:%M') if obj.available_to else None
+            'available_to': obj.available_to.strftime('%H:%M') if obj.available_to else None,
+            'images': images_data
         }
         return cls(**data)
 

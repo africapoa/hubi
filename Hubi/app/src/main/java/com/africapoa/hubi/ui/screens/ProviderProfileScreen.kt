@@ -58,13 +58,33 @@ fun ProviderProfileScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Blue gradient header background
+            // Header background: cover photo or gradient
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(80.dp)
-                    .background(discoverGradient(isDarkTheme))
-            )
+            ) {
+                if (!provider.coverPhotoUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = provider.coverPhotoUrl,
+                        contentDescription = "Cover photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    // Dark overlay for text readability
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.2f))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(discoverGradient(isDarkTheme))
+                    )
+                }
+            }
 
             Card(
                 modifier = Modifier

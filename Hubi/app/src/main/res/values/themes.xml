@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.Hubi" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- AppCompat theme for CropImageActivity (with ActionBar for crop buttons) -->
+    <style name="Theme.Hubi.Crop" parent="Theme.AppCompat.Light.DarkActionBar">
+        <item name="colorPrimary">@color/hubi_blue</item>
+        <item name="colorPrimaryDark">@color/hubi_blue_dark</item>
+        <item name="colorAccent">@color/hubi_blue</item>
+    </style>
 </resources>

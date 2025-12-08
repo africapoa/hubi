@@ -7,16 +7,29 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
+import com.africapoa.hubi.media.MediaManager
 import com.africapoa.hubi.navigation.HubiNavHost
 import com.africapoa.hubi.navigation.HubiRoutes
 import com.africapoa.hubi.preferences.UserPreferences
@@ -30,21 +43,17 @@ import androidx.core.graphics.toColorInt
 
 class MainActivity : ComponentActivity() {
 
-    // ==================== Image Picker State ====================
+    // ==================== Media Manager ====================
+    private lateinit var mediaManager: MediaManager
+
+    // Track service image uploads - counts pending uploads
+    private val _serviceImageUploadingCount = mutableStateOf(0)
+    // Trigger to refresh images after upload completes
+    private val _serviceImageUploadTrigger = mutableStateOf(0L)
+
+    // ==================== Service Image State (legacy, to be migrated) ====================
     private val _pendingImageTarget = mutableStateOf<Pair<Int, Int>?>(null)
     private val _selectedServiceImages = mutableStateOf<Map<Pair<Int, Int>, Uri>>(emptyMap())
-
-    private val photoPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        uri?.let {
-            val userPreferences = UserPreferences(applicationContext)
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                userPreferences.setPhotoUrl(it.toString())
-            }
-            Log.d("MainActivity", "Photo selected: $it")
-        }
-    }
 
     private val serviceImagePickerLauncher = registerForActivityResult(
         ActivityResultContracts.GetContent()
@@ -65,6 +74,38 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         MapLibre.getInstance(applicationContext)
+
+        // Initialize MediaManager (must be before setContent for activity result registration)
+        val userPreferencesForMedia = UserPreferences(applicationContext)
+        mediaManager = MediaManager(this, userPreferencesForMedia)
+
+        // Set up callback to trigger image refresh after service image upload
+        mediaManager.setCallback(object : MediaManager.MediaCallback {
+            override fun onUploadStarted(type: MediaManager.ImageType) {
+                if (type == MediaManager.ImageType.SERVICE) {
+                    // Immediately show placeholder when upload starts
+                    _serviceImageUploadingCount.value++
+                }
+            }
+            override fun onUploadSuccess(type: MediaManager.ImageType, imageUrl: String) {
+                if (type == MediaManager.ImageType.SERVICE) {
+                    _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
+                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                }
+            }
+            override fun onUploadFailure(type: MediaManager.ImageType, error: String) {
+                if (type == MediaManager.ImageType.SERVICE) {
+                    _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
+                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                }
+            }
+            override fun onCropCancelled(type: MediaManager.ImageType) {
+                if (type == MediaManager.ImageType.SERVICE) {
+                    // User cancelled, no upload started
+                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                }
+            }
+        })
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(
@@ -92,13 +133,15 @@ class MainActivity : ComponentActivity() {
                     Lang.init(applicationContext, currentLanguage)
                 }
 
-                val userProfile by userPreferences.profile.collectAsState(
-                    initial = UserProfile(
-                        name = "Mtumiaji wa Hubi",
-                        email = "user@hubi.co.tz",
-                        phone = "",
-                        isLoggedIn = false
-                    )
+                // Use null initial to detect "still loading" state
+                val userProfile by userPreferences.profile.collectAsState(initial = null)
+
+                // Default profile for when still loading
+                val safeUserProfile = userProfile ?: UserProfile(
+                    name = "Mtumiaji wa Hubi",
+                    email = "user@hubi.co.tz",
+                    phone = "",
+                    isLoggedIn = false
                 )
 
                 // ==================== Navigation Events ====================
@@ -112,27 +155,28 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // Silent token refresh on app startup
-                LaunchedEffect(userProfile.isLoggedIn, userProfile.refreshToken) {
-                    if (userProfile.isLoggedIn && userProfile.refreshToken != null) {
-                        viewModel.refreshToken(userProfile.refreshToken!!)
+                LaunchedEffect(safeUserProfile.isLoggedIn, safeUserProfile.refreshToken) {
+                    if (safeUserProfile.isLoggedIn && safeUserProfile.refreshToken != null) {
+                        viewModel.refreshToken(safeUserProfile.refreshToken!!)
                     }
                 }
 
                 // Initialize location database on login
-                LaunchedEffect(userProfile.isLoggedIn) {
-                    if (userProfile.isLoggedIn) {
+                LaunchedEffect(safeUserProfile.isLoggedIn) {
+                    if (safeUserProfile.isLoggedIn) {
                         viewModel.initializeLocationDatabase()
                     }
                 }
 
-                // Auto-navigate based on login state
-                LaunchedEffect(userProfile.isLoggedIn) {
+                // Auto-navigate based on login state (only after profile loaded)
+                LaunchedEffect(userProfile?.isLoggedIn) {
+                    val profile = userProfile ?: return@LaunchedEffect // Still loading
                     val currentRoute = navController.currentDestination?.route
-                    if (userProfile.isLoggedIn && currentRoute in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION)) {
+                    if (profile.isLoggedIn && currentRoute in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION)) {
                         navController.navigate(HubiRoutes.DISCOVER) {
                             popUpTo(HubiRoutes.LOGIN) { inclusive = true }
                         }
-                    } else if (!userProfile.isLoggedIn && currentRoute !in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION, null)) {
+                    } else if (!profile.isLoggedIn && currentRoute !in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION, null)) {
                         navController.navigate(HubiRoutes.LOGIN) {
                             popUpTo(0) { inclusive = true }
                         }
@@ -141,6 +185,8 @@ class MainActivity : ComponentActivity() {
 
                 // ==================== Service Image State ====================
                 val selectedServiceImages by _selectedServiceImages
+                val serviceImageUploadingCount by _serviceImageUploadingCount
+                val serviceImageUploadTrigger by _serviceImageUploadTrigger
 
                 // ==================== Logout Handler (needs NavController) ====================
                 val handleLogout: () -> Unit = {
@@ -152,13 +198,19 @@ class MainActivity : ComponentActivity() {
 
                 // ==================== Navigation Host ====================
 
-                val startDestination = if (userProfile.isLoggedIn) HubiRoutes.DISCOVER else HubiRoutes.LOGIN
+                // Show splash screen while loading user profile
+                if (userProfile == null) {
+                    SplashScreen()
+                    return@HubiTheme
+                }
+
+                val startDestination = if (safeUserProfile.isLoggedIn) HubiRoutes.DISCOVER else HubiRoutes.LOGIN
 
                 HubiNavHost(
                     navController = navController,
                     startDestination = startDestination,
                     // User state
-                    userProfile = userProfile,
+                    userProfile = safeUserProfile,
                     userPreferences = userPreferences,
                     currentLanguage = currentLanguage,
                     // Discovery state
@@ -181,12 +233,17 @@ class MainActivity : ComponentActivity() {
                     onRoleUpdated = { role ->
                         scope.launch { userPreferences.setRole(role) }
                     },
-                    // Profile photo
-                    onPickProfilePhoto = {
-                        photoPickerLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
+                    // Profile photo with cropping (via MediaManager)
+                    onPickProfilePhoto = { mediaManager.pickProfilePhoto() },
+                    // Cover photo with cropping (via MediaManager)
+                    onPickCoverPhoto = { mediaManager.pickCoverPhoto() },
+                    // Service portfolio photo (via MediaManager)
+                    onPickServicePortfolioPhoto = { serviceOfferingId ->
+                        mediaManager.pickServicePhoto(serviceOfferingId)
                     },
+                    // Service image upload state
+                    serviceImageUploadingCount = serviceImageUploadingCount,
+                    serviceImageUploadTrigger = serviceImageUploadTrigger,
                     // Profile save
                     onSaveProfile = { name, email ->
                         scope.launch {
@@ -196,6 +253,30 @@ class MainActivity : ComponentActivity() {
                     }
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF5F5F5)),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.hubi),
+                contentDescription = "Hubi Logo",
+                modifier = Modifier.size(100.dp)
+            )
         }
     }
 }

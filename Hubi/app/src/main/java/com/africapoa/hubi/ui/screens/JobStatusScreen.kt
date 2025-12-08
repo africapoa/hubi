@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.africapoa.hubi.R
 import com.africapoa.hubi.data.booking.BookingConfirmation
+import com.africapoa.hubi.ui.map.launchDialer
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.JobStatus
 import com.africapoa.hubi.ui.theme.*
@@ -534,5 +535,3 @@ private fun refreshJobStatus(
         onResult(result.getOrNull())
     }
 }
-
-// launchDialer moved to MapUtils.kt and shared across screens

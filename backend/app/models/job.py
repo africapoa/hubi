@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import Enum
+import secrets
 
 from sqlalchemy import Column, DateTime, Enum as SQLEnum, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
@@ -7,6 +8,12 @@ from sqlalchemy.orm import relationship
 
 from app.db import Base
 from app.models._helpers import enum_values
+
+
+def generate_job_public_id(length: int = 10) -> str:
+    """Generate a URL-safe random ID for jobs (alphanumeric, no ambiguous chars)."""
+    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 class JobStatus(str, Enum):
@@ -36,6 +43,7 @@ class Job(Base):
     __tablename__ = "jobs"
 
     id = Column(Integer, primary_key=True)
+    public_id = Column(String(12), unique=True, index=True, default=generate_job_public_id)
     customer_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     provider_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     category_id = Column(Integer, ForeignKey("service_categories.id"), nullable=False)

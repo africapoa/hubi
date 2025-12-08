@@ -1,27 +1,24 @@
 package com.africapoa.hubi.ui.screens
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.data.favorites.FavoriteProviderDto
 import com.africapoa.hubi.data.favorites.FavoritesRepository
+import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.components.RefreshableStateContainer
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,169 +50,46 @@ fun FavoritesScreen(
         loadFavorites()
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Vipenzi Vyangu") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2196F3),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        }
+    HubiScaffold(
+        title = "Vipenzi Vyangu",
+        onBack = onBack,
+        modifier = modifier
     ) { paddingValues ->
-        PullToRefreshBox(
+        RefreshableStateContainer(
+            isLoading = isLoading,
             isRefreshing = isRefreshing,
-            onRefresh = {
-                scope.launch {
-                    isRefreshing = true
-                    loadFavorites()
-                }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when {
-                isLoading -> {
-                    // Loading state
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            CircularProgressIndicator(
-                                color = Color(0xFF2196F3)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                text = "Inapakia vipenzi...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray
-                            )
-                        }
-                    }
-                }
-
-                errorMessage != null -> {
-                    // Error state
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ErrorOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(80.dp),
-                                tint = Color(0xFFE53935)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                text = "Kosa limetokea",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = errorMessage ?: "Tafadhali jaribu tena",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(Modifier.height(24.dp))
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        isLoading = true
-                                        loadFavorites()
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF2196F3)
-                                )
-                            ) {
-                                Icon(Icons.Default.Refresh, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Jaribu Tena")
+            error = errorMessage,
+            items = favorites,
+            onRefresh = { scope.launch { isRefreshing = true; loadFavorites() } },
+            onRetry = { scope.launch { isLoading = true; loadFavorites() } },
+            loadingMessage = "Inapakia vipenzi...",
+            emptyIcon = Icons.Default.FavoriteBorder,
+            emptyTitle = "Hakuna Vipenzi",
+            emptyMessage = "Watoa huduma utakaowaokolewa wataonekana hapa",
+            modifier = Modifier.padding(paddingValues)
+        ) { favList ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(favList, key = { it.providerId }) { provider ->
+                    FavoriteProviderCard(
+                        provider = provider,
+                        onClick = { onProviderClick(provider.providerId) },
+                        onFavoriteToggle = { isNowFavorite ->
+                            scope.launch {
+                                if (!isNowFavorite) {
+                                    repository.removeFavorite(provider.providerId)
+                                        .onSuccess {
+                                            favorites = favorites.filter {
+                                                it.providerId != provider.providerId
+                                            }
+                                        }
+                                }
                             }
                         }
-                    }
-                }
-
-                favorites.isEmpty() -> {
-                    // Empty state
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.FavoriteBorder,
-                                contentDescription = null,
-                                modifier = Modifier.size(80.dp),
-                                tint = Color.Gray
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                text = "Hakuna Vipenzi",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Color.Gray,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = "Watoa huduma utakaowaokolewa wataonekana hapa",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-
-                else -> {
-                    // Content state
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(favorites, key = { it.providerId }) { provider ->
-                            FavoriteProviderCard(
-                                provider = provider,
-                                onClick = { onProviderClick(provider.providerId) },
-                                onFavoriteToggle = { isNowFavorite ->
-                                    scope.launch {
-                                        if (!isNowFavorite) {
-                                            repository.removeFavorite(provider.providerId)
-                                                .onSuccess {
-                                                    // Remove from list
-                                                    favorites = favorites.filter {
-                                                        it.providerId != provider.providerId
-                                                    }
-                                                }
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }

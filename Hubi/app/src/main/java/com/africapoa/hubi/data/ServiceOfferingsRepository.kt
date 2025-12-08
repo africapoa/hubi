@@ -6,6 +6,7 @@ import android.util.Log
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.ui.screens.ServiceImage
+import com.africapoa.hubi.utils.getJson
 import com.africapoa.hubi.utils.hubiHeaders
 import com.africapoa.hubi.utils.uploadMultipart
 import com.google.gson.Gson
@@ -238,22 +239,18 @@ class ServiceOfferingsRepository(private val context: Context) {
 
     /**
      * Delete a service offering image
-     * @param offeringId The service offering ID
      * @param imageId The image ID to delete
      */
-    suspend fun deleteServiceImage(
-        offeringId: Int,
-        imageId: Int
-    ): Result<Unit> {
+    suspend fun deleteServiceImage(imageId: Int): Result<Unit> {
         return try {
             val userPreferences = UserPreferences(context)
             val token = userPreferences.profile.first().authToken
                 ?: return Result.failure(Exception("Not authenticated"))
 
-            val url = "$baseUrl/v1/service-offerings/$offeringId/images/$imageId"
+            val url = "$baseUrl/v1/uploads/service-image/$imageId"
 
             // Use DELETE method from IOUtils
-            val response = com.africapoa.hubi.utils.deleteJson(
+            com.africapoa.hubi.utils.deleteJson(
                 url = url,
                 headers = mapOf("Authorization" to "Bearer $token")
             )
@@ -261,6 +258,37 @@ class ServiceOfferingsRepository(private val context: Context) {
             Result.success(Unit)
         } catch (e: Exception) {
             Log.e("ServiceOfferingsRepo", "Error deleting image", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Get all images for a service offering
+     * @param offeringId The service offering ID
+     * @return Result with list of service images or error
+     */
+    suspend fun getServiceImages(offeringId: Int): Result<List<ServiceImage>> {
+        return try {
+            val url = "$baseUrl/v1/uploads/service-images/$offeringId"
+            val responseJson = getJson(url = url, headers = emptyMap())
+
+            if (responseJson.isBlank()) {
+                return Result.success(emptyList())
+            }
+
+            val response = gson.fromJson(responseJson, ServiceImagesListDto::class.java)
+            val images = response.images.map { dto ->
+                ServiceImage(
+                    id = dto.id,
+                    url = dto.imageUrl,
+                    caption = dto.caption,
+                    displayOrder = dto.displayOrder,
+                    isPrimary = dto.isPrimary
+                )
+            }
+            Result.success(images)
+        } catch (e: Exception) {
+            Log.e("ServiceOfferingsRepo", "Error fetching service images", e)
             Result.failure(e)
         }
     }
@@ -328,6 +356,20 @@ data class ImageUploadResponse(
     val id: Int,
     @SerializedName("image_url") val imageUrl: String,
     val message: String
+)
+
+// DTO for service images list endpoint response
+data class ServiceImagesListDto(
+    val images: List<ServiceImageItemDto>,
+    val count: Int
+)
+
+data class ServiceImageItemDto(
+    val id: Int,
+    @SerializedName("image_url") val imageUrl: String,
+    val caption: String?,
+    @SerializedName("display_order") val displayOrder: Int,
+    @SerializedName("is_primary") val isPrimary: Boolean
 )
 
 // Reuse ServiceImageDto from DiscoveryDtos

@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.africapoa.hubi.R
 import com.africapoa.hubi.data.booking.JobStatus
-import com.africapoa.hubi.ui.theme.HubiTheme
+import com.africapoa.hubi.ui.components.HubiScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,21 +48,11 @@ fun MyBookingsScreen(
         }
     }
 
-    Scaffold(
+    HubiScaffold(
+        title = { Text("Miadi yangu", fontWeight = FontWeight.Bold) },
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Miadi yangu",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         bottomBar = { BottomNavigationBar(selectedTab = 2, onTabSelected = onBottomNavigation) }
     ) { paddingValues ->
         Column(

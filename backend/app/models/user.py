@@ -1,5 +1,7 @@
 from datetime import datetime
 from enum import Enum
+import secrets
+import string
 
 from sqlalchemy import Boolean, Column, DateTime, Enum as SQLEnum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY
@@ -7,6 +9,13 @@ from sqlalchemy.orm import relationship
 
 from app.db import Base
 from app.models._helpers import enum_values
+
+
+def generate_public_id(length: int = 8) -> str:
+    """Generate a URL-safe random ID (alphanumeric, no ambiguous chars)."""
+    # Use only unambiguous characters (no 0/O, 1/l/I)
+    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 class UserRole(str, Enum):
@@ -31,6 +40,7 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
+    public_id = Column(String(12), unique=True, index=True, default=generate_public_id)
     role = Column(
         SQLEnum(UserRole, name="userrole", values_callable=enum_values),
         nullable=False,
@@ -41,6 +51,8 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     avatar_url = Column(String(512))
+    cover_photo_url = Column(String(512))
+    fcm_token = Column(String(512))  # Firebase Cloud Messaging token for push notifications
     languages = Column(ARRAY(String(10)), default=list)
     is_verified = Column(Boolean, default=False)
     kyc_status = Column(
@@ -57,6 +69,7 @@ class User(Base):
 
     provider_profile = relationship("ProviderProfile", back_populates="user", uselist=False)
     addresses = relationship("Address", back_populates="user")
+    push_notifications = relationship("PushNotification", back_populates="user")
 
 
 class ProviderProfile(Base):
@@ -79,6 +92,9 @@ class ProviderProfile(Base):
     business_location_lng = Column(Float)
     accepts_home_visits = Column(Boolean, default=True)
     accepts_at_location = Column(Boolean, default=False)
+
+    # Profile customization
+    cover_photo_url = Column(String(512))
 
     user = relationship("User", back_populates="provider_profile")
     service_offerings = relationship("ServiceOffering", back_populates="provider", cascade="all, delete-orphan")

@@ -5,7 +5,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.data.notifications.NotificationSettingsDto
 import com.africapoa.hubi.data.notifications.NotificationsRepository
 import com.africapoa.hubi.data.notifications.UpdateNotificationSettingsRequest
+import com.africapoa.hubi.ui.components.HubiScaffold
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit = {},
@@ -53,33 +52,20 @@ fun NotificationsScreen(
         }
     }
 
-    Scaffold(
+    HubiScaffold(
+        title = "Mipangilio ya Arifa",
+        onBack = onBack,
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Mipangilio ya Arifa") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                    }
-                },
-                actions = {
-                    if (isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .padding(end = 16.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2196F3),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
+        actions = {
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .padding(end = 16.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
                 )
-            )
+            }
         }
     ) { paddingValues ->
         when {

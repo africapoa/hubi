@@ -71,6 +71,7 @@ class ProviderProfile(ProviderProfileBase):
     avg_rating: int
     jobs_completed: int
     is_featured: bool
+    cover_photo_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -83,6 +84,7 @@ class User(BaseModel):
     phone: Optional[str] = None
     email: EmailStr
     avatar_url: Optional[str]
+    cover_photo_url: Optional[str] = None
     languages: list[str] = []
     is_verified: bool
     kyc_status: KYCStatus

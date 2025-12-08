@@ -1,11 +1,77 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app import deps
 from app.models.user import User
+from app.services.notifications.delivery import NotificationDeliveryService
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
+
+
+class TestNotificationRequest(BaseModel):
+    title: str = "Hubi Test"
+    body: str = "Push notification inafanya kazi!"
+
+
+@router.post("/test")
+def send_test_notification(
+    payload: TestNotificationRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Send a test push notification to the current user (with tracking)"""
+    if not current_user.fcm_token:
+        return {"success": False, "error": "No FCM token registered for this user"}
+
+    service = NotificationDeliveryService(db)
+    notification = service.send_notification(
+        user=current_user,
+        title=payload.title,
+        body=payload.body,
+        notification_type="test",
+        data={"type": "test"},
+        is_critical=False,
+    )
+
+    if notification:
+        return {
+            "success": True,
+            "notification_id": notification.id,
+            "fcm_token": current_user.fcm_token[:20] + "..."
+        }
+    return {"success": False, "error": "Failed to send notification"}
+
+
+@router.post("/test-critical")
+def send_test_critical_notification(
+    payload: TestNotificationRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Send a CRITICAL test notification (will trigger SMS fallback if not ACKed)"""
+    if not current_user.fcm_token:
+        return {"success": False, "error": "No FCM token registered for this user"}
+
+    service = NotificationDeliveryService(db)
+    notification = service.send_notification(
+        user=current_user,
+        title=payload.title,
+        body=payload.body,
+        notification_type="test_critical",
+        data={"type": "test_critical"},
+        is_critical=True,  # Will trigger SMS fallback if not ACKed
+    )
+
+    if notification:
+        return {
+            "success": True,
+            "notification_id": notification.id,
+            "is_critical": True,
+            "sms_fallback_after": "5 minutes if not acknowledged",
+            "fcm_token": current_user.fcm_token[:20] + "..."
+        }
+    return {"success": False, "error": "Failed to send notification"}
 
 
 class NotificationSettings(BaseModel):
@@ -115,3 +181,46 @@ def update_notification_settings(
 
     # Return updated settings
     return get_notification_settings(db, current_user)
+
+
+class NotificationAck(BaseModel):
+    notification_id: int
+
+
+@router.post("/ack")
+def acknowledge_notification(
+    payload: NotificationAck,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """
+    Acknowledge receipt of a push notification.
+
+    Called by the app when a notification is received/tapped.
+    This marks the notification as delivered in the database.
+    """
+    service = NotificationDeliveryService(db)
+    success = service.acknowledge_notification(payload.notification_id, current_user.id)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    return {"success": True, "notification_id": payload.notification_id}
+
+
+@router.post("/{notification_id}/ack")
+def acknowledge_notification_path(
+    notification_id: int,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """
+    Acknowledge receipt of a push notification (alternative path-based endpoint).
+    """
+    service = NotificationDeliveryService(db)
+    success = service.acknowledge_notification(notification_id, current_user.id)
+
+    if not success:
+        raise HTTPException(status_code=404, detail="Notification not found")
+
+    return {"success": True, "notification_id": notification_id}

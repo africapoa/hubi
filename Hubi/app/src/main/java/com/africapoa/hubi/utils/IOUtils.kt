@@ -244,47 +244,19 @@ suspend fun put(url: String, data: String, setHeaders: SetHeaders? = null): Stri
 
 // Convenience functions for JSON requests
 suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): String {
-    return get(url, object : SetHeaders {
-        override fun set(con: HttpURLConnection?) {
-            con?.setRequestProperty("Content-Type", "application/json")
-            headers.forEach { (key, value) ->
-                con?.setRequestProperty(key, value)
-            }
-        }
-    })
+    return get(url, hubiHeaders(headers + mapOf("Content-Type" to "application/json")))
 }
 
 suspend fun postJson(url: String, data: String, headers: Map<String, String> = emptyMap()): String {
-    return post(url, data, object : SetHeaders {
-        override fun set(con: HttpURLConnection?) {
-            con?.setRequestProperty("Content-Type", "application/json")
-            headers.forEach { (key, value) ->
-                con?.setRequestProperty(key, value)
-            }
-        }
-    })
+    return post(url, data, hubiHeaders(headers + mapOf("Content-Type" to "application/json")))
 }
 
 suspend fun putJson(url: String, data: String, headers: Map<String, String> = emptyMap()): String {
-    return put(url, data, object : SetHeaders {
-        override fun set(con: HttpURLConnection?) {
-            con?.setRequestProperty("Content-Type", "application/json")
-            headers.forEach { (key, value) ->
-                con?.setRequestProperty(key, value)
-            }
-        }
-    })
+    return put(url, data, hubiHeaders(headers + mapOf("Content-Type" to "application/json")))
 }
 
 suspend fun deleteJson(url: String, headers: Map<String, String> = emptyMap()): String {
-    return delete(url, object : SetHeaders {
-        override fun set(con: HttpURLConnection?) {
-            con?.setRequestProperty("Content-Type", "application/json")
-            headers.forEach { (key, value) ->
-                con?.setRequestProperty(key, value)
-            }
-        }
-    })
+    return delete(url, hubiHeaders(headers + mapOf("Content-Type" to "application/json")))
 }
 
 interface SetHeaders {
@@ -340,9 +312,18 @@ suspend fun uploadMultipart(
                 files.forEach { (fieldName, fileData) ->
                     val (filename, bytes) = fileData
 
+                    // Detect MIME type from filename extension
+                    val mimeType = when {
+                        filename.endsWith(".jpg", true) || filename.endsWith(".jpeg", true) -> "image/jpeg"
+                        filename.endsWith(".png", true) -> "image/png"
+                        filename.endsWith(".webp", true) -> "image/webp"
+                        filename.endsWith(".gif", true) -> "image/gif"
+                        else -> "application/octet-stream"
+                    }
+
                     writer.append(twoHyphens).append(boundary).append(lineEnd)
                     writer.append("Content-Disposition: form-data; name=\"$fieldName\"; filename=\"$filename\"").append(lineEnd)
-                    writer.append("Content-Type: application/octet-stream").append(lineEnd)
+                    writer.append("Content-Type: $mimeType").append(lineEnd)
                     writer.append("Content-Transfer-Encoding: binary").append(lineEnd)
                     writer.append(lineEnd)
                     writer.flush()
@@ -362,17 +343,18 @@ suspend fun uploadMultipart(
             val code = responseCode
             Log.d("HTTP MULTIPART", "Response code: $code")
 
-            // Read response
-            val responseData = if (code in 200..299) {
-                inputStream.readBytes()
+            // Read response - return empty string on error
+            if (code in 200..299) {
+                val responseData = inputStream.readBytes()
+                val responseText = String(responseData)
+                Log.d("HTTP MULTIPART", "Response: $responseText")
+                responseText
             } else {
-                errorStream?.readBytes() ?: ByteArray(0)
+                val errorData = errorStream?.readBytes() ?: ByteArray(0)
+                val errorText = String(errorData)
+                Log.e("HTTP MULTIPART", "Error response ($code): $errorText")
+                ""  // Return empty on error so caller knows it failed
             }
-
-            val responseText = String(responseData)
-            Log.d("HTTP MULTIPART", "Response: $responseText")
-
-            responseText
         } catch (e: IOException) {
             Log.e("HTTP MULTIPART Error", "Failed to upload to URL: $url", e)
             Log.e("HTTP MULTIPART Error", "Response code: $responseCode, Response message: $responseMessage")

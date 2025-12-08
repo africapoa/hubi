@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.africapoa.hubi.ui.components.FilterChipRow
+import com.africapoa.hubi.ui.components.SearchBar
+import com.africapoa.hubi.ui.components.SearchBarVariant
 import com.africapoa.hubi.ui.theme.*
 import com.africapoa.hubi.utils.Lang
 import kotlinx.coroutines.delay
@@ -189,48 +192,30 @@ fun DiscoverScreen(
                         Spacer(Modifier.height(12.dp))
 
                         // Integrated Search + Location
-                        OutlinedTextField(
+                        SearchBar(
                             value = searchQuery,
                             onValueChange = {
                                 searchQuery = it
                                 showSearchSuggestions = it.isNotBlank()
                                 onSearch(it)
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(Lang.str("discover.search.placeholder"), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = {
-                                Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                            placeholder = Lang.str("discover.search.placeholder"),
+                            onClear = {
+                                searchQuery = ""
+                                showSearchSuggestions = false
+                                onSearch("")
                             },
                             trailingIcon = {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    if (searchQuery.isNotBlank()) {
-                                        IconButton(onClick = {
-                                            searchQuery = ""
-                                            showSearchSuggestions = false
-                                            onSearch("")
-                                        }) {
-                                            Icon(Icons.Default.Close, contentDescription = "Futa", modifier = Modifier.size(20.dp))
-                                        }
-                                    }
-                                    Icon(
-                                        Icons.Default.LocationOn,
-                                        contentDescription = "Karibu nami",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier
-                                            .size(20.dp)
-                                            .clickable { /* TODO: Near me filter */ }
-                                    )
-                                }
+                                Icon(
+                                    Icons.Default.LocationOn,
+                                    contentDescription = "Karibu nami",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable { /* TODO: Near me filter */ }
+                                )
                             },
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            textStyle = MaterialTheme.typography.bodyMedium
+                            variant = SearchBarVariant.Filled
                         )
                     }
                 }
@@ -279,57 +264,15 @@ fun DiscoverScreen(
                     }
                 }
 
-                // Subtle Category Filter Chips (single line)
+                // Category Filter Chips
                 if (categories.isNotEmpty()) {
                     item {
-                        LazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp)
-                        ) {
-                            item {
-                                FilterChip(
-                                    selected = selectedCategories.isEmpty(),
-                                    onClick = { selectedCategories = setOf() },
-                                    label = { Text("Zote", style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                                        selectedLabelColor = Color.White,
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    ),
-                                    border = if (selectedCategories.isEmpty()) null else FilterChipDefaults.filterChipBorder(
-                                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                        enabled = true,
-                                        selected = false
-                                    )
-                                )
-                            }
-                            items(categories) { category ->
-                                FilterChip(
-                                    selected = selectedCategories.contains(category),
-                                    onClick = {
-                                        selectedCategories = if (selectedCategories.contains(category)) {
-                                            selectedCategories - category
-                                        } else {
-                                            selectedCategories + category
-                                        }
-                                    },
-                                    label = { Text(category, style = MaterialTheme.typography.labelSmall) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                                        selectedLabelColor = Color.White,
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    ),
-                                    border = if (selectedCategories.contains(category)) null else FilterChipDefaults.filterChipBorder(
-                                        borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                        enabled = true,
-                                        selected = false
-                                    )
-                                )
-                            }
-                        }
+                        FilterChipRow(
+                            categories = categories,
+                            selectedCategories = selectedCategories,
+                            onSelectionChange = { selectedCategories = it },
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
                     }
                 }
 

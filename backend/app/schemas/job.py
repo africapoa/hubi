@@ -7,26 +7,43 @@ from app.models.job import JobStatus, PaymentChannel, PaymentStatus
 
 
 class JobCreate(BaseModel):
-    provider_id: int
-    category_id: int
-    title: str
+    """Create a job/booking request.
+
+    provider_id: Public ID of the provider (8-char string)
+    """
+    provider_id: str  # public_id
+    category: str  # Category name
+    title: Optional[str] = None  # Auto-generated if not provided
     description: Optional[str] = None
     photos: list[str] = Field(default_factory=list)
     location_lat: Optional[str] = None
     location_lng: Optional[str] = None
     scheduled_at: Optional[datetime] = None
-    price_quote: Optional[int] = None
+    price_expectation: Optional[str] = None
+    contact_name: Optional[str] = None
+    contact_phone: Optional[str] = None
+    selected_services: Optional[list[str]] = None
 
 
 class JobUpdateStatus(BaseModel):
     status: JobStatus
 
 
+class JobProviderInfo(BaseModel):
+    """Provider info embedded in job responses."""
+    id: str  # public_id
+    name: str
+    phone: Optional[str] = None
+    photo_url: Optional[str] = None
+    category: str
+
+
 class Job(BaseModel):
     id: int
+    public_id: str  # URL-safe public ID for deep links
+    job_id: str  # For display (formatted ID)
     customer_id: int
     provider_id: int
-    category_id: int
     title: str
     description: Optional[str]
     photos: list[str]
@@ -34,11 +51,12 @@ class Job(BaseModel):
     location_lng: Optional[str]
     scheduled_at: Optional[datetime]
     status: JobStatus
-    price_quote: Optional[int]
+    price_expectation: Optional[str] = None
     currency: str
-    commission_rate: float
     created_at: datetime
     updated_at: datetime
+    # Embedded provider info for list views
+    provider: Optional[JobProviderInfo] = None
 
     class Config:
         from_attributes = True

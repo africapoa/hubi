@@ -38,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import coil.compose.AsyncImage
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import coil.compose.AsyncImagePainter
 import com.africapoa.hubi.R
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.utils.Lang
@@ -69,11 +72,14 @@ fun ProfileScreen(
     userName: String = "John Doe",
     userEmail: String = "johndoe@example.com",
     userPhotoUrl: String? = null,
+    userCoverPhotoUrl: String? = null,
     userRole: String = "customer",  // customer, provider, admin
     userPreferences: UserPreferences? = null,
     currentLanguage: String = "swahili",  // Triggers recomposition when language changes
     onNavigate: (ProfileDestination) -> Unit = {},
     onProviderDashboard: () -> Unit = {},
+    onChangeProfilePhoto: () -> Unit = {},
+    onChangeCoverPhoto: () -> Unit = {},
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -103,7 +109,7 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
-            // Blue gradient wave header with profile
+            // Wave header with cover photo or gradient
             item {
                 Box(
                     modifier = Modifier
@@ -116,9 +122,45 @@ fun ProfileScreen(
                             clip = true
                         }
                         .clip(WaveShape)
-                        .background(profileGradient(isDarkTheme)),
-                    contentAlignment = Alignment.Center
                 ) {
+                    // Background: Cover photo or gradient
+                    if (!userCoverPhotoUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = userCoverPhotoUrl,
+                            contentDescription = "Cover photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        // Dark overlay for text readability
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.3f))
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(profileGradient(isDarkTheme))
+                        )
+                    }
+
+                    // Camera button to change cover photo
+                    IconButton(
+                        onClick = onChangeCoverPhoto,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .padding(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CameraAlt,
+                            contentDescription = "Change cover photo",
+                            tint = Color.White.copy(alpha = 0.8f)
+                        )
+                    }
+
+                    // Content overlay
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -129,18 +171,72 @@ fun ProfileScreen(
                     ) {
                         Spacer(modifier = Modifier.weight(1f))
 
-                        // Profile photo with white border
-                        AsyncImage(
-                            model = userPhotoUrl,
-                            contentDescription = userName,
+                        // Profile photo with themed default avatar (tappable to change)
+                        Box(
                             modifier = Modifier
                                 .size(96.dp)
                                 .clip(CircleShape)
-                                .border(4.dp, Color.White, CircleShape),
-                            contentScale = ContentScale.Crop,
-                            error = painterResource(R.drawable.hubi),
-                            placeholder = painterResource(R.drawable.hubi)
-                        )
+                                .background(Color(0xFF4A4A4A)) // Solid gray background
+                                .border(3.dp, Color.White, CircleShape)
+                                .clickable { onChangeProfilePhoto() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (userPhotoUrl.isNullOrBlank()) {
+                                // Default person icon when no photo
+                                Icon(
+                                    Icons.Default.Person,
+                                    contentDescription = userName,
+                                    modifier = Modifier.size(56.dp),
+                                    tint = Color.White
+                                )
+                            } else {
+                                SubcomposeAsyncImage(
+                                    model = userPhotoUrl,
+                                    contentDescription = userName,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                ) {
+                                    when (painter.state) {
+                                        is AsyncImagePainter.State.Loading -> {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(32.dp),
+                                                color = Color.White,
+                                                strokeWidth = 2.dp
+                                            )
+                                        }
+                                        is AsyncImagePainter.State.Error -> {
+                                            Icon(
+                                                Icons.Default.Person,
+                                                contentDescription = userName,
+                                                modifier = Modifier.size(56.dp),
+                                                tint = Color.White
+                                            )
+                                        }
+                                        else -> {
+                                            SubcomposeAsyncImageContent()
+                                        }
+                                    }
+                                }
+                            }
+                            // Camera icon overlay
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF2196F3)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.CameraAlt,
+                                    contentDescription = "Change photo",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = Color.White
+                                )
+                            }
+                        }
 
                         Spacer(modifier = Modifier.height(16.dp))
 

@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -26,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import com.africapoa.hubi.data.auth.AuthRepository
 import com.africapoa.hubi.ui.components.BusinessAddressField
+import com.africapoa.hubi.ui.components.HubiScaffold
 import kotlinx.coroutines.launch
 
 data class ServiceCategory(
@@ -49,7 +48,6 @@ data class ServiceOffering(
     val items: List<ServiceItem> = listOf()
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProviderRegistrationScreen(
     authToken: String,
@@ -95,23 +93,10 @@ fun ProviderRegistrationScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Sajili Kama Mtoa Huduma") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2196F3),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        }
+    HubiScaffold(
+        title = "Sajili Kama Mtoa Huduma",
+        onBack = onBack,
+        modifier = modifier
     ) { paddingValues ->
         Column(
             modifier = Modifier

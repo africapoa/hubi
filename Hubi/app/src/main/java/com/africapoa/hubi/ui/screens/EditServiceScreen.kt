@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,17 +16,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.africapoa.hubi.data.ServiceOfferingCreateResponse
 import com.africapoa.hubi.data.ServiceOfferingsRepository
+import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.components.ServiceImagesSection
 import com.africapoa.hubi.utils.Lang
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditServiceScreen(
     offering: ServiceOfferingCreateResponse,
     onBack: () -> Unit = {},
     onSaveSuccess: (ServiceOfferingCreateResponse) -> Unit = {},
+    onAddImage: (Int) -> Unit = {},  // Called with service offering ID to add image
+    uploadingCount: Int = 0,  // Number of images currently uploading
+    imageUploadTrigger: Long = 0L,  // Changes when image upload completes
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -48,23 +54,55 @@ fun EditServiceScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var nameError by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text(Lang.str("editService.title")) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, Lang.str("common.back"))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
+    // Image state
+    var serviceImages by remember { mutableStateOf<List<ServiceImage>>(emptyList()) }
+    var isLoadingImages by remember { mutableStateOf(true) }
+
+    // Function to load/reload images
+    suspend fun loadImages() {
+        isLoadingImages = true
+        repository.getServiceImages(offering.id).fold(
+            onSuccess = { images ->
+                serviceImages = images
+                isLoadingImages = false
+            },
+            onFailure = {
+                isLoadingImages = false
+            }
+        )
+    }
+
+    // Load images on screen mount
+    LaunchedEffect(offering.id) {
+        loadImages()
+    }
+
+    // Reload images when upload completes (trigger changes)
+    LaunchedEffect(imageUploadTrigger) {
+        if (imageUploadTrigger > 0) {
+            loadImages()
         }
+    }
+
+    // Refresh images when returning from image picker (lifecycle resume)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                // Reload images when screen resumes (after image picker closes)
+                scope.launch { loadImages() }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    HubiScaffold(
+        title = Lang.str("editService.title"),
+        onBack = onBack,
+        modifier = modifier
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -254,6 +292,31 @@ fun EditServiceScreen(
                         onCheckedChange = { isActive = it }
                     )
                 }
+
+                Spacer(Modifier.height(24.dp))
+
+                // Service Images Section
+                ServiceImagesSection(
+                    images = serviceImages,
+                    isLoading = isLoadingImages,
+                    uploadingCount = uploadingCount,
+                    onAddImage = { onAddImage(offering.id) },
+                    onDeleteImage = { image ->
+                        scope.launch {
+                            repository.deleteServiceImage(image.id).fold(
+                                onSuccess = {
+                                    // Remove from local state
+                                    serviceImages = serviceImages.filter { it.id != image.id }
+                                },
+                                onFailure = { e ->
+                                    error = e.message ?: "Imeshindikana kufuta picha"
+                                }
+                            )
+                        }
+                    },
+                    maxImages = 10,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(32.dp))
 

@@ -5,7 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,11 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,28 +25,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.WaveGradientHeader
 import com.africapoa.hubi.utils.SMSHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-// Wave shape with smooth bezier curve - matching LoginScreen
-private val WaveShape = GenericShape { size, _ ->
-    val width = size.width
-    val height = size.height
-
-    moveTo(0f, 0f)
-    lineTo(width, 0f)
-    lineTo(width, height)
-
-    // Create smooth bezier curve wave
-    cubicTo(
-        width * 0.75f, height - 60f,  // Control point 1
-        width * 0.25f, height + 60f,  // Control point 2
-        0f, height                     // End point
-    )
-
-    close()
-}
 
 @Composable
 fun OTPVerificationScreen(
@@ -117,28 +94,8 @@ fun OTPVerificationScreen(
             .fillMaxSize()
             .background(Color(0xFFF5F5F5)) // Light gray background - matching LoginScreen
     ) {
-        // Gradient wave section at top - matching LoginScreen
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.48f)
-                .padding(bottom = 20.dp)
-                .graphicsLayer {
-                    shadowElevation = 8.dp.toPx()
-                    shape = WaveShape
-                    clip = true
-                }
-                .clip(WaveShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFF2196F3), // Blue500 - matches app theme
-                            Color(0xFF1976D2)  // Blue600 - slightly darker
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        // Gradient wave section at top
+        WaveGradientHeader {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,

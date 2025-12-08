@@ -22,6 +22,7 @@ data class UserProfile(
     val email: String = "",
     val phone: String = "",
     val photoUrl: String? = null,
+    val coverPhotoUrl: String? = null,
     val role: String = "customer",  // customer, provider, admin
     val isLoggedIn: Boolean = false,
     val authToken: String? = null,
@@ -47,6 +48,7 @@ class UserPreferences(context: Context) {
                 email = preferences[EMAIL] ?: "",
                 phone = preferences[PHONE] ?: "",
                 photoUrl = preferences[PHOTO_URL],
+                coverPhotoUrl = preferences[COVER_PHOTO_URL],
                 role = preferences[ROLE] ?: "customer",
                 isLoggedIn = preferences[IS_LOGGED_IN] ?: false,
                 authToken = preferences[AUTH_TOKEN],
@@ -79,6 +81,16 @@ class UserPreferences(context: Context) {
                 prefs[PHOTO_URL] = value
             } else {
                 prefs.remove(PHOTO_URL)
+            }
+        }
+    }
+
+    suspend fun setCoverPhotoUrl(value: String?) {
+        dataStore.edit { prefs ->
+            if (value != null) {
+                prefs[COVER_PHOTO_URL] = value
+            } else {
+                prefs.remove(COVER_PHOTO_URL)
             }
         }
     }
@@ -186,6 +198,7 @@ class UserPreferences(context: Context) {
         val EMAIL = stringPreferencesKey("email")
         val PHONE = stringPreferencesKey("phone")
         val PHOTO_URL = stringPreferencesKey("photo_url")
+        val COVER_PHOTO_URL = stringPreferencesKey("cover_photo_url")
         val ROLE = stringPreferencesKey("role")
         val AUTH_TOKEN = stringPreferencesKey("auth_token")
         val REFRESH_TOKEN = stringPreferencesKey("refresh_token")

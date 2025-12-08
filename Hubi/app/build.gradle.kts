@@ -94,6 +94,9 @@ dependencies {
   implementation (libs.google.api.services.calendar)
   implementation(libs.coil.compose)
   implementation(libs.maplibre.android)
+
+  // Image cropping
+  implementation("com.vanniktech:android-image-cropper:4.5.0")
   implementation(libs.play.services.location)
   implementation(libs.androidx.datastore.preferences)
 

@@ -1,6 +1,5 @@
 package com.africapoa.hubi.ui.screens
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,9 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.data.dto.BookingRequestDto
 import com.africapoa.hubi.data.dto.ProviderStatsDto
 import com.africapoa.hubi.data.repository.ProviderDashboardRepository
+import com.africapoa.hubi.ui.components.HubiScaffold
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun ProviderDashboardScreen(
     onNavigateToBookings: () -> Unit = {},
@@ -112,22 +112,14 @@ fun ProviderDashboardScreen(
         onRefresh = { loadData() }
     )
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Dashibodi ya Mtoa Huduma", style = MaterialTheme.typography.titleMedium)
-                        Text("Karibu!", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2196F3),
-                    titleContentColor = Color.White
-                )
-            )
-        }
+    HubiScaffold(
+        title = {
+            Column {
+                Text("Dashibodi ya Mtoa Huduma", style = MaterialTheme.typography.titleMedium)
+                Text("Karibu!", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+            }
+        },
+        modifier = modifier
     ) { paddingValues ->
         Box(
             modifier = Modifier

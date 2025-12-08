@@ -88,17 +88,15 @@ val BookingGradientDark = Brush.verticalGradient(
 
 val ProfileGradient = Brush.verticalGradient(
     colors = listOf(
-        Purple700,    // #7B1FA2
-        Indigo500,    // #5E35B1
-        Indigo600     // #3F51B5
+        Blue500,      // #2196F3 - same as LoginScreen
+        Blue600       // #1976D2
     )
 )
 
 val ProfileGradientDark = Brush.verticalGradient(
     colors = listOf(
-        Color(0xFF4A148C),  // Very dark purple
-        Color(0xFF311B92),  // Dark indigo
-        Color(0xFF283593)   // Dark blue-indigo
+        Color(0xFF1565C0),  // Darker blue
+        Color(0xFF1976D2)   // Medium dark blue
     )
 )
 

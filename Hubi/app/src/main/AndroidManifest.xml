@@ -53,6 +53,11 @@
                     android:pathPrefix="/service" />
             </intent-filter>
         </activity>
+
+        <!-- Image Cropper Activity -->
+        <activity
+            android:name="com.canhub.cropper.CropImageActivity"
+            android:theme="@style/Theme.Hubi.Crop" />
     </application>
 
 </manifest>

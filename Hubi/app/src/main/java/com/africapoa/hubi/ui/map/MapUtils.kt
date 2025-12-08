@@ -1,22 +1,20 @@
-package com.africapoa.hubi.ui.screens
+package com.africapoa.hubi.ui.map
 
 import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.util.Log
 import androidx.core.content.ContextCompat
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import org.maplibre.android.geometry.LatLng
+import com.africapoa.hubi.ui.screens.ServiceProvider
 
 /**
- * Utility functions for MapScreen.
- * Extracted to reduce file size and improve maintainability.
+ * Utility functions for the map feature.
+ * Contains routing, distance calculations, and permission helpers.
  */
 
 val REQUIRED_LOCATION_PERMISSIONS = arrayOf(
@@ -45,6 +43,7 @@ fun checkLocationPermission(context: Context): Boolean {
 
 /**
  * Launch phone dialer with the given number.
+ * Note: This is a general utility, also used by other screens.
  */
 fun launchDialer(context: Context, phoneNumber: String) {
     val sanitized = phoneNumber.trim()
@@ -54,39 +53,6 @@ fun launchDialer(context: Context, phoneNumber: String) {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(intent) }
-}
-
-/**
- * Calculate average coordinate from a list of providers.
- */
-fun averageCoordinate(providers: List<ServiceProvider>): Pair<Double, Double>? {
-    val coords = providers.mapNotNull { provider ->
-        val lat = provider.latitude
-        val lng = provider.longitude
-        if (lat != null && lng != null) lat to lng else null
-    }
-    if (coords.isEmpty()) return null
-    val latAvg = coords.sumOf { it.first } / coords.size
-    val lngAvg = coords.sumOf { it.second } / coords.size
-    return latAvg to lngAvg
-}
-
-/**
- * Convert a drawable to a bitmap with the specified size.
- */
-fun bitmapFromDrawable(
-    context: Context,
-    drawable: Drawable?,
-    sizeDp: Float = 36f
-): Bitmap? {
-    drawable ?: return null
-    val density = context.resources.displayMetrics.density
-    val sizePx = (sizeDp * density).toInt().coerceAtLeast(24)
-    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    drawable.setBounds(0, 0, canvas.width, canvas.height)
-    drawable.draw(canvas)
-    return bitmap
 }
 
 /**

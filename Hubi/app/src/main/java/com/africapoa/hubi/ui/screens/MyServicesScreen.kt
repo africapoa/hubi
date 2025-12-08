@@ -1,27 +1,31 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.data.ServiceOfferingsRepository
 import com.africapoa.hubi.data.ServiceOfferingCreateResponse
+import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.components.StateContainer
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyServicesScreen(
     onBack: () -> Unit = {},
@@ -67,22 +71,9 @@ fun MyServicesScreen(
         loadOfferings()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Huduma Zangu") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        },
+    HubiScaffold(
+        title = "Huduma Zangu",
+        onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddService,
@@ -92,93 +83,34 @@ fun MyServicesScreen(
             }
         }
     ) { padding ->
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when {
-                isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
+        StateContainer(
+            isLoading = isLoading,
+            error = error,
+            items = offerings,
+            onRetry = { loadOfferings() },
+            emptyIcon = Icons.Default.Info,
+            emptyTitle = "Huna huduma zozote bado",
+            emptyMessage = "Bonyeza (+) kuongeza huduma yako ya kwanza",
+            modifier = modifier.padding(padding)
+        ) { offeringList ->
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface)
+            ) {
+                items(offeringList) { offering ->
+                    ServiceOfferingItem(
+                        offering = offering,
+                        onEdit = { onEditService(offering) },
+                        onDelete = {
+                            offeringToDelete = offering
+                            showDeleteDialog = true
+                        }
                     )
-                }
-                error != null -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = error ?: "",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { loadOfferings() }) {
-                            Text("Jaribu Tena")
-                        }
-                    }
-                }
-                offerings.isEmpty() -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Huna huduma zozote bado",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Bonyeza (+) kuongeza huduma yako ya kwanza",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        items(offerings) { offering ->
-                            ServiceOfferingItem(
-                                offering = offering,
-                                onEdit = { onEditService(offering) },
-                                onDelete = {
-                                    offeringToDelete = offering
-                                    showDeleteDialog = true
-                                }
-                            )
-                            // Thick separator between services
-                            HorizontalDivider(
-                                thickness = 2.dp,
-                                color = Color.Black.copy(alpha = 0.15f)
-                            )
-                        }
-                    }
+                    HorizontalDivider(
+                        thickness = 2.dp,
+                        color = Color.Black.copy(alpha = 0.15f)
+                    )
                 }
             }
         }
@@ -256,6 +188,30 @@ private fun ServiceOfferingItem(
                         Icons.Default.Delete,
                         "Futa",
                         tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        // Service images row (if any)
+        if (offering.images.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(offering.images.sortedBy { if (it.isPrimary) 0 else 1 }) { image ->
+                    val fullUrl = if (image.url.startsWith("http")) {
+                        image.url
+                    } else {
+                        BuildConfig.API_URL.trimEnd('/') + image.url
+                    }
+                    AsyncImage(
+                        model = fullUrl,
+                        contentDescription = image.caption ?: "Picha ya huduma",
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop
                     )
                 }
             }

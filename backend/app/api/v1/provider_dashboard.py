@@ -10,8 +10,12 @@ from app.schemas.provider import (
     ProviderStats,
     BookingRequestResponse,
     AcceptRejectBookingRequest,
-    AcceptRejectBookingResponse
+    AcceptRejectBookingResponse,
+    ProviderJobResponse,
+    UpdateJobStatusRequest,
+    UpdateJobStatusResponse
 )
+from app.services.notifications.job_notifications import notify_job_status_change
 
 router = APIRouter(prefix="/provider", tags=["provider_dashboard"])
 
@@ -160,9 +164,13 @@ def accept_booking_request(
     if job.status != JobStatus.REQUESTED:
         raise HTTPException(status_code=400, detail="Job is not in requested status")
 
+    old_status = job.status
     job.status = JobStatus.ACCEPTED
     db.commit()
     db.refresh(job)
+
+    # Send notification to customer
+    notify_job_status_change(db, job, old_status, job.status, current_user)
 
     return AcceptRejectBookingResponse(
         success=True,
@@ -193,6 +201,7 @@ def reject_booking_request(
     if job.status != JobStatus.REQUESTED:
         raise HTTPException(status_code=400, detail="Job is not in requested status")
 
+    old_status = job.status
     job.status = JobStatus.CANCELLED
     # Store rejection reason if provided
     if payload and payload.reason:
@@ -201,9 +210,131 @@ def reject_booking_request(
     db.commit()
     db.refresh(job)
 
+    # Send notification to customer
+    notify_job_status_change(db, job, old_status, job.status, current_user)
+
     return AcceptRejectBookingResponse(
         success=True,
         message="Booking request rejected",
+        job_id=job.id,
+        new_status=job.status.value
+    )
+
+
+@router.get("/jobs", response_model=list[ProviderJobResponse])
+def get_provider_jobs(
+    status: str = None,  # Optional filter: "accepted", "in_progress", "completed", "all"
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Get provider's jobs (accepted, in_progress, completed)"""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can access this endpoint")
+
+    # Build query for provider's jobs
+    query = db.query(Job).filter(Job.provider_id == current_user.id)
+
+    # Filter by status if specified
+    if status and status != "all":
+        if status == "active":
+            # Active = accepted or in_progress
+            query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS]))
+        elif status == "accepted":
+            query = query.filter(Job.status == JobStatus.ACCEPTED)
+        elif status == "in_progress":
+            query = query.filter(Job.status == JobStatus.IN_PROGRESS)
+        elif status == "completed":
+            query = query.filter(Job.status == JobStatus.COMPLETED)
+    else:
+        # Default: show active jobs (accepted + in_progress)
+        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS]))
+
+    jobs = query.order_by(Job.scheduled_at.asc()).all()
+
+    response = []
+    for job in jobs:
+        customer_name = job.customer.name if job.customer.name else f"Mteja {job.customer_id}"
+        customer_phone = job.customer.phone if job.customer else None
+
+        response.append(ProviderJobResponse(
+            job_id=job.id,
+            customer_id=job.customer_id,
+            customer_name=customer_name,
+            customer_phone=customer_phone,
+            service=job.title,
+            description=job.description,
+            scheduled_date=job.scheduled_at.date().isoformat() if job.scheduled_at else None,
+            scheduled_time=job.scheduled_at.time().strftime("%H:%M") if job.scheduled_at else None,
+            location_lat=job.location_lat,
+            location_lng=job.location_lng,
+            price=job.price_quote or 0,
+            status=job.status.value,
+            created_at=job.created_at.isoformat(),
+            updated_at=job.updated_at.isoformat() if job.updated_at else None
+        ))
+
+    return response
+
+
+@router.patch("/jobs/{job_id}/status", response_model=UpdateJobStatusResponse)
+def update_job_status(
+    job_id: int,
+    payload: UpdateJobStatusRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Update job status (provider can move: accepted->in_progress->completed)"""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can update job status")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    # Validate status transition
+    new_status = payload.status.lower()
+    current_status = job.status
+
+    valid_transitions = {
+        JobStatus.ACCEPTED: [JobStatus.IN_PROGRESS, JobStatus.CANCELLED],
+        JobStatus.IN_PROGRESS: [JobStatus.COMPLETED, JobStatus.CANCELLED],
+    }
+
+    # Parse new status
+    try:
+        target_status = JobStatus(new_status)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid status: {new_status}")
+
+    if current_status not in valid_transitions:
+        raise HTTPException(status_code=400, detail=f"Cannot update job in {current_status.value} status")
+
+    if target_status not in valid_transitions[current_status]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid transition: {current_status.value} -> {new_status}"
+        )
+
+    old_status = job.status
+    job.status = target_status
+    db.commit()
+    db.refresh(job)
+
+    # Send notification to customer
+    notify_job_status_change(db, job, old_status, job.status, current_user)
+
+    status_messages = {
+        JobStatus.IN_PROGRESS: "Job started successfully",
+        JobStatus.COMPLETED: "Job completed successfully",
+        JobStatus.CANCELLED: "Job cancelled",
+    }
+
+    return UpdateJobStatusResponse(
+        success=True,
+        message=status_messages.get(target_status, "Status updated"),
         job_id=job.id,
         new_status=job.status.value
     )

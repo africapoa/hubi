@@ -5,20 +5,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.data.payments.PaymentHistoryDto
 import com.africapoa.hubi.data.payments.PaymentsRepository
+import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.components.RefreshableStateContainer
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.*
@@ -53,134 +52,56 @@ fun PaymentsScreen(
 
     val totalSpent = payments.filter { it.status == "completed" }.sumOf { it.amount }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Historia ya Malipo") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2196F3),
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White
-                )
-            )
-        }
+    HubiScaffold(
+        title = "Historia ya Malipo",
+        onBack = onBack,
+        modifier = modifier
     ) { paddingValues ->
-        PullToRefreshBox(
+        RefreshableStateContainer(
+            isLoading = isLoading,
             isRefreshing = isRefreshing,
-            onRefresh = {
-                scope.launch {
-                    isRefreshing = true
-                    loadPayments()
-                }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when {
-                isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+            error = errorMessage,
+            items = payments,
+            onRefresh = { scope.launch { isRefreshing = true; loadPayments() } },
+            onRetry = { scope.launch { isLoading = true; loadPayments() } },
+            emptyIcon = Icons.Default.Receipt,
+            emptyTitle = "Hakuna Malipo",
+            emptyMessage = "Historia ya malipo yako itaonekana hapa",
+            modifier = Modifier.padding(paddingValues)
+        ) { paymentList ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Summary card
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF2196F3))
                     ) {
-                        CircularProgressIndicator(color = Color(0xFF2196F3))
-                    }
-                }
-
-                errorMessage != null -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.ErrorOutline,
-                                null,
-                                modifier = Modifier.size(80.dp),
-                                tint = Color(0xFFE53935)
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text("Kosa limetokea", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Text("Jumla ya Matumizi", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
                             Spacer(Modifier.height(8.dp))
-                            Text(errorMessage ?: "", textAlign = TextAlign.Center, color = Color.Gray)
-                            Spacer(Modifier.height(24.dp))
-                            Button(onClick = { scope.launch { isLoading = true; loadPayments() } }) {
-                                Icon(Icons.Default.Refresh, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Jaribu Tena")
-                            }
-                        }
-                    }
-                }
-
-                payments.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Receipt,
-                                null,
-                                modifier = Modifier.size(80.dp),
-                                tint = Color.Gray
+                            Text(
+                                "TSh ${NumberFormat.getNumberInstance(Locale("sw", "TZ")).format(totalSpent)}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                             )
-                            Spacer(Modifier.height(16.dp))
-                            Text("Hakuna Malipo", style = MaterialTheme.typography.titleLarge, color = Color.Gray, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(8.dp))
-                            Text("Historia ya malipo yako itaonekana hapa", style = MaterialTheme.typography.bodyMedium, color = Color.Gray, textAlign = TextAlign.Center)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "${paymentList.count { it.status == "completed" }} malipo yamekamilika",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
                         }
                     }
                 }
 
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        // Summary card
-                        item {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF2196F3))
-                            ) {
-                                Column(modifier = Modifier.padding(20.dp)) {
-                                    Text("Jumla ya Matumizi", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.9f))
-                                    Spacer(Modifier.height(8.dp))
-                                    Text(
-                                        "TSh ${NumberFormat.getNumberInstance(Locale("sw", "TZ")).format(totalSpent)}",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        "${payments.count { it.status == "completed" }} malipo yamekamilika",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.8f)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Payment items
-                        items(payments) { payment ->
-                            PaymentCard(payment)
-                        }
-                    }
+                // Payment items
+                items(paymentList) { payment ->
+                    PaymentCard(payment)
                 }
             }
         }

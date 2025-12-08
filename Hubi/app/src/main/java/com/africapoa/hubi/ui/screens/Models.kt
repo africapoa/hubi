@@ -40,6 +40,7 @@ data class ServiceProvider(
     val areaId: Int? = null,
     val areaName: String? = null,
     val imageUrl: String? = null,
+    val coverPhotoUrl: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
     val phoneNumber: String? = null,
