@@ -1,5 +1,6 @@
 package com.africapoa.hubi.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.data.dto.BookingRequestDto
 import com.africapoa.hubi.data.dto.ProviderStatsDto
 import com.africapoa.hubi.data.repository.ProviderDashboardRepository
+import com.africapoa.hubi.services.WebSocketService
+import com.africapoa.hubi.services.WebSocketEventType
+import com.africapoa.hubi.services.NotificationHelper
 import com.africapoa.hubi.ui.components.HubiScaffold
 import kotlinx.coroutines.launch
 
@@ -34,6 +38,7 @@ fun ProviderDashboardScreen(
     onNavigateToEarnings: () -> Unit = {},
     onNavigateToServices: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
+    onNavigateToJobs: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -44,6 +49,11 @@ fun ProviderDashboardScreen(
     var bookingRequests by remember { mutableStateOf(emptyList<BookingRequestDto>()) }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    // Clear dashboard badge when viewing this screen
+    LaunchedEffect(Unit) {
+        NotificationHelper.clearDashboardBadge()
+    }
 
     fun loadData() {
         scope.launch {
@@ -105,6 +115,17 @@ fun ProviderDashboardScreen(
 
     LaunchedEffect(Unit) {
         loadData()
+    }
+
+    // Listen for WebSocket events to auto-refresh on new booking
+    LaunchedEffect(Unit) {
+        WebSocketService.events.collect { event ->
+            Log.d("ProviderDashboard", "WebSocket event received: ${event.type}")
+            if (event.type == WebSocketEventType.JOB_CREATED) {
+                Log.d("ProviderDashboard", "New booking request - auto-refreshing")
+                loadData()
+            }
+        }
     }
 
     val pullRefreshState = rememberPullRefreshState(
@@ -229,16 +250,31 @@ fun ProviderDashboardScreen(
                         ) {
                             QuickActionButton(
                                 modifier = Modifier.weight(1f),
+                                icon = Icons.Default.Work,
+                                label = "Kazi Zangu",
+                                onClick = onNavigateToJobs
+                            )
+                            QuickActionButton(
+                                modifier = Modifier.weight(1f),
                                 icon = Icons.Default.Settings,
                                 label = "Huduma",
                                 onClick = onNavigateToServices
                             )
+                        }
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             QuickActionButton(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.AttachMoney,
                                 label = "Mapato",
                                 onClick = onNavigateToEarnings
                             )
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
 

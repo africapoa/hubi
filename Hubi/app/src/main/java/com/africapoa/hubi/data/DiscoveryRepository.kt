@@ -29,6 +29,27 @@ object DiscoveryRepository {
         val dto = gson.fromJson(json, DiscoveryResponseDto::class.java)
         return dto.toDomain(baseUrl)
     }
+
+    /**
+     * Fetch a single provider by public_id - used for deep links.
+     * Returns null if provider not found.
+     */
+    suspend fun fetchProviderById(providerId: String): ServiceProvider? {
+        val baseUrl = BuildConfig.API_URL.trimEnd('/')
+        return try {
+            val json = get(
+                "$baseUrl/v1/discovery/provider/$providerId",
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json"
+                ))
+            )
+            val dto = gson.fromJson(json, DiscoveryProviderDto::class.java)
+            dto?.toDomain(baseUrl, null)
+        } catch (e: Exception) {
+            null
+        }
+    }
 }
 
 private fun DiscoveryResponseDto.toDomain(baseUrl: String): DiscoveryResult {
@@ -67,6 +88,7 @@ private fun DiscoveryProviderDto.toDomain(
         areaId = areaId,
         areaName = areaName ?: areaNameFromId,
         imageUrl = resolveImageUrl(baseUrl, imageUrl),
+        coverPhotoUrl = resolveImageUrl(baseUrl, coverPhotoUrl),
         latitude = latitude,
         longitude = longitude,
         phoneNumber = phoneNumber,

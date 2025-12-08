@@ -21,8 +21,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 
 /**
  * Detailed provider info sheet for map view.
@@ -82,15 +82,10 @@ fun ProviderDetailSheet(
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AsyncImage(
-                    model = provider.imageUrl,
-                    contentDescription = provider.name,
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = painterResource(R.drawable.hubi),
-                    placeholder = painterResource(R.drawable.hubi)
+                Avatar(
+                    imageUrl = provider.imageUrl,
+                    size = 72.dp,
+                    shape = AvatarShape.Circle
                 )
 
                 Spacer(Modifier.width(16.dp))

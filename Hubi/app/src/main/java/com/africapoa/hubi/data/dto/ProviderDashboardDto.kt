@@ -38,3 +38,31 @@ data class AcceptRejectResponseDto(
     @SerializedName("job_id") val jobId: Int,
     @SerializedName("new_status") val newStatus: String
 )
+
+data class ProviderJobDto(
+    @SerializedName("job_id") val jobId: Int,
+    @SerializedName("customer_id") val customerId: Int,
+    @SerializedName("customer_name") val customerName: String,
+    @SerializedName("customer_phone") val customerPhone: String?,
+    @SerializedName("service") val service: String,
+    @SerializedName("description") val description: String?,
+    @SerializedName("scheduled_date") val scheduledDate: String?,
+    @SerializedName("scheduled_time") val scheduledTime: String?,
+    @SerializedName("location_lat") val locationLat: Double?,
+    @SerializedName("location_lng") val locationLng: Double?,
+    @SerializedName("price") val price: Double,
+    @SerializedName("status") val status: String,
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("updated_at") val updatedAt: String?
+)
+
+data class UpdateJobStatusRequestDto(
+    @SerializedName("status") val status: String
+)
+
+data class UpdateJobStatusResponseDto(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("message") val message: String,
+    @SerializedName("job_id") val jobId: Int,
+    @SerializedName("new_status") val newStatus: String
+)

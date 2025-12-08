@@ -17,9 +17,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.JobStatus
+import com.africapoa.hubi.services.NotificationHelper
 import com.africapoa.hubi.ui.components.HubiScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -32,6 +33,11 @@ fun MyBookingsScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(0) }
+
+    // Clear bookings badge when viewing this screen
+    LaunchedEffect(Unit) {
+        NotificationHelper.clearBookingsBadge()
+    }
 
     val tabs = listOf("Zinazoendelea", "Timilifu", "Zilofutwa")
 
@@ -191,15 +197,10 @@ private fun BookingCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Provider photo
-                AsyncImage(
-                    model = booking.providerPhotoUrl,
-                    contentDescription = booking.providerName,
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    error = painterResource(R.drawable.hubi),
-                    placeholder = painterResource(R.drawable.hubi)
+                Avatar(
+                    imageUrl = booking.providerPhotoUrl,
+                    size = 56.dp,
+                    shape = AvatarShape.Circle
                 )
 
                 Column(modifier = Modifier.weight(1f)) {

@@ -1,6 +1,8 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,13 +18,19 @@ import com.africapoa.hubi.ui.theme.discoverGradient
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.BuildConfig
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,48 +42,86 @@ fun ProviderProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val isDarkTheme = isSystemInDarkTheme()
+    var showImageViewer by remember { mutableStateOf(false) }
+    var viewerImageUrl by remember { mutableStateOf<String?>(null) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        // Top AppBar
-        TopAppBar(
-            title = { Text("Wasifu wa Mtoa Huduma") },
-            navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Rudi")
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                titleContentColor = Color.White,
-                navigationIconContentColor = Color.White
+    // Full-screen image viewer dialog
+    if (showImageViewer && viewerImageUrl != null) {
+        Dialog(
+            onDismissRequest = { showImageViewer = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
             )
-        )
+        ) {
+            // Outer box fills entire screen including behind system bars
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                // Inner box with padding for system bars
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .systemBarsPadding()
+                        .clickable { showImageViewer = false },
+                    contentAlignment = Alignment.Center
+                ) {
+                AsyncImage(
+                    model = viewerImageUrl,
+                    contentDescription = "Full size image",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.Fit
+                )
+                // Close button
+                IconButton(
+                    onClick = { showImageViewer = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(16.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                }
+            }
+        }
+    }
 
-        // Single Card with all content
+    Box(modifier = modifier.fillMaxSize()) {
+        // Main scrollable content
         Column(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Header background: cover photo or gradient
+            // Edge-to-edge cover photo header
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(80.dp)
+                    .height(220.dp)
+                    .let { mod ->
+                        if (!provider.coverPhotoUrl.isNullOrBlank()) {
+                            mod.clickable {
+                                viewerImageUrl = provider.coverPhotoUrl
+                                showImageViewer = true
+                            }
+                        } else mod
+                    }
             ) {
+                // Cover photo or gradient background
                 if (!provider.coverPhotoUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = provider.coverPhotoUrl,
                         contentDescription = "Cover photo",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
-                    )
-                    // Dark overlay for text readability
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.2f))
                     )
                 } else {
                     Box(
@@ -84,12 +130,27 @@ fun ProviderProfileScreen(
                             .background(discoverGradient(isDarkTheme))
                     )
                 }
+
+                // Dark gradient overlay at top for status bar visibility
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Black.copy(alpha = 0.5f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
             }
 
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-60).dp)
+                    .offset(y = (-70).dp)
                     .padding(horizontal = 16.dp),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 8.dp,
@@ -110,7 +171,16 @@ fun ProviderProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
-                            modifier = Modifier.size(110.dp),
+                            modifier = Modifier
+                                .size(110.dp)
+                                .let { mod ->
+                                    if (!provider.imageUrl.isNullOrBlank()) {
+                                        mod.clickable {
+                                            viewerImageUrl = provider.imageUrl
+                                            showImageViewer = true
+                                        }
+                                    } else mod
+                                },
                             shape = CircleShape,
                             shadowElevation = 8.dp,
                             tonalElevation = 2.dp,
@@ -121,13 +191,10 @@ fun ProviderProfileScreen(
                                     .fillMaxSize()
                                     .padding(5.dp)
                             ) {
-                                AsyncImage(
-                                    model = provider.imageUrl ?: R.drawable.hubi,
-                                    contentDescription = "Picha ya ${provider.name}",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape),
-                                    contentScale = ContentScale.Crop
+                                Avatar(
+                                    imageUrl = provider.imageUrl,
+                                    size = 120.dp,
+                                    shape = AvatarShape.Circle
                                 )
                             }
                         }
@@ -399,6 +466,90 @@ fun ProviderProfileScreen(
                         }
                     }
 
+                    // Portfolio Images Section
+                    val allImages = remember(provider.subServices) {
+                        provider.subServices.flatMap { it.images }
+                    }
+
+                    if (allImages.isNotEmpty()) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(4.dp)
+                                        .height(20.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary,
+                                            RoundedCornerShape(2.dp)
+                                        )
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Picha za Kazi",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontSize = MaterialTheme.typography.titleMedium.fontSize * 0.8
+                                    ),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.weight(1f))
+                                Text(
+                                    text = "${allImages.size} picha",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Spacer(Modifier.height(12.dp))
+
+                            // Horizontal scrollable gallery
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                allImages.forEach { image ->
+                                    val fullUrl = if (image.url.startsWith("http")) {
+                                        image.url
+                                    } else {
+                                        BuildConfig.API_URL.trimEnd('/') + image.url
+                                    }
+
+                                    Surface(
+                                        modifier = Modifier
+                                            .size(120.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                viewerImageUrl = fullUrl
+                                                showImageViewer = true
+                                            },
+                                        shape = RoundedCornerShape(8.dp),
+                                        tonalElevation = 2.dp
+                                    ) {
+                                        AsyncImage(
+                                            model = fullUrl,
+                                            contentDescription = image.caption ?: "Picha ya kazi",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Contact Information Section
                     HorizontalDivider(
                         thickness = 1.dp,
@@ -528,12 +679,31 @@ fun ProviderProfileScreen(
             Spacer(modifier = Modifier.height(100.dp))
         }
 
+        // Floating back button at top-left
+        IconButton(
+            onClick = onBackClick,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 8.dp, top = 8.dp)
+                .size(40.dp)
+                .shadow(4.dp, CircleShape)
+                .background(Color.Black.copy(alpha = 0.3f), CircleShape)
+                .align(Alignment.TopStart)
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Rudi",
+                tint = Color.White
+            )
+        }
+
         // Bottom Action Bar
         Surface(
             tonalElevation = 8.dp,
             shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
         ) {
             Row(

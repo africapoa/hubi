@@ -32,6 +32,7 @@ data class UserDto(
     @SerializedName("name") val name: String?,
     @SerializedName("email") val email: String?,
     @SerializedName("photo_url") val photoUrl: String?,
+    @SerializedName("cover_photo_url") val coverPhotoUrl: String?,
     @SerializedName("role") val role: String? = "customer"
 )
 

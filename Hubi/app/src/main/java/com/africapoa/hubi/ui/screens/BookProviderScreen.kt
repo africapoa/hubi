@@ -23,8 +23,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.CreateBookingRequest
@@ -185,15 +185,10 @@ fun BookProviderScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AsyncImage(
-                        model = provider.imageUrl,
-                        contentDescription = provider.name,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                        error = painterResource(R.drawable.hubi),
-                        placeholder = painterResource(R.drawable.hubi)
+                    Avatar(
+                        imageUrl = provider.imageUrl,
+                        size = 64.dp,
+                        shape = AvatarShape.Circle
                     )
                     Spacer(Modifier.width(16.dp))
                     Column {

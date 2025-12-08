@@ -31,12 +31,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.africapoa.hubi.services.NotificationHelper
 import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.compose.SubcomposeAsyncImageContent
@@ -76,6 +78,8 @@ fun ProfileScreen(
     userRole: String = "customer",  // customer, provider, admin
     userPreferences: UserPreferences? = null,
     currentLanguage: String = "swahili",  // Triggers recomposition when language changes
+    isUploadingProfilePhoto: Boolean = false,
+    isUploadingCoverPhoto: Boolean = false,
     onNavigate: (ProfileDestination) -> Unit = {},
     onProviderDashboard: () -> Unit = {},
     onChangeProfilePhoto: () -> Unit = {},
@@ -151,13 +155,22 @@ fun ProfileScreen(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .statusBarsPadding()
-                            .padding(8.dp)
+                            .padding(8.dp),
+                        enabled = !isUploadingCoverPhoto
                     ) {
-                        Icon(
-                            Icons.Default.CameraAlt,
-                            contentDescription = "Change cover photo",
-                            tint = Color.White.copy(alpha = 0.8f)
-                        )
+                        if (isUploadingCoverPhoto) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                Icons.Default.CameraAlt,
+                                contentDescription = "Change cover photo",
+                                tint = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
                     }
 
                     // Content overlay
@@ -220,29 +233,51 @@ fun ProfileScreen(
                                     }
                                 }
                             }
-                            // Camera icon overlay
+                            // Camera icon overlay - positioned outside circle for better visibility
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .size(28.dp)
+                                    .offset(x = 0.dp, y = 0.dp)
+                                    .size(36.dp)
+                                    .graphicsLayer {
+                                        shadowElevation = 8f
+                                        shape = CircleShape
+                                        clip = false
+                                    }
                                     .clip(CircleShape)
-                                    .background(Color(0xFF2196F3)),
+                                    .background(Color(0xFF2196F3))
+                                    .border(3.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    Icons.Default.CameraAlt,
-                                    contentDescription = "Change photo",
-                                    modifier = Modifier.size(16.dp),
-                                    tint = Color.White
-                                )
+                                if (isUploadingProfilePhoto) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        color = Color.White,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Default.CameraAlt,
+                                        contentDescription = "Change photo",
+                                        modifier = Modifier.size(20.dp),
+                                        tint = Color.White
+                                    )
+                                }
                             }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
+                        // Text shadow for better contrast on light backgrounds
+                        val textShadow = androidx.compose.ui.graphics.Shadow(
+                            color = Color.Black.copy(alpha = 0.7f),
+                            offset = androidx.compose.ui.geometry.Offset(1f, 1f),
+                            blurRadius = 4f
+                        )
+
                         Text(
                             userName,
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.headlineMedium.copy(shadow = textShadow),
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
@@ -251,7 +286,7 @@ fun ProfileScreen(
 
                         Text(
                             userEmail,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
                             color = Color.White.copy(alpha = 0.9f)
                         )
 
@@ -267,6 +302,8 @@ fun ProfileScreen(
             // Provider Dashboard card (only show for providers)
             if (userRole == "provider") {
                 item {
+                    val badgeCounts by NotificationHelper.badgeCounts.collectAsState()
+
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -283,12 +320,25 @@ fun ProfileScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Dashboard,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp)
-                                )
+                                BadgedBox(
+                                    badge = {
+                                        if (badgeCounts.dashboard > 0) {
+                                            Badge(
+                                                containerColor = Color.Red,
+                                                contentColor = Color.White
+                                            ) {
+                                                Text(badgeCounts.dashboard.toString())
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Default.Dashboard,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                }
                                 Spacer(Modifier.width(16.dp))
                                 Column {
                                     Text(

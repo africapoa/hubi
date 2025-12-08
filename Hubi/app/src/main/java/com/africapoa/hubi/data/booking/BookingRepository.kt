@@ -18,7 +18,7 @@ object BookingRepository {
 
     suspend fun createBooking(request: CreateBookingRequest): BookingConfirmation {
         val baseUrl = BuildConfig.API_URL.trimEnd('/')
-        val url = "$baseUrl/v1/jobs"
+        val url = "$baseUrl/v1/jobs/"
         val payload = gson.toJson(request.toDto())
         val response = runCatching {
             post(url, payload, hubiHeaders(mapOf(
@@ -64,7 +64,8 @@ object BookingRepository {
 
     private fun CreateJobResponseDto.toDomain(request: CreateBookingRequest): BookingConfirmation {
         return BookingConfirmation(
-            jobId = jobId ?: "job-${UUID.randomUUID()}",
+            // Use public_id for WebSocket matching, fallback to job_id for backwards compat
+            jobId = publicId ?: jobId ?: "job-${UUID.randomUUID()}",
             status = JobStatus.from(status),
             providerName = request.providerName,
             scheduledAt = scheduledAt ?: request.scheduledAt,
@@ -85,18 +86,90 @@ object BookingRepository {
         val dto = runCatching { gson.fromJson(response, CreateJobResponseDto::class.java) }.getOrNull()
         return dto?.let {
             BookingConfirmation(
-                jobId = it.jobId ?: jobId,
+                // Use public_id for WebSocket matching, fallback to job_id
+                jobId = it.publicId ?: it.jobId ?: jobId,
                 status = JobStatus.from(it.status),
-                providerName = providerName,
+                providerName = it.provider?.name ?: providerName,
                 scheduledAt = it.scheduledAt,
                 message = it.message
             )
         }
     }
+
+    /**
+     * Fetch all bookings for the current user.
+     */
+    suspend fun fetchBookings(): List<BookingListItem> {
+        val baseUrl = BuildConfig.API_URL.trimEnd('/')
+        val url = "$baseUrl/v1/jobs/"
+        val response = runCatching {
+            get(url, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
+        }.getOrNull()
+
+        if (response.isNullOrBlank()) return emptyList()
+
+        val dtos = runCatching {
+            gson.fromJson(response, Array<CreateJobResponseDto>::class.java)?.toList()
+        }.getOrNull() ?: return emptyList()
+
+        return dtos.mapNotNull { dto ->
+            val provider = dto.provider ?: return@mapNotNull null
+            BookingListItem(
+                id = dto.id?.toString() ?: "",
+                // Use public_id for WebSocket matching, fallback to job_id
+                jobId = dto.publicId ?: dto.jobId ?: "",
+                providerPublicId = provider.id,
+                providerName = provider.name,
+                providerPhotoUrl = provider.photoUrl,
+                providerPhone = provider.phone,
+                category = provider.category,
+                scheduledAt = dto.scheduledAt,
+                status = JobStatus.from(dto.status)
+            )
+        }
+    }
+
+    /**
+     * Fetch job details by ID.
+     */
+    suspend fun fetchJobById(jobId: String): JobDetail? {
+        val baseUrl = BuildConfig.API_URL.trimEnd('/')
+        val url = "$baseUrl/v1/jobs/$jobId"
+        val response = runCatching {
+            get(url, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
+        }.getOrNull()
+
+        if (response.isNullOrBlank()) return null
+
+        val dto = runCatching {
+            gson.fromJson(response, CreateJobResponseDto::class.java)
+        }.getOrNull() ?: return null
+
+        val provider = dto.provider ?: return null
+        return JobDetail(
+            id = dto.id ?: 0,
+            jobId = dto.jobId ?: "",
+            providerId = provider.id,
+            providerName = provider.name,
+            providerPhotoUrl = provider.photoUrl,
+            providerPhone = provider.phone,
+            category = provider.category,
+            title = dto.title ?: "",
+            description = dto.description,
+            scheduledAt = dto.scheduledAt,
+            status = JobStatus.from(dto.status)
+        )
+    }
 }
 
 data class CreateBookingRequest(
-    val providerId: Int,
+    val providerId: String,
     val providerName: String,
     val category: String,
     val description: String,
@@ -113,6 +186,38 @@ data class BookingConfirmation(
     val providerName: String,
     val scheduledAt: String?,
     val message: String?
+)
+
+/**
+ * Item for the bookings list view.
+ */
+data class BookingListItem(
+    val id: String,
+    val jobId: String,
+    val providerPublicId: String,
+    val providerName: String,
+    val providerPhotoUrl: String?,
+    val providerPhone: String?,
+    val category: String,
+    val scheduledAt: String?,
+    val status: JobStatus
+)
+
+/**
+ * Full job details for the job status screen.
+ */
+data class JobDetail(
+    val id: Int,
+    val jobId: String,
+    val providerId: String,
+    val providerName: String,
+    val providerPhotoUrl: String?,
+    val providerPhone: String?,
+    val category: String,
+    val title: String,
+    val description: String?,
+    val scheduledAt: String?,
+    val status: JobStatus
 )
 
 enum class JobStatus {
@@ -136,7 +241,7 @@ enum class JobStatus {
 }
 
 private data class CreateJobRequestDto(
-    @SerializedName("provider_id") val providerId: Int,
+    @SerializedName("provider_id") val providerId: String,
     @SerializedName("provider_name") val providerName: String,
     @SerializedName("category") val category: String,
     @SerializedName("description") val description: String,
@@ -148,10 +253,33 @@ private data class CreateJobRequestDto(
 )
 
 private data class CreateJobResponseDto(
-    @SerializedName("job_id") val jobId: String?,
+    @SerializedName("id") val id: Int?,
+    @SerializedName("public_id") val publicId: String?,  // URL-safe ID - use this for matching
+    @SerializedName("job_id") val jobId: String?,  // Display format (HB000001)
     @SerializedName("status") val status: String?,
     @SerializedName("scheduled_at") val scheduledAt: String?,
-    @SerializedName("message") val message: String?
+    @SerializedName("title") val title: String?,
+    @SerializedName("description") val description: String?,
+    @SerializedName("provider") val provider: JobProviderDto?
+) {
+    // For backwards compat, we derive message from status
+    val message: String?
+        get() = when (status?.lowercase()) {
+            "requested" -> "Ombi lako linasubiri jibu."
+            "accepted" -> "Mtoa huduma amekubali ombi lako."
+            "in_progress" -> "Huduma inaendelea."
+            "completed" -> "Huduma imekamilika."
+            "cancelled" -> "Ombi limefutwa."
+            else -> null
+        }
+}
+
+private data class JobProviderDto(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("phone") val phone: String?,
+    @SerializedName("photo_url") val photoUrl: String?,
+    @SerializedName("category") val category: String
 )
 
 fun buildScheduledAt(dateInput: String, timeInput: String): String? {

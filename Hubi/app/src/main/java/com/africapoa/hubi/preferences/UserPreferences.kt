@@ -128,7 +128,7 @@ class UserPreferences(context: Context) {
     /**
      * Set all auth-related data at once after successful login
      */
-    suspend fun setAuthData(token: String, refreshToken: String? = null, userId: String, phoneNumber: String, name: String? = null, email: String? = null, photoUrl: String? = null, role: String? = null) {
+    suspend fun setAuthData(token: String, refreshToken: String? = null, userId: String, phoneNumber: String, name: String? = null, email: String? = null, photoUrl: String? = null, coverPhotoUrl: String? = null, role: String? = null) {
         dataStore.edit { prefs ->
             prefs[AUTH_TOKEN] = token
             prefs[USER_ID] = userId
@@ -146,6 +146,9 @@ class UserPreferences(context: Context) {
             }
             if (photoUrl != null) {
                 prefs[PHOTO_URL] = photoUrl
+            }
+            if (coverPhotoUrl != null) {
+                prefs[COVER_PHOTO_URL] = coverPhotoUrl
             }
             if (role != null) {
                 prefs[ROLE] = role

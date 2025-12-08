@@ -1,9 +1,14 @@
 package com.africapoa.hubi
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,9 +42,12 @@ import com.africapoa.hubi.preferences.UserProfile
 import com.africapoa.hubi.ui.theme.HubiTheme
 import com.africapoa.hubi.utils.Lang
 import com.africapoa.hubi.viewmodel.MainViewModel
+import com.africapoa.hubi.services.WebSocketService
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import androidx.core.graphics.toColorInt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 
 class MainActivity : ComponentActivity() {
 
@@ -50,6 +58,9 @@ class MainActivity : ComponentActivity() {
     private val _serviceImageUploadingCount = mutableStateOf(0)
     // Trigger to refresh images after upload completes
     private val _serviceImageUploadTrigger = mutableStateOf(0L)
+    // Profile/cover photo upload state
+    private val _isUploadingProfilePhoto = mutableStateOf(false)
+    private val _isUploadingCoverPhoto = mutableStateOf(false)
 
     // ==================== Service Image State (legacy, to be migrated) ====================
     private val _pendingImageTarget = mutableStateOf<Pair<Int, Int>?>(null)
@@ -68,6 +79,30 @@ class MainActivity : ComponentActivity() {
         } ?: Log.d("MainActivity", "No image selected (URI was null)")
     }
 
+    // ==================== Notification Permission ====================
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        Log.d("MainActivity", "Notification permission granted: $isGranted")
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            when {
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED -> {
+                    Log.d("MainActivity", "Notification permission already granted")
+                }
+                else -> {
+                    Log.d("MainActivity", "Requesting notification permission")
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
+
     // ==================== Lifecycle ====================
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,34 +110,47 @@ class MainActivity : ComponentActivity() {
 
         MapLibre.getInstance(applicationContext)
 
+        // Request notification permission for Android 13+
+        requestNotificationPermission()
+
         // Initialize MediaManager (must be before setContent for activity result registration)
         val userPreferencesForMedia = UserPreferences(applicationContext)
         mediaManager = MediaManager(this, userPreferencesForMedia)
 
-        // Set up callback to trigger image refresh after service image upload
+        // Set up callback to track upload state for all image types
         mediaManager.setCallback(object : MediaManager.MediaCallback {
             override fun onUploadStarted(type: MediaManager.ImageType) {
-                if (type == MediaManager.ImageType.SERVICE) {
-                    // Immediately show placeholder when upload starts
-                    _serviceImageUploadingCount.value++
+                when (type) {
+                    MediaManager.ImageType.SERVICE -> _serviceImageUploadingCount.value++
+                    MediaManager.ImageType.PROFILE -> _isUploadingProfilePhoto.value = true
+                    MediaManager.ImageType.COVER -> _isUploadingCoverPhoto.value = true
                 }
             }
             override fun onUploadSuccess(type: MediaManager.ImageType, imageUrl: String) {
-                if (type == MediaManager.ImageType.SERVICE) {
-                    _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
-                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                when (type) {
+                    MediaManager.ImageType.SERVICE -> {
+                        _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
+                        _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                    }
+                    MediaManager.ImageType.PROFILE -> _isUploadingProfilePhoto.value = false
+                    MediaManager.ImageType.COVER -> _isUploadingCoverPhoto.value = false
                 }
             }
             override fun onUploadFailure(type: MediaManager.ImageType, error: String) {
-                if (type == MediaManager.ImageType.SERVICE) {
-                    _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
-                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                when (type) {
+                    MediaManager.ImageType.SERVICE -> {
+                        _serviceImageUploadingCount.value = maxOf(0, _serviceImageUploadingCount.value - 1)
+                        _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                    }
+                    MediaManager.ImageType.PROFILE -> _isUploadingProfilePhoto.value = false
+                    MediaManager.ImageType.COVER -> _isUploadingCoverPhoto.value = false
                 }
             }
             override fun onCropCancelled(type: MediaManager.ImageType) {
-                if (type == MediaManager.ImageType.SERVICE) {
-                    // User cancelled, no upload started
-                    _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                when (type) {
+                    MediaManager.ImageType.SERVICE -> _serviceImageUploadTrigger.value = System.currentTimeMillis()
+                    MediaManager.ImageType.PROFILE -> _isUploadingProfilePhoto.value = false
+                    MediaManager.ImageType.COVER -> _isUploadingCoverPhoto.value = false
                 }
             }
         })
@@ -144,6 +192,19 @@ class MainActivity : ComponentActivity() {
                     isLoggedIn = false
                 )
 
+                // Keep AuthTokenHolder in sync with user profile
+                LaunchedEffect(safeUserProfile.authToken, safeUserProfile.refreshToken) {
+                    com.africapoa.hubi.utils.AuthTokenHolder.token = safeUserProfile.authToken
+                    com.africapoa.hubi.utils.AuthTokenHolder.refreshToken = safeUserProfile.refreshToken
+                    // Set up callback to persist refreshed tokens
+                    com.africapoa.hubi.utils.AuthTokenHolder.onTokensRefreshed = { accessToken, refreshToken ->
+                        scope.launch {
+                            userPreferences.setAuthToken(accessToken)
+                            userPreferences.setRefreshToken(refreshToken)
+                        }
+                    }
+                }
+
                 // ==================== Navigation Events ====================
 
                 // Handle OTP navigation event from ViewModel
@@ -161,22 +222,62 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // Initialize location database on login
+                // Initialize location database and register FCM token on login
                 LaunchedEffect(safeUserProfile.isLoggedIn) {
                     if (safeUserProfile.isLoggedIn) {
                         viewModel.initializeLocationDatabase()
+                        // Register FCM token for push notifications
+                        com.africapoa.hubi.services.FcmTokenManager.registerToken(applicationContext)
+                    }
+                }
+
+                // WebSocket & foreground state lifecycle management
+                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                androidx.compose.runtime.DisposableEffect(lifecycleOwner, safeUserProfile.authToken) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        val token = safeUserProfile.authToken
+                        when (event) {
+                            Lifecycle.Event.ON_START -> {
+                                Log.d("MainActivity", "App resumed")
+                                com.africapoa.hubi.services.NotificationHelper.setAppForeground(true)
+                                if (!token.isNullOrBlank()) {
+                                    WebSocketService.connect(token)
+                                }
+                            }
+                            Lifecycle.Event.ON_STOP -> {
+                                Log.d("MainActivity", "App paused")
+                                com.africapoa.hubi.services.NotificationHelper.setAppForeground(false)
+                                WebSocketService.disconnect()
+                            }
+                            else -> {}
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    // Set initial state and connect if already started
+                    if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                        com.africapoa.hubi.services.NotificationHelper.setAppForeground(true)
+                        safeUserProfile.authToken?.let {
+                            if (it.isNotBlank()) {
+                                WebSocketService.connect(it)
+                            }
+                        }
+                    }
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
                     }
                 }
 
                 // Auto-navigate based on login state (only after profile loaded)
+                // Note: Allow viewing provider profiles via deep links without login
                 LaunchedEffect(userProfile?.isLoggedIn) {
                     val profile = userProfile ?: return@LaunchedEffect // Still loading
                     val currentRoute = navController.currentDestination?.route
+                    val isPublicRoute = currentRoute?.startsWith("provider/") == true
                     if (profile.isLoggedIn && currentRoute in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION)) {
                         navController.navigate(HubiRoutes.DISCOVER) {
                             popUpTo(HubiRoutes.LOGIN) { inclusive = true }
                         }
-                    } else if (!profile.isLoggedIn && currentRoute !in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION, null)) {
+                    } else if (!profile.isLoggedIn && !isPublicRoute && currentRoute !in listOf(HubiRoutes.LOGIN, HubiRoutes.OTP_VERIFICATION, null)) {
                         navController.navigate(HubiRoutes.LOGIN) {
                             popUpTo(0) { inclusive = true }
                         }
@@ -187,6 +288,9 @@ class MainActivity : ComponentActivity() {
                 val selectedServiceImages by _selectedServiceImages
                 val serviceImageUploadingCount by _serviceImageUploadingCount
                 val serviceImageUploadTrigger by _serviceImageUploadTrigger
+                // Profile/cover photo upload state
+                val isUploadingProfilePhoto by _isUploadingProfilePhoto
+                val isUploadingCoverPhoto by _isUploadingCoverPhoto
 
                 // ==================== Logout Handler (needs NavController) ====================
                 val handleLogout: () -> Unit = {
@@ -235,8 +339,10 @@ class MainActivity : ComponentActivity() {
                     },
                     // Profile photo with cropping (via MediaManager)
                     onPickProfilePhoto = { mediaManager.pickProfilePhoto() },
+                    isUploadingProfilePhoto = isUploadingProfilePhoto,
                     // Cover photo with cropping (via MediaManager)
                     onPickCoverPhoto = { mediaManager.pickCoverPhoto() },
+                    isUploadingCoverPhoto = isUploadingCoverPhoto,
                     // Service portfolio photo (via MediaManager)
                     onPickServicePortfolioPhoto = { serviceOfferingId ->
                         mediaManager.pickServicePhoto(serviceOfferingId)

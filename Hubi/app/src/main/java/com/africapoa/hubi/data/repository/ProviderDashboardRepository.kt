@@ -5,9 +5,13 @@ import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.data.dto.AcceptRejectRequestDto
 import com.africapoa.hubi.data.dto.AcceptRejectResponseDto
 import com.africapoa.hubi.data.dto.BookingRequestDto
+import com.africapoa.hubi.data.dto.ProviderJobDto
 import com.africapoa.hubi.data.dto.ProviderStatsDto
+import com.africapoa.hubi.data.dto.UpdateJobStatusRequestDto
+import com.africapoa.hubi.data.dto.UpdateJobStatusResponseDto
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.utils.get
+import com.africapoa.hubi.utils.patch
 import com.africapoa.hubi.utils.post
 import com.africapoa.hubi.utils.hubiHeaders
 import com.google.gson.Gson
@@ -117,6 +121,62 @@ class ProviderDashboardRepository(private val context: Context) {
                 ))
             )
             val result = gson.fromJson(response, AcceptRejectResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Get provider's jobs (accepted, in_progress, completed)
+     * @param status Filter by status: "active", "accepted", "in_progress", "completed", "all"
+     */
+    suspend fun getProviderJobs(status: String = "active"): Result<List<ProviderJobDto>> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val response = get(
+                "${BuildConfig.API_URL}/v1/provider/jobs?status=$status",
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val type = object : TypeToken<List<ProviderJobDto>>() {}.type
+            val jobs = gson.fromJson<List<ProviderJobDto>>(response, type)
+            Result.success(jobs ?: emptyList())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Update job status (accepted -> in_progress -> completed)
+     */
+    suspend fun updateJobStatus(jobId: Int, newStatus: String): Result<UpdateJobStatusResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val requestBody = UpdateJobStatusRequestDto(status = newStatus)
+            val jsonBody = gson.toJson(requestBody)
+
+            val response = patch(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/status",
+                jsonBody,
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, UpdateJobStatusResponseDto::class.java)
             Result.success(result)
         } catch (e: Exception) {
             Result.failure(e)

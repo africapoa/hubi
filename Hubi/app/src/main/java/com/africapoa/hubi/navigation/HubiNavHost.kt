@@ -3,22 +3,29 @@ package com.africapoa.hubi.navigation
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.africapoa.hubi.data.DiscoveryRepository
 import com.africapoa.hubi.data.DiscoveryResult
 import com.africapoa.hubi.data.ServiceOfferingCreateResponse
 import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.preferences.UserProfile
 import com.africapoa.hubi.ui.screens.*
+import com.africapoa.hubi.viewmodel.MainViewModel
 
 /**
  * Main navigation host for the Hubi app.
@@ -50,8 +57,10 @@ fun HubiNavHost(
     onRoleUpdated: (String) -> Unit,
     // Profile photo
     onPickProfilePhoto: () -> Unit,
+    isUploadingProfilePhoto: Boolean = false,
     // Cover photo
     onPickCoverPhoto: () -> Unit,
+    isUploadingCoverPhoto: Boolean = false,
     // Service portfolio photo (takes service offering ID)
     onPickServicePortfolioPhoto: (Int) -> Unit = {},
     // Service image upload state
@@ -133,7 +142,7 @@ fun HubiNavHost(
             route = HubiRoutes.MAP,
             arguments = HubiRoutes.mapArgs
         ) { backStackEntry ->
-            val providerId = backStackEntry.arguments?.getString("providerId")?.toIntOrNull()
+            val providerId = backStackEntry.arguments?.getString("providerId")
             val areaName = backStackEntry.arguments?.getString("areaName")
 
             MapScreen(
@@ -156,77 +165,190 @@ fun HubiNavHost(
             arguments = HubiRoutes.providerProfileArgs,
             deepLinks = HubiRoutes.providerProfileDeepLinks
         ) { backStackEntry ->
-            val providerId = backStackEntry.arguments?.getInt("providerId") ?: return@composable
+            val providerId = backStackEntry.arguments?.getString("providerId") ?: return@composable
 
-            // Find provider from discovery data
-            val provider = discoveryState.dataOrNull()?.providers?.find { it.id == providerId }
+            // Find provider from discovery data first
+            val cachedProvider = discoveryState.dataOrNull()?.providers?.find { it.id == providerId }
 
-            if (provider == null) {
-                // TODO: Fetch provider from API if not in discovery cache
-                Log.w("HubiNavHost", "Provider $providerId not found in cache")
-                navController.popBackStack()
-                return@composable
+            // State for fetched provider
+            var fetchedProvider by remember(providerId) { mutableStateOf<ServiceProvider?>(null) }
+            var isLoading by remember(providerId) { mutableStateOf(cachedProvider == null) }
+            var hasError by remember(providerId) { mutableStateOf(false) }
+
+            // Fetch provider if not in cache
+            LaunchedEffect(providerId, cachedProvider) {
+                if (cachedProvider == null && fetchedProvider == null && !hasError) {
+                    isLoading = true
+                    Log.d("HubiNavHost", "Fetching provider $providerId from API...")
+                    val result = DiscoveryRepository.fetchProviderById(providerId)
+                    if (result != null) {
+                        fetchedProvider = result
+                        Log.d("HubiNavHost", "Provider $providerId fetched successfully")
+                    } else {
+                        hasError = true
+                        Log.w("HubiNavHost", "Provider $providerId not found")
+                    }
+                    isLoading = false
+                }
             }
 
-            ProviderProfileScreen(
-                provider = provider,
-                onBackClick = { navController.popBackStack() },
-                onBookClick = { navController.navigate(HubiRoutes.book(providerId)) },
-                onCallClick = {
-                    provider.phoneNumber?.let { phone ->
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
-                        context.startActivity(intent)
+            val provider = cachedProvider ?: fetchedProvider
+
+            when {
+                isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
                 }
-            )
+                provider != null -> {
+                    ProviderProfileScreen(
+                        provider = provider,
+                        onBackClick = { navController.popBackStack() },
+                        onBookClick = { navController.navigate(HubiRoutes.book(providerId)) },
+                        onCallClick = {
+                            provider.phoneNumber?.let { phone ->
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+                                context.startActivity(intent)
+                            }
+                        }
+                    )
+                }
+                else -> {
+                    // Provider not found - navigate back
+                    LaunchedEffect(Unit) {
+                        navController.popBackStack()
+                    }
+                }
+            }
         }
 
         composable(
             route = HubiRoutes.BOOK,
             arguments = HubiRoutes.bookArgs
         ) { backStackEntry ->
-            val providerId = backStackEntry.arguments?.getInt("providerId") ?: return@composable
-            val provider = discoveryState.dataOrNull()?.providers?.find { it.id == providerId }
+            val providerId = backStackEntry.arguments?.getString("providerId") ?: return@composable
 
-            if (provider == null) {
-                navController.popBackStack()
-                return@composable
+            // Find provider from discovery data first
+            val cachedProvider = discoveryState.dataOrNull()?.providers?.find { it.id == providerId }
+
+            // State for fetched provider
+            var fetchedProvider by remember(providerId) { mutableStateOf<ServiceProvider?>(null) }
+            var isLoading by remember(providerId) { mutableStateOf(cachedProvider == null) }
+            var hasError by remember(providerId) { mutableStateOf(false) }
+
+            // Fetch provider if not in cache
+            LaunchedEffect(providerId, cachedProvider) {
+                if (cachedProvider == null && fetchedProvider == null && !hasError) {
+                    isLoading = true
+                    val result = DiscoveryRepository.fetchProviderById(providerId)
+                    if (result != null) {
+                        fetchedProvider = result
+                    } else {
+                        hasError = true
+                    }
+                    isLoading = false
+                }
             }
 
-            // Track booking confirmation for navigation to job status
-            var pendingConfirmation by remember { mutableStateOf<BookingConfirmation?>(null) }
+            val provider = cachedProvider ?: fetchedProvider
 
-            BookProviderScreen(
-                provider = provider,
-                onBack = { navController.popBackStack() },
-                onBookingComplete = { _, confirmation ->
-                    // Navigate to job status with the job ID
-                    navController.navigate(HubiRoutes.jobStatus(confirmation.jobId)) {
-                        popUpTo(HubiRoutes.DISCOVER)
+            when {
+                isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
-                },
-                onViewMap = { selectedProvider ->
-                    navController.navigate(HubiRoutes.map(providerId = selectedProvider.id, areaName = selectedProvider.areaName))
-                },
-                userName = userProfile.name,
-                userPhone = userProfile.phone
-            )
+                }
+                provider != null -> {
+                    BookProviderScreen(
+                        provider = provider,
+                        onBack = { navController.popBackStack() },
+                        onBookingComplete = { _, confirmation ->
+                            // Navigate to job status with the job ID
+                            navController.navigate(HubiRoutes.jobStatus(confirmation.jobId)) {
+                                popUpTo(HubiRoutes.DISCOVER)
+                            }
+                        },
+                        onViewMap = { selectedProvider ->
+                            navController.navigate(HubiRoutes.map(providerId = selectedProvider.id, areaName = selectedProvider.areaName))
+                        },
+                        userName = userProfile.name,
+                        userPhone = userProfile.phone
+                    )
+                }
+                else -> {
+                    LaunchedEffect(Unit) {
+                        navController.popBackStack()
+                    }
+                }
+            }
         }
 
         composable(
             route = HubiRoutes.JOB_STATUS,
-            arguments = HubiRoutes.jobStatusArgs
+            arguments = HubiRoutes.jobStatusArgs,
+            deepLinks = HubiRoutes.jobStatusDeepLinks
         ) { backStackEntry ->
             val jobId = backStackEntry.arguments?.getString("jobId") ?: return@composable
 
-            // TODO: Fetch job details from API using jobId
-            // For now, we need to pass the data differently or fetch it
-            // This is a limitation - we may need to store active job in a ViewModel
+            var jobDetail by remember(jobId) { mutableStateOf<com.africapoa.hubi.data.booking.JobDetail?>(null) }
+            var isLoading by remember(jobId) { mutableStateOf(true) }
+            var hasError by remember(jobId) { mutableStateOf(false) }
 
-            // Temporary: Navigate back if we don't have job data
-            // In a real implementation, JobStatusScreen would fetch by jobId
-            Log.w("HubiNavHost", "JobStatus screen needs refactoring to fetch by jobId: $jobId")
-            navController.popBackStack()
+            LaunchedEffect(jobId) {
+                isLoading = true
+                val detail = com.africapoa.hubi.data.booking.BookingRepository.fetchJobById(jobId)
+                if (detail != null) {
+                    jobDetail = detail
+                } else {
+                    hasError = true
+                    Log.w("HubiNavHost", "Job $jobId not found")
+                }
+                isLoading = false
+            }
+
+            when {
+                isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                jobDetail != null -> {
+                    val detail = jobDetail!!
+                    // Convert JobDetail to ServiceProvider for JobStatusScreen
+                    val provider = ServiceProvider(
+                        id = detail.providerId,
+                        name = detail.providerName,
+                        category = detail.category,
+                        since = "",
+                        distanceKm = 0.0,
+                        travelTimeMinutes = 0,
+                        isOpenNow = true,
+                        rating = 0.0,
+                        imageUrl = detail.providerPhotoUrl,
+                        phoneNumber = detail.providerPhone
+                    )
+                    val confirmation = com.africapoa.hubi.data.booking.BookingConfirmation(
+                        jobId = detail.jobId,
+                        status = detail.status,
+                        providerName = detail.providerName,
+                        scheduledAt = detail.scheduledAt,
+                        message = null
+                    )
+                    JobStatusScreen(
+                        provider = provider,
+                        initialConfirmation = confirmation,
+                        onBack = { navController.popBackStack() },
+                        onViewOnMap = {
+                            navController.navigate(HubiRoutes.map(providerId = detail.providerId))
+                        }
+                    )
+                }
+                else -> {
+                    LaunchedEffect(Unit) {
+                        navController.popBackStack()
+                    }
+                }
+            }
         }
 
         // ==================== Profile Section ====================
@@ -235,11 +357,13 @@ fun HubiNavHost(
             ProfileScreen(
                 userName = userProfile.name.ifBlank { "Mtumiaji wa Hubi" },
                 userEmail = userProfile.email.ifBlank { userProfile.phone },
-                userPhotoUrl = userProfile.photoUrl,
-                userCoverPhotoUrl = userProfile.coverPhotoUrl,
+                userPhotoUrl = MainViewModel.toFullUrl(userProfile.photoUrl),
+                userCoverPhotoUrl = MainViewModel.toFullUrl(userProfile.coverPhotoUrl),
                 userRole = userProfile.role,
                 userPreferences = userPreferences,
                 currentLanguage = currentLanguage,
+                isUploadingProfilePhoto = isUploadingProfilePhoto,
+                isUploadingCoverPhoto = isUploadingCoverPhoto,
                 onProviderDashboard = {
                     navController.navigate(HubiRoutes.PROVIDER_DASHBOARD)
                 },
@@ -278,10 +402,30 @@ fun HubiNavHost(
         }
 
         composable(HubiRoutes.MY_BOOKINGS) {
-            // TODO: Fetch real bookings from BookingRepository
-            // For now, show empty state until backend endpoint is implemented
+            var bookings by remember { mutableStateOf<List<BookingItem>>(emptyList()) }
+            var isLoading by remember { mutableStateOf(true) }
+
+            LaunchedEffect(Unit) {
+                isLoading = true
+                val items = com.africapoa.hubi.data.booking.BookingRepository.fetchBookings()
+                bookings = items.map { item ->
+                    BookingItem(
+                        id = item.id,
+                        jobId = item.jobId,
+                        providerName = item.providerName,
+                        providerPhotoUrl = item.providerPhotoUrl,
+                        category = item.category,
+                        scheduledDate = item.scheduledAt?.take(10) ?: "Hakuna tarehe",
+                        price = "Bei inaulizika",
+                        status = item.status,
+                        providerPhone = item.providerPhone
+                    )
+                }
+                isLoading = false
+            }
+
             MyBookingsScreen(
-                bookings = emptyList(),
+                bookings = bookings,
                 onBookingClick = { booking ->
                     navController.navigate(HubiRoutes.jobStatus(booking.jobId))
                 },
@@ -303,9 +447,7 @@ fun HubiNavHost(
             FavoritesScreen(
                 onBack = { navController.popBackStack() },
                 onProviderClick = { providerId ->
-                    providerId.toIntOrNull()?.let { id ->
-                        navController.navigate(HubiRoutes.providerProfile(id))
-                    }
+                    navController.navigate(HubiRoutes.providerProfile(providerId))
                 }
             )
         }
@@ -336,7 +478,14 @@ fun HubiNavHost(
                     Log.d("HubiNavHost", "Navigate to earnings")
                 },
                 onNavigateToServices = { navController.navigate(HubiRoutes.MY_SERVICES) },
-                onNavigateToProfile = { navController.navigate(HubiRoutes.PROFILE) }
+                onNavigateToProfile = { navController.navigate(HubiRoutes.PROFILE) },
+                onNavigateToJobs = { navController.navigate(HubiRoutes.PROVIDER_JOBS) }
+            )
+        }
+
+        composable(HubiRoutes.PROVIDER_JOBS) {
+            ProviderJobsScreen(
+                onBack = { navController.popBackStack() }
             )
         }
 

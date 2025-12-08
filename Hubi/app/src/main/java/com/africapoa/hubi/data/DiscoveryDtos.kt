@@ -16,7 +16,7 @@ data class DiscoveryAreaDto(
 )
 
 data class DiscoveryProviderDto(
-    val id: Int,
+    val id: String,
     val name: String,
     val category: String,
     val since: String,
@@ -29,6 +29,7 @@ data class DiscoveryProviderDto(
     @SerializedName("area_name") val areaName: String?,
     @SerializedName("image_key") val imageKey: String?,
     @SerializedName("image_url") val imageUrl: String?,
+    @SerializedName("cover_photo_url") val coverPhotoUrl: String?,
     @SerializedName("latitude") val latitude: Double?,
     @SerializedName("longitude") val longitude: Double?,
     @SerializedName("phone_number") val phoneNumber: String?,

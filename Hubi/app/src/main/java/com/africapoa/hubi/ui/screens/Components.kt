@@ -44,21 +44,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.utils.Lang
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.africapoa.hubi.services.NotificationHelper
 
 @Composable
 fun BottomNavigationBar(
     selectedTab: Int = 0,
     onTabSelected: (Int) -> Unit = {}
 ) {
+    val badgeCounts by NotificationHelper.badgeCounts.collectAsState()
+
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 8.dp
@@ -75,14 +83,36 @@ fun BottomNavigationBar(
             selected = selectedTab == 1,
             onClick = { onTabSelected(1) }
         )
+        // Bookings tab with badge
         NavigationBarItem(
-            icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = Lang.str("bottomNav.bookings")) },
+            icon = {
+                BadgedBox(
+                    badge = {
+                        if (badgeCounts.bookings > 0) {
+                            Badge { Text(badgeCounts.bookings.toString()) }
+                        }
+                    }
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = Lang.str("bottomNav.bookings"))
+                }
+            },
             label = { Text(Lang.str("bottomNav.bookings")) },
             selected = selectedTab == 2,
             onClick = { onTabSelected(2) }
         )
+        // Profile tab with badge (shows if bookings or dashboard has updates)
         NavigationBarItem(
-            icon = { Icon(Icons.Default.Person, contentDescription = Lang.str("bottomNav.profile")) },
+            icon = {
+                BadgedBox(
+                    badge = {
+                        if (badgeCounts.profile > 0) {
+                            Badge { Text(badgeCounts.profile.toString()) }
+                        }
+                    }
+                ) {
+                    Icon(Icons.Default.Person, contentDescription = Lang.str("bottomNav.profile"))
+                }
+            },
             label = { Text(Lang.str("bottomNav.profile")) },
             selected = selectedTab == 3,
             onClick = { onTabSelected(3) }
@@ -192,21 +222,13 @@ fun ProviderCard(
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Rounded square image with border and shadow
-            Surface(
-                modifier = Modifier.size(80.dp),
-                shape = RoundedCornerShape(12.dp),
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                AsyncImage(
-                    model = provider.imageUrl,
-                    contentDescription = provider.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    error = painterResource(R.drawable.hubi),
-                    placeholder = painterResource(R.drawable.hubi)
-                )
-            }
+            Avatar(
+                imageUrl = provider.imageUrl,
+                size = 80.dp,
+                shape = AvatarShape.Rounded,
+                borderWidth = 1.dp,
+                borderColor = MaterialTheme.colorScheme.outlineVariant
+            )
 
             Column(
                 modifier = Modifier.weight(1f),

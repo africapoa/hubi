@@ -37,7 +37,7 @@ private const val TAG = "MapRenderer"
 @Composable
 fun MapLibreBackground(
     providers: List<ServiceProvider>,
-    selectedProviderId: Int?,
+    selectedProviderId: String?,
     userLocation: LatLng?,
     routeGeometry: LineString?,
     isPlaceholderRoute: Boolean,
@@ -102,8 +102,7 @@ fun MapLibreBackground(
             val screenPoint = map.projection.toScreenLocation(point)
             val features = map.queryRenderedFeatures(screenPoint, PROVIDER_LAYER_ID)
             val providerId = features.firstOrNull()
-                ?.getNumberProperty(PROVIDER_ID_PROPERTY)
-                ?.toInt()
+                ?.getStringProperty(PROVIDER_ID_PROPERTY)
             val provider = providers.firstOrNull { it.id == providerId }
             if (provider != null) {
                 onMarkerSelected(provider)

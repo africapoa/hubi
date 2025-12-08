@@ -6,21 +6,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import coil.compose.SubcomposeAsyncImage
+import com.africapoa.hubi.ui.theme.Blue200
+import com.africapoa.hubi.ui.theme.Blue300
+import com.africapoa.hubi.ui.theme.Gray300
+import com.africapoa.hubi.ui.theme.Gray400
 
 /**
  * Atomic UI Components - Reusable building blocks for the Hubi app.
@@ -135,6 +140,41 @@ fun StatusBadge(
  */
 enum class AvatarShape { Circle, Rounded }
 
+/**
+ * Placeholder for avatars - shows a soft gradient background with a person icon.
+ * Much nicer than the harsh black logo.
+ */
+@Composable
+fun AvatarPlaceholder(
+    size: Dp,
+    shape: AvatarShape,
+    modifier: Modifier = Modifier
+) {
+    val clipShape = when (shape) {
+        AvatarShape.Circle -> CircleShape
+        AvatarShape.Rounded -> RoundedCornerShape(12.dp)
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(clipShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Gray300, Gray400)
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Person,
+            contentDescription = null,
+            modifier = Modifier.size(size * 0.6f),
+            tint = Color.White.copy(alpha = 0.85f)
+        )
+    }
+}
+
 @Composable
 fun Avatar(
     imageUrl: String?,
@@ -158,23 +198,23 @@ fun Avatar(
             border = BorderStroke(borderWidth, borderColor),
             shadowElevation = 2.dp
         ) {
-            AsyncImage(
+            SubcomposeAsyncImage(
                 model = imageUrl,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                error = painterResource(R.drawable.hubi),
-                placeholder = painterResource(R.drawable.hubi)
+                loading = { AvatarPlaceholder(size, shape) },
+                error = { AvatarPlaceholder(size, shape) }
             )
         }
     } else {
-        AsyncImage(
+        SubcomposeAsyncImage(
             model = imageUrl,
             contentDescription = null,
             modifier = surfaceModifier.clip(clipShape),
             contentScale = ContentScale.Crop,
-            error = painterResource(R.drawable.hubi),
-            placeholder = painterResource(R.drawable.hubi)
+            loading = { AvatarPlaceholder(size, shape) },
+            error = { AvatarPlaceholder(size, shape) }
         )
     }
 }

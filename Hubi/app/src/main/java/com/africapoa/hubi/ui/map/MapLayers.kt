@@ -51,7 +51,7 @@ fun updateProviderLayer(
         val lng = provider.longitude
         if (lat != null && lng != null) {
             Feature.fromGeometry(Point.fromLngLat(lng, lat)).apply {
-                addNumberProperty(PROVIDER_ID_PROPERTY, provider.id)
+                addStringProperty(PROVIDER_ID_PROPERTY, provider.id)
                 addStringProperty(PROVIDER_NAME_PROPERTY, provider.name)
             }
         } else {
@@ -97,7 +97,7 @@ fun updateProviderLayer(
 fun updateSelectionIndicator(
     style: Style,
     providers: List<ServiceProvider>,
-    selectedProviderId: Int?
+    selectedProviderId: String?
 ) {
     val selectedProvider = providers.firstOrNull { it.id == selectedProviderId }
     val feature = selectedProvider?.let { provider ->
@@ -235,7 +235,7 @@ fun updateRouteLayer(
 fun updateCamera(
     map: MapLibreMap,
     providers: List<ServiceProvider>,
-    selectedProviderId: Int?
+    selectedProviderId: String?
 ) {
     val target = providers.firstOrNull { it.id == selectedProviderId }
         ?.let { provider ->

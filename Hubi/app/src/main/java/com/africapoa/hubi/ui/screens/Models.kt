@@ -29,7 +29,7 @@ data class ProviderSubService(
 )
 
 data class ServiceProvider(
-    val id: Int,
+    val id: String,  // public_id for URL-safe references
     val name: String,
     val category: String,
     val since: String,

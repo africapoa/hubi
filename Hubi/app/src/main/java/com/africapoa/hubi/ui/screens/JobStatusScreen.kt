@@ -1,7 +1,6 @@
 package com.africapoa.hubi.ui.screens
 
-import android.content.Intent
-import android.net.Uri
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,19 +18,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.africapoa.hubi.R
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.ui.map.launchDialer
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.JobStatus
+import com.africapoa.hubi.services.WebSocketService
+import com.africapoa.hubi.services.WebSocketEventType
+import com.africapoa.hubi.services.NotificationHelper
 import com.africapoa.hubi.ui.theme.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -51,6 +50,12 @@ fun JobStatusScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    // Dismiss any notification for this job when screen is opened
+    LaunchedEffect(initialConfirmation.jobId) {
+        NotificationHelper.dismissJobNotification(context, initialConfirmation.jobId)
+    }
+
+    // Initial refresh after a short delay
     LaunchedEffect(initialConfirmation.jobId) {
         delay(4_000)
         refreshJobStatus(
@@ -63,6 +68,42 @@ fun JobStatusScreen(
             },
             onLoading = { isRefreshing = it }
         )
+    }
+
+    // Listen for WebSocket events to auto-refresh
+    LaunchedEffect(initialConfirmation.jobId) {
+        WebSocketService.events.collect { event ->
+            if (event.type != WebSocketEventType.JOB_STATUS_CHANGED) return@collect
+
+            // Backend sends multiple ID formats - check all of them
+            val eventPublicId = event.data["public_id"]?.toString()
+            val eventFormattedId = event.data["formatted_job_id"]?.toString()
+            val eventNumericId = event.data["job_id"]?.toString()
+            val ourJobId = initialConfirmation.jobId
+
+            Log.d("JobStatusScreen", "WebSocket event: public_id=$eventPublicId, formatted=$eventFormattedId, numeric=$eventNumericId, ourJobId=$ourJobId")
+
+            // Match against any ID format (handles old bookings with HB format and new with public_id)
+            val isMatch = ourJobId == eventPublicId ||
+                          ourJobId == eventFormattedId ||
+                          ourJobId == eventNumericId
+
+            if (isMatch) {
+                Log.d("JobStatusScreen", "Auto-refreshing due to WebSocket event match")
+                refreshJobStatus(
+                    coroutineScope = coroutineScope,
+                    jobId = initialConfirmation.jobId,
+                    providerName = provider.name,
+                    onResult = { confirmation ->
+                        confirmation?.let {
+                            currentStatus = it
+                            lastError = null
+                        }
+                    },
+                    onLoading = { isRefreshing = it }
+                )
+            }
+        }
     }
 
     Scaffold(
@@ -119,15 +160,10 @@ fun JobStatusScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AsyncImage(
-                        model = provider.imageUrl,
-                        contentDescription = provider.name,
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                        error = painterResource(R.drawable.hubi),
-                        placeholder = painterResource(R.drawable.hubi)
+                    Avatar(
+                        imageUrl = provider.imageUrl,
+                        size = 64.dp,
+                        shape = AvatarShape.Circle
                     )
 
                     Column(modifier = Modifier.weight(1f)) {

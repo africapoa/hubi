@@ -13,7 +13,7 @@ import androidx.navigation.navDeepLink
  */
 object HubiRoutes {
     // Base deep link URIs
-    private const val HTTPS_BASE = "https://hubi.co.tz"
+    private const val HTTPS_BASE = "https://hubi.africapoa.com"
     private const val APP_BASE = "hubi://"
 
     // ==================== Auth Flow ====================
@@ -29,7 +29,7 @@ object HubiRoutes {
     const val DISCOVER = "discover"
 
     const val MAP = "map?providerId={providerId}&areaName={areaName}"
-    fun map(providerId: Int? = null, areaName: String? = null): String {
+    fun map(providerId: String? = null, areaName: String? = null): String {
         val params = mutableListOf<String>()
         providerId?.let { params.add("providerId=$it") }
         areaName?.let { params.add("areaName=$it") }
@@ -50,27 +50,32 @@ object HubiRoutes {
 
     // Deep-linkable: Provider Profile
     const val PROVIDER_PROFILE = "provider/{providerId}"
-    fun providerProfile(providerId: Int) = "provider/$providerId"
+    fun providerProfile(providerId: String) = "provider/$providerId"
     val providerProfileArgs = listOf(
-        navArgument("providerId") { type = NavType.IntType }
+        navArgument("providerId") { type = NavType.StringType }
     )
     val providerProfileDeepLinks = listOf(
         navDeepLink { uriPattern = "$HTTPS_BASE/provider/{providerId}" },
+        navDeepLink { uriPattern = "$HTTPS_BASE/p/{providerId}" },
         navDeepLink { uriPattern = "${APP_BASE}provider/{providerId}" }
     )
 
     // Book Provider (requires providerId)
     const val BOOK = "book/{providerId}"
-    fun book(providerId: Int) = "book/$providerId"
+    fun book(providerId: String) = "book/$providerId"
     val bookArgs = listOf(
-        navArgument("providerId") { type = NavType.IntType }
+        navArgument("providerId") { type = NavType.StringType }
     )
 
-    // Job Status (requires jobId)
+    // Job Status (requires jobId) - Deep-linkable
     const val JOB_STATUS = "job/{jobId}"
     fun jobStatus(jobId: String) = "job/$jobId"
     val jobStatusArgs = listOf(
         navArgument("jobId") { type = NavType.StringType }
+    )
+    val jobStatusDeepLinks = listOf(
+        navDeepLink { uriPattern = "$HTTPS_BASE/j/{jobId}" },
+        navDeepLink { uriPattern = "${APP_BASE}job/{jobId}" }
     )
 
     // ==================== Profile Section ====================
@@ -88,6 +93,7 @@ object HubiRoutes {
     const val PROVIDER_DASHBOARD = "provider-dashboard"
     const val PROVIDER_REGISTRATION = "provider/register"
     const val MY_SERVICES = "provider/services"
+    const val PROVIDER_JOBS = "provider/jobs"
 
     // Deep-linkable: Edit Service
     const val EDIT_SERVICE = "provider/service/{serviceId}"

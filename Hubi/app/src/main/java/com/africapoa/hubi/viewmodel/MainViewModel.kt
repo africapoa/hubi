@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.data.DiscoveryRepository
 import com.africapoa.hubi.data.DiscoveryResult
 import com.africapoa.hubi.data.auth.AuthRepository
@@ -105,7 +106,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             phoneNumber = response.user.phoneNumber,
                             name = response.user.name,
                             email = response.user.email,
-                            photoUrl = response.user.photoUrl,
+                            photoUrl = toFullUrl(response.user.photoUrl),
+                            coverPhotoUrl = toFullUrl(response.user.coverPhotoUrl),
                             role = response.user.role
                         )
                         // Navigation handled by observing isLoggedIn in UI
@@ -212,5 +214,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "MainViewModel"
+
+        /**
+         * Convert a relative URL to a full URL using the API base URL.
+         * If the URL is already absolute (starts with http), return as-is.
+         * If null or blank, return null.
+         */
+        fun toFullUrl(relativeUrl: String?): String? {
+            if (relativeUrl.isNullOrBlank()) return null
+            if (relativeUrl.startsWith("http://") || relativeUrl.startsWith("https://")) {
+                return relativeUrl
+            }
+            val baseUrl = BuildConfig.API_URL.trimEnd('/')
+            val path = if (relativeUrl.startsWith("/")) relativeUrl else "/$relativeUrl"
+            return "$baseUrl$path"
+        }
     }
 }

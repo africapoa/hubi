@@ -108,7 +108,7 @@ import org.maplibre.geojson.LineString
  */
 
 private data class RouteRequestKey(
-    val providerId: Int,
+    val providerId: String,
     val userLatBucket: Double,
     val userLngBucket: Double
 )
@@ -120,14 +120,14 @@ fun MapScreen(
     onBack: () -> Unit,
     onProviderSelected: (ServiceProvider) -> Unit,
     onBookProvider: (ServiceProvider) -> Unit = {},
-    initialSelectedProviderId: Int? = null,
+    initialSelectedProviderId: String? = null,
     areaName: String? = null,
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var selectedProviderId by rememberSaveable(initialSelectedProviderId) {
-        mutableStateOf<Int?>(initialSelectedProviderId)
+        mutableStateOf<String?>(initialSelectedProviderId)
     }
     var showDetailSheet by rememberSaveable { mutableStateOf(false) }
     var sheetExpanded by rememberSaveable { mutableStateOf(false) }
