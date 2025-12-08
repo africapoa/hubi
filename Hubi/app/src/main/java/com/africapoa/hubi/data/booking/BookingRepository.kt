@@ -58,7 +58,8 @@ object BookingRepository {
             scheduledAt = scheduledAt,
             contactName = contactName,
             contactPhone = contactPhone,
-            selectedServices = selectedServices
+            selectedServices = selectedServices,
+            paymentMethod = paymentMethod
         )
     }
 
@@ -69,7 +70,11 @@ object BookingRepository {
             status = JobStatus.from(status),
             providerName = request.providerName,
             scheduledAt = scheduledAt ?: request.scheduledAt,
-            message = message ?: "Ombi lako limetumwa kwa ${request.providerName}."
+            message = message ?: "Ombi lako limetumwa kwa ${request.providerName}.",
+            paymentMethod = paymentMethod ?: request.paymentMethod,
+            platformFee = platformFee ?: 0,
+            platformFeeStatus = platformFeeStatus ?: "pending",
+            priceExpectation = priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0
         )
     }
 
@@ -91,7 +96,11 @@ object BookingRepository {
                 status = JobStatus.from(it.status),
                 providerName = it.provider?.name ?: providerName,
                 scheduledAt = it.scheduledAt,
-                message = it.message
+                message = it.message,
+                paymentMethod = it.paymentMethod ?: "cash",
+                platformFee = it.platformFee ?: 0,
+                platformFeeStatus = it.platformFeeStatus ?: "pending",
+                priceExpectation = it.priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0
             )
         }
     }
@@ -166,6 +175,57 @@ object BookingRepository {
             status = JobStatus.from(dto.status)
         )
     }
+
+    /**
+     * Client confirms job completion and submits rating.
+     */
+    suspend fun clientConfirmJob(
+        jobId: String,
+        rating: Int,
+        review: String? = null,
+        confirmedAmount: Int? = null
+    ): ClientConfirmResult {
+        val baseUrl = BuildConfig.API_URL.trimEnd('/')
+        val url = "$baseUrl/v1/jobs/$jobId/client-confirm"
+        val payload = gson.toJson(ClientConfirmRequestDto(
+            rating = rating,
+            review = review,
+            confirmedAmount = confirmedAmount
+        ))
+
+        val response = runCatching {
+            post(url, payload, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
+        }.getOrNull()
+
+        if (response.isNullOrBlank()) {
+            return ClientConfirmResult(
+                success = false,
+                message = "Haikuweza kuwasiliana na seva. Jaribu tena.",
+                paymentRequired = false
+            )
+        }
+
+        val dto = runCatching {
+            gson.fromJson(response, ClientConfirmResponseDto::class.java)
+        }.getOrNull()
+
+        return dto?.let {
+            ClientConfirmResult(
+                success = it.success,
+                message = it.message ?: "Kazi imethibitishwa.",
+                paymentRequired = it.paymentRequired,
+                paymentAmount = it.paymentAmount,
+                platformFee = it.platformFee
+            )
+        } ?: ClientConfirmResult(
+            success = false,
+            message = "Jibu lisilo sahihi kutoka seva.",
+            paymentRequired = false
+        )
+    }
 }
 
 data class CreateBookingRequest(
@@ -177,15 +237,37 @@ data class CreateBookingRequest(
     val scheduledAt: String?,
     val contactName: String?,
     val contactPhone: String?,
-    val selectedServices: List<String>? = null
+    val selectedServices: List<String>? = null,
+    val paymentMethod: String = "cash"  // "cash" or "mobile_money"
 )
+
+/**
+ * Calculate platform fee based on job price.
+ * Matches backend fee tiers:
+ * - Up to 100,000 TZS: 1,000 TZS
+ * - 100,001 - 200,000 TZS: 2,000 TZS
+ * - Above 200,000 TZS: 4,000 TZS
+ */
+fun calculatePlatformFee(jobPrice: Int): Int {
+    return when {
+        jobPrice <= 0 -> 0
+        jobPrice <= 100_000 -> 1_000
+        jobPrice <= 200_000 -> 2_000
+        else -> 4_000
+    }
+}
 
 data class BookingConfirmation(
     val jobId: String,
     val status: JobStatus,
     val providerName: String,
     val scheduledAt: String?,
-    val message: String?
+    val message: String?,
+    // Payment fields
+    val paymentMethod: String = "cash",
+    val platformFee: Int = 0,
+    val platformFeeStatus: String = "pending",
+    val priceExpectation: Int = 0
 )
 
 /**
@@ -224,16 +306,20 @@ enum class JobStatus {
     REQUESTED,
     ACCEPTED,
     IN_PROGRESS,
-    COMPLETED,
-    CANCELLED;
+    PROVIDER_COMPLETED,  // Provider marked complete, awaiting client confirmation
+    COMPLETED,           // Client confirmed
+    CANCELLED,
+    DISPUTED;            // Client reported an issue
 
     companion object {
         fun from(value: String?): JobStatus {
             return when (value?.lowercase(Locale.getDefault())) {
                 "accepted" -> ACCEPTED
                 "in_progress" -> IN_PROGRESS
+                "provider_completed" -> PROVIDER_COMPLETED
                 "completed" -> COMPLETED
                 "cancelled" -> CANCELLED
+                "disputed" -> DISPUTED
                 else -> REQUESTED
             }
         }
@@ -249,7 +335,8 @@ private data class CreateJobRequestDto(
     @SerializedName("scheduled_at") val scheduledAt: String?,
     @SerializedName("contact_name") val contactName: String?,
     @SerializedName("contact_phone") val contactPhone: String?,
-    @SerializedName("selected_services") val selectedServices: List<String>?
+    @SerializedName("selected_services") val selectedServices: List<String>?,
+    @SerializedName("payment_method") val paymentMethod: String
 )
 
 private data class CreateJobResponseDto(
@@ -260,7 +347,13 @@ private data class CreateJobResponseDto(
     @SerializedName("scheduled_at") val scheduledAt: String?,
     @SerializedName("title") val title: String?,
     @SerializedName("description") val description: String?,
-    @SerializedName("provider") val provider: JobProviderDto?
+    @SerializedName("provider") val provider: JobProviderDto?,
+    // Payment fields
+    @SerializedName("payment_method") val paymentMethod: String?,
+    @SerializedName("platform_fee") val platformFee: Int?,
+    @SerializedName("platform_fee_status") val platformFeeStatus: String?,
+    @SerializedName("provider_payment_status") val providerPaymentStatus: String?,
+    @SerializedName("price_expectation") val priceExpectation: String?
 ) {
     // For backwards compat, we derive message from status
     val message: String?
@@ -280,6 +373,29 @@ private data class JobProviderDto(
     @SerializedName("phone") val phone: String?,
     @SerializedName("photo_url") val photoUrl: String?,
     @SerializedName("category") val category: String
+)
+
+// Client confirmation DTOs
+data class ClientConfirmResult(
+    val success: Boolean,
+    val message: String,
+    val paymentRequired: Boolean,
+    val paymentAmount: Int? = null,
+    val platformFee: Int? = null
+)
+
+private data class ClientConfirmRequestDto(
+    @SerializedName("rating") val rating: Int,
+    @SerializedName("review") val review: String?,
+    @SerializedName("confirmed_amount") val confirmedAmount: Int?
+)
+
+private data class ClientConfirmResponseDto(
+    @SerializedName("success") val success: Boolean,
+    @SerializedName("message") val message: String?,
+    @SerializedName("payment_required") val paymentRequired: Boolean,
+    @SerializedName("payment_amount") val paymentAmount: Int?,
+    @SerializedName("platform_fee") val platformFee: Int?
 )
 
 fun buildScheduledAt(dateInput: String, timeInput: String): String? {

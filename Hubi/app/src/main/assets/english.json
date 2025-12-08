@@ -303,13 +303,34 @@
       "requested": "Requested",
       "accepted": "Accepted",
       "inProgress": "In Progress",
+      "providerCompleted": "Awaiting Confirmation",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "disputed": "Disputed"
     },
     "requestId": "Request #{id}",
     "actions": {
       "view": "View",
-      "contact": "Contact"
+      "contact": "Contact",
+      "confirmAndRate": "Confirm & Rate"
+    },
+    "confirmDialog": {
+      "title": "Confirm Job",
+      "description": "{provider} has completed {service}. Please confirm and provide your rating.",
+      "ratingLabel": "Your Rating",
+      "ratingDescriptions": {
+        "1": "Very Poor",
+        "2": "Poor",
+        "3": "Average",
+        "4": "Good",
+        "5": "Excellent"
+      },
+      "reviewLabel": "Review (optional)",
+      "reviewPlaceholder": "Write your feedback about the service...",
+      "buttons": {
+        "later": "Later",
+        "confirm": "Confirm"
+      }
     }
   },
   "jobStatus": {

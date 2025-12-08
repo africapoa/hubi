@@ -303,13 +303,34 @@
       "requested": "Imeombwa",
       "accepted": "Imekubaliwa",
       "inProgress": "Inaendelea",
+      "providerCompleted": "Inasubiri uthibitisho",
       "completed": "Imekamilika",
-      "cancelled": "Imefutwa"
+      "cancelled": "Imefutwa",
+      "disputed": "Imepingwa"
     },
     "requestId": "Ombi #{id}",
     "actions": {
       "view": "Tazama",
-      "contact": "Wasiliana"
+      "contact": "Wasiliana",
+      "confirmAndRate": "Thibitisha na Kadiri"
+    },
+    "confirmDialog": {
+      "title": "Thibitisha Kazi",
+      "description": "{provider} amekamilisha {service}. Tafadhali thibitisha na toa ukadiriaji.",
+      "ratingLabel": "Ukadiriaji wako",
+      "ratingDescriptions": {
+        "1": "Mbaya sana",
+        "2": "Mbaya",
+        "3": "Wastani",
+        "4": "Nzuri",
+        "5": "Bora sana"
+      },
+      "reviewLabel": "Maoni (si lazima)",
+      "reviewPlaceholder": "Andika maoni yako kuhusu huduma...",
+      "buttons": {
+        "later": "Baadaye",
+        "confirm": "Thibitisha"
+      }
     }
   },
   "jobStatus": {

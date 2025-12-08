@@ -178,6 +178,7 @@ def _provider_to_discovery(
         accepts_home_visits=profile.accepts_home_visits,
         accepts_at_location=profile.accepts_at_location,
         business_address=profile.business_address,
+        last_active_at=user.last_active_at,
     )
 
 

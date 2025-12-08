@@ -36,6 +36,25 @@ class Settings(BaseSettings):
     commission_rate_default: float = 0.075
     currency: str = "TZS"
 
+    # Payment configuration
+    # Platform fee tiers: [(max_amount, fee), ...] - last one is for amounts above all thresholds
+    platform_fee_tier_1_max: int = 100_000  # Up to 100K
+    platform_fee_tier_1_fee: int = 1_000
+    platform_fee_tier_2_max: int = 200_000  # Up to 200K
+    platform_fee_tier_2_fee: int = 2_000
+    platform_fee_tier_3_fee: int = 4_000    # Above 200K
+
+    # Disbursement rate: what percentage of job price provider receives
+    # 1.0 = 100% (Option 4), 0.985 = 98.5% (Option 3)
+    provider_disbursement_rate: float = 1.0
+
+    # Selcom API credentials (for mobile money)
+    selcom_vendor_id: str = ""
+    selcom_api_key: str = ""
+    selcom_api_secret: str = ""
+    selcom_base_url: str = "https://apigw.selcommobile.com/v1"  # Production
+    # selcom_base_url: str = "https://apigwtest.selcommobile.com/v1"  # Sandbox
+
     minio_endpoint: str = "http://minio:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin123"

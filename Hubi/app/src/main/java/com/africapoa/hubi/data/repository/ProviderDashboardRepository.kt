@@ -182,4 +182,78 @@ class ProviderDashboardRepository(private val context: Context) {
             Result.failure(e)
         }
     }
+
+    /**
+     * Confirm payment received from customer (for completed jobs)
+     */
+    suspend fun confirmPaymentReceived(jobId: Int): Result<ConfirmPaymentResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val response = post(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/confirm-payment",
+                "",
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, ConfirmPaymentResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Submit a review for the customer
+     */
+    suspend fun submitReview(jobId: Int, rating: Int, comment: String? = null): Result<SubmitReviewResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val requestBody = SubmitReviewRequestDto(rating = rating, comment = comment)
+            val jsonBody = gson.toJson(requestBody)
+
+            val response = post(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/review",
+                jsonBody,
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, SubmitReviewResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
+
+// DTOs for new endpoints
+data class ConfirmPaymentResponseDto(
+    val success: Boolean,
+    val message: String,
+    val job_id: Int,
+    val platform_fee_status: String
+)
+
+data class SubmitReviewRequestDto(
+    val rating: Int,
+    val comment: String? = null
+)
+
+data class SubmitReviewResponseDto(
+    val success: Boolean,
+    val message: String,
+    val review_id: Int
+)

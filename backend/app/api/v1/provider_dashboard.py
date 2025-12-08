@@ -4,7 +4,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import deps
-from app.models.job import Job, JobStatus, Review
+from app.models.job import Job, JobStatus, PaymentStatus, Review
 from app.models.user import User, UserRole
 from app.schemas.provider import (
     ProviderStats,
@@ -13,7 +13,10 @@ from app.schemas.provider import (
     AcceptRejectBookingResponse,
     ProviderJobResponse,
     UpdateJobStatusRequest,
-    UpdateJobStatusResponse
+    UpdateJobStatusResponse,
+    ConfirmPaymentResponse,
+    SubmitReviewRequest,
+    SubmitReviewResponse
 )
 from app.services.notifications.job_notifications import notify_job_status_change
 
@@ -235,19 +238,23 @@ def get_provider_jobs(
     query = db.query(Job).filter(Job.provider_id == current_user.id)
 
     # Filter by status if specified
-    if status and status != "all":
-        if status == "active":
-            # Active = accepted or in_progress
-            query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS]))
-        elif status == "accepted":
-            query = query.filter(Job.status == JobStatus.ACCEPTED)
-        elif status == "in_progress":
-            query = query.filter(Job.status == JobStatus.IN_PROGRESS)
-        elif status == "completed":
-            query = query.filter(Job.status == JobStatus.COMPLETED)
+    if status == "all":
+        # Show all jobs including requested, accepted, in_progress, provider_completed, completed
+        pass  # No filter - return all jobs
+    elif status == "active":
+        # Active = accepted or in_progress or provider_completed
+        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED]))
+    elif status == "accepted":
+        query = query.filter(Job.status == JobStatus.ACCEPTED)
+    elif status == "in_progress":
+        query = query.filter(Job.status == JobStatus.IN_PROGRESS)
+    elif status == "completed":
+        query = query.filter(Job.status == JobStatus.COMPLETED)
+    elif status == "requested":
+        query = query.filter(Job.status == JobStatus.REQUESTED)
     else:
-        # Default: show active jobs (accepted + in_progress)
-        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS]))
+        # Default: show active jobs (accepted + in_progress + provider_completed)
+        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED]))
 
     jobs = query.order_by(Job.scheduled_at.asc()).all()
 
@@ -255,6 +262,12 @@ def get_provider_jobs(
     for job in jobs:
         customer_name = job.customer.name if job.customer.name else f"Mteja {job.customer_id}"
         customer_phone = job.customer.phone if job.customer else None
+
+        # Check if provider has already reviewed this customer
+        has_reviewed = db.query(Review).filter(
+            Review.job_id == job.id,
+            Review.reviewer_user_id == current_user.id
+        ).first() is not None
 
         response.append(ProviderJobResponse(
             job_id=job.id,
@@ -270,7 +283,10 @@ def get_provider_jobs(
             price=job.price_quote or 0,
             status=job.status.value,
             created_at=job.created_at.isoformat(),
-            updated_at=job.updated_at.isoformat() if job.updated_at else None
+            updated_at=job.updated_at.isoformat() if job.updated_at else None,
+            platform_fee=job.platform_fee or 0,
+            platform_fee_status=job.platform_fee_status.value if job.platform_fee_status else "pending",
+            has_reviewed=has_reviewed
         ))
 
     return response
@@ -283,7 +299,7 @@ def update_job_status(
     db: Session = Depends(deps.get_db_session),
     current_user: User = Depends(deps.get_current_user),
 ):
-    """Update job status (provider can move: accepted->in_progress->completed)"""
+    """Update job status (provider can move: accepted->in_progress->provider_completed)"""
     if current_user.role != UserRole.PROVIDER:
         raise HTTPException(status_code=403, detail="Only providers can update job status")
 
@@ -298,9 +314,10 @@ def update_job_status(
     new_status = payload.status.lower()
     current_status = job.status
 
+    # Provider marks job as provider_completed, client must confirm to move to completed
     valid_transitions = {
         JobStatus.ACCEPTED: [JobStatus.IN_PROGRESS, JobStatus.CANCELLED],
-        JobStatus.IN_PROGRESS: [JobStatus.COMPLETED, JobStatus.CANCELLED],
+        JobStatus.IN_PROGRESS: [JobStatus.PROVIDER_COMPLETED, JobStatus.CANCELLED],
     }
 
     # Parse new status
@@ -328,7 +345,7 @@ def update_job_status(
 
     status_messages = {
         JobStatus.IN_PROGRESS: "Job started successfully",
-        JobStatus.COMPLETED: "Job completed successfully",
+        JobStatus.PROVIDER_COMPLETED: "Job marked complete - waiting for client confirmation",
         JobStatus.CANCELLED: "Job cancelled",
     }
 
@@ -337,4 +354,92 @@ def update_job_status(
         message=status_messages.get(target_status, "Status updated"),
         job_id=job.id,
         new_status=job.status.value
+    )
+
+
+@router.post("/jobs/{job_id}/confirm-payment", response_model=ConfirmPaymentResponse)
+def confirm_payment_received(
+    job_id: int,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Provider confirms they received payment from customer (for cash jobs)."""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can confirm payments")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    if job.status != JobStatus.COMPLETED:
+        raise HTTPException(status_code=400, detail="Job must be completed first")
+
+    if job.platform_fee_status == PaymentStatus.PAID:
+        raise HTTPException(status_code=400, detail="Payment already confirmed")
+
+    # Update payment status
+    job.platform_fee_status = PaymentStatus.PAID
+    db.commit()
+    db.refresh(job)
+
+    return ConfirmPaymentResponse(
+        success=True,
+        message="Malipo yamethibitishwa. Asante!",
+        job_id=job.id,
+        platform_fee_status=job.platform_fee_status.value
+    )
+
+
+@router.post("/jobs/{job_id}/review", response_model=SubmitReviewResponse)
+def submit_review_as_provider(
+    job_id: int,
+    payload: SubmitReviewRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Provider submits a review for the customer."""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can use this endpoint")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    if job.status != JobStatus.COMPLETED:
+        raise HTTPException(status_code=400, detail="Job must be completed first")
+
+    # Check if already reviewed
+    existing = db.query(Review).filter(
+        Review.job_id == job.id,
+        Review.reviewer_user_id == current_user.id
+    ).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="You already reviewed this customer")
+
+    # Validate rating
+    if payload.rating < 1 or payload.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be 1-5")
+
+    # Create review (provider reviewing customer)
+    review = Review(
+        job_id=job.id,
+        reviewer_user_id=current_user.id,
+        reviewee_user_id=job.customer_id,
+        rating=payload.rating,
+        comment=payload.comment
+    )
+    db.add(review)
+    db.commit()
+    db.refresh(review)
+
+    return SubmitReviewResponse(
+        success=True,
+        message="Ukadiriaji umehifadhiwa. Asante!",
+        review_id=review.id
     )

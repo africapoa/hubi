@@ -96,7 +96,9 @@ private fun DiscoveryProviderDto.toDomain(
         // Service type fields (Phase 2)
         acceptsHomeVisits = acceptsHomeVisits,
         acceptsAtLocation = acceptsAtLocation,
-        businessAddress = businessAddress
+        businessAddress = businessAddress,
+        // Online status
+        lastActiveAt = lastActiveAt
     )
 }
 

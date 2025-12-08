@@ -166,15 +166,11 @@ object WebSocketService {
             val jobId = obj.optString("job_id", null)
             val dataObj = obj.optJSONObject("data")
 
+            // Note: Badge updates are handled by FCM, not WebSocket
+            // This avoids double-counting and ensures reliability even if WebSocket disconnects
             val type = when (typeStr) {
-                "job_created" -> {
-                    NotificationHelper.incrementDashboardBadge()
-                    WebSocketEventType.JOB_CREATED
-                }
-                "job_status_changed" -> {
-                    NotificationHelper.incrementBookingsBadge()
-                    WebSocketEventType.JOB_STATUS_CHANGED
-                }
+                "job_created" -> WebSocketEventType.JOB_CREATED
+                "job_status_changed" -> WebSocketEventType.JOB_STATUS_CHANGED
                 "new_message" -> WebSocketEventType.NEW_MESSAGE
                 "connected" -> WebSocketEventType.CONNECTED
                 "error" -> WebSocketEventType.ERROR

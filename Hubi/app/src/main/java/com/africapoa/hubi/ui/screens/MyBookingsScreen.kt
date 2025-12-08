@@ -1,5 +1,7 @@
 package com.africapoa.hubi.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,10 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.africapoa.hubi.ui.components.Avatar
 import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.JobStatus
@@ -29,10 +35,12 @@ fun MyBookingsScreen(
     bookings: List<BookingItem> = emptyList(),
     onBookingClick: (BookingItem) -> Unit = {},
     onContactProvider: (BookingItem) -> Unit = {},
+    onConfirmJob: (BookingItem, Int, String?) -> Unit = { _, _, _ -> },
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(0) }
+    var showConfirmDialog by remember { mutableStateOf<BookingItem?>(null) }
 
     // Clear bookings badge when viewing this screen
     LaunchedEffect(Unit) {
@@ -46,12 +54,29 @@ fun MyBookingsScreen(
             0 -> bookings.filter {
                 it.status == JobStatus.REQUESTED ||
                         it.status == JobStatus.ACCEPTED ||
-                        it.status == JobStatus.IN_PROGRESS
+                        it.status == JobStatus.IN_PROGRESS ||
+                        it.status == JobStatus.PROVIDER_COMPLETED
             }
             1 -> bookings.filter { it.status == JobStatus.COMPLETED }
-            2 -> bookings.filter { it.status == JobStatus.CANCELLED }
+            2 -> bookings.filter {
+                it.status == JobStatus.CANCELLED ||
+                it.status == JobStatus.DISPUTED
+            }
             else -> bookings
         }
+    }
+
+    // Confirmation dialog
+    showConfirmDialog?.let { booking ->
+        ClientConfirmDialog(
+            providerName = booking.providerName,
+            serviceName = booking.category,
+            onConfirm = { rating, review ->
+                onConfirmJob(booking, rating, review)
+                showConfirmDialog = null
+            },
+            onDismiss = { showConfirmDialog = null }
+        )
     }
 
     HubiScaffold(
@@ -100,7 +125,8 @@ fun MyBookingsScreen(
                         BookingCard(
                             booking = booking,
                             onClick = { onBookingClick(booking) },
-                            onContact = { onContactProvider(booking) }
+                            onContact = { onContactProvider(booking) },
+                            onConfirm = { showConfirmDialog = booking }
                         )
                     }
                 }
@@ -154,15 +180,20 @@ private fun EmptyBookingsState(selectedTab: Int) {
 private fun BookingCard(
     booking: BookingItem,
     onClick: () -> Unit,
-    onContact: () -> Unit
+    onContact: () -> Unit,
+    onConfirm: () -> Unit
 ) {
     val (statusColor, statusText) = when (booking.status) {
         JobStatus.REQUESTED -> MaterialTheme.colorScheme.secondary to "Imeombwa"
         JobStatus.ACCEPTED -> MaterialTheme.colorScheme.primary to "Imekubaliwa"
         JobStatus.IN_PROGRESS -> MaterialTheme.colorScheme.tertiary to "Inaendelea"
+        JobStatus.PROVIDER_COMPLETED -> Color(0xFFFF9800) to "Inasubiri uthibitisho"
         JobStatus.COMPLETED -> MaterialTheme.colorScheme.primary to "Imekamilika"
         JobStatus.CANCELLED -> MaterialTheme.colorScheme.error to "Imefutwa"
+        JobStatus.DISPUTED -> MaterialTheme.colorScheme.error to "Imepingwa"
     }
+
+    val needsConfirmation = booking.status == JobStatus.PROVIDER_COMPLETED
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -183,13 +214,26 @@ private fun BookingCard(
                 color = statusColor.copy(alpha = 0.1f),
                 modifier = Modifier.wrapContentWidth()
             ) {
-                Text(
-                    statusText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = statusColor,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    if (needsConfirmation) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = statusColor
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = statusColor,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Row(
@@ -231,26 +275,66 @@ private fun BookingCard(
             }
 
             // Action buttons
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (needsConfirmation) {
+                // Provider completed - show prominent confirmation button
                 Button(
-                    onClick = onClick,
-                    modifier = Modifier.weight(1f),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-                ) {
-                    Text("Tazama")
-                }
-
-                OutlinedButton(
-                    onClick = onContact,
-                    modifier = Modifier.weight(1f)
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF4CAF50)
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
                 ) {
                     Icon(
-                        Icons.Default.Phone,
+                        Icons.Default.CheckCircle,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text("Wasiliana")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Thibitisha na Kadiri", fontWeight = FontWeight.Bold)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Tazama")
+                    }
+                    OutlinedButton(
+                        onClick = onContact,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            Icons.Default.Phone,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Wasiliana")
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onClick,
+                        modifier = Modifier.weight(1f),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                    ) {
+                        Text("Tazama")
+                    }
+
+                    OutlinedButton(
+                        onClick = onContact,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            Icons.Default.Phone,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Wasiliana")
+                    }
                 }
             }
 
@@ -280,5 +364,144 @@ data class BookingItem(
     val scheduledDate: String,
     val price: String,
     val status: JobStatus,
-    val providerPhone: String? = null
+    val providerPhone: String? = null,
+    val publicId: String? = null  // For API calls
 )
+
+/**
+ * Dialog for client to confirm job completion and provide rating.
+ */
+@Composable
+private fun ClientConfirmDialog(
+    providerName: String,
+    serviceName: String,
+    onConfirm: (rating: Int, review: String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedRating by remember { mutableStateOf(5) }
+    var reviewText by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Success icon
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .background(Color(0xFF4CAF50).copy(alpha = 0.1f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp),
+                        tint = Color(0xFF4CAF50)
+                    )
+                }
+
+                // Title
+                Text(
+                    "Thibitisha Kazi",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Description
+                Text(
+                    "$providerName amekamilisha $serviceName. Tafadhali thibitisha na toa ukadiriaji.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+
+                // Star rating
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "Ukadiriaji wako",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        for (i in 1..5) {
+                            Icon(
+                                if (i <= selectedRating) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = "Nyota $i",
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clickable { selectedRating = i },
+                                tint = if (i <= selectedRating) Color(0xFFFFC107) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        }
+                    }
+                    Text(
+                        when (selectedRating) {
+                            1 -> "Mbaya sana"
+                            2 -> "Mbaya"
+                            3 -> "Wastani"
+                            4 -> "Nzuri"
+                            5 -> "Bora sana"
+                            else -> ""
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                // Review text field
+                OutlinedTextField(
+                    value = reviewText,
+                    onValueChange = { reviewText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Maoni (si lazima)") },
+                    placeholder = { Text("Andika maoni yako kuhusu huduma...") },
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // Action buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Baadaye")
+                    }
+                    Button(
+                        onClick = { onConfirm(selectedRating, reviewText.takeIf { it.isNotBlank() }) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4CAF50)
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Thibitisha")
+                    }
+                }
+            }
+        }
+    }
+}

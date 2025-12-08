@@ -69,6 +69,34 @@ object NotificationHelper {
     }
 
     /**
+     * Set dashboard badge to exact count (sync with server).
+     * Call this when fetching provider stats to ensure badge matches reality.
+     */
+    fun setDashboardBadge(count: Int) {
+        _badgeCounts.update { current ->
+            current.copy(
+                dashboard = count,
+                profile = current.bookings + count
+            )
+        }
+        Log.d(TAG, "Dashboard badge set to: $count")
+    }
+
+    /**
+     * Set bookings badge to exact count (sync with server).
+     * Call this when fetching customer bookings to ensure badge matches reality.
+     */
+    fun setBookingsBadge(count: Int) {
+        _badgeCounts.update { current ->
+            current.copy(
+                bookings = count,
+                profile = count + current.dashboard
+            )
+        }
+        Log.d(TAG, "Bookings badge set to: $count")
+    }
+
+    /**
      * Clear dashboard badge (when provider views dashboard).
      */
     fun clearDashboardBadge() {

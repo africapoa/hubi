@@ -31,6 +31,10 @@ NOTIFICATION_MESSAGES = {
         "title": "Kazi Imeanza! 🔧",
         "body": "{provider_name} ameanza kufanya {service}",
     },
+    "provider_completed": {
+        "title": "Kazi Imekamilika! ✓",
+        "body": "{provider_name} amekamilisha {service}. Tafadhali thibitisha na toa ukadiriaji.",
+    },
     "completed": {
         "title": "Kazi Imekamilika! ✓",
         "body": "{provider_name} amekamilisha {service}. Tafadhali toa tathmini.",
@@ -43,6 +47,10 @@ NOTIFICATION_MESSAGES = {
     "cancelled_by_customer": {
         "title": "Ombi Limefutwa",
         "body": "{customer_name} amefuta ombi la {service}",
+    },
+    "client_confirmed": {
+        "title": "Mteja Amethibitisha! ✓",
+        "body": "{customer_name} amethibitisha {service} imefanyika vizuri. Ukadiriaji: {rating}⭐",
     },
 }
 
@@ -206,3 +214,100 @@ def _send_websocket_event(user_id: int, event_type: EventType, job: Job, extra_d
     )
     # Use sync publish - this publishes to Redis which the async listeners pick up
     publish_event_sync([user_id], event)
+
+
+def notify_job_completed_for_client(db: Session, job: Job) -> bool:
+    """
+    Send notification to client when provider marks job as 'provider_completed'.
+    Client needs to confirm and rate the job.
+    """
+    customer = db.query(User).filter(User.id == job.customer_id).first()
+    provider = db.query(User).filter(User.id == job.provider_id).first()
+
+    # Send WebSocket event
+    _send_websocket_event(
+        user_id=job.customer_id,
+        event_type=EventType.JOB_STATUS_CHANGED,
+        job=job,
+        extra_data={
+            "old_status": "in_progress",
+            "new_status": "provider_completed",
+            "provider_name": provider.name if provider else "Mtoa huduma",
+            "requires_confirmation": True,
+        }
+    )
+
+    if not customer or not customer.fcm_token:
+        logger.info(f"No FCM token for customer {job.customer_id}, skipping FCM notification")
+        return False
+
+    message_template = NOTIFICATION_MESSAGES["provider_completed"]
+    payload = NotificationPayload(
+        title=message_template["title"],
+        body=message_template["body"].format(
+            provider_name=provider.name if provider else "Mtoa huduma",
+            service=job.title or "huduma",
+        ),
+        data={
+            "type": "job_awaiting_confirmation",
+            "job_id": str(job.id),
+            "public_id": job.public_id,
+            "requires_confirmation": "true",
+        }
+    )
+
+    notification_provider = get_notification_provider()
+    return notification_provider.send_to_token(customer.fcm_token, payload)
+
+
+def notify_client_confirmed(db: Session, job: Job, rating: int = 5) -> bool:
+    """
+    Send notification to provider when client confirms job completion.
+    """
+    provider = db.query(User).filter(User.id == job.provider_id).first()
+    customer = db.query(User).filter(User.id == job.customer_id).first()
+
+    # Get the rating from the most recent review
+    from app.models.job import Review
+    review = db.query(Review).filter(
+        Review.job_id == job.id,
+        Review.reviewer_user_id == job.customer_id
+    ).first()
+    actual_rating = review.rating if review else rating
+
+    # Send WebSocket event
+    _send_websocket_event(
+        user_id=job.provider_id,
+        event_type=EventType.JOB_STATUS_CHANGED,
+        job=job,
+        extra_data={
+            "old_status": "provider_completed",
+            "new_status": "completed",
+            "customer_name": customer.name if customer else "Mteja",
+            "rating": actual_rating,
+            "client_confirmed": True,
+        }
+    )
+
+    if not provider or not provider.fcm_token:
+        logger.info(f"No FCM token for provider {job.provider_id}, skipping FCM notification")
+        return False
+
+    message_template = NOTIFICATION_MESSAGES["client_confirmed"]
+    payload = NotificationPayload(
+        title=message_template["title"],
+        body=message_template["body"].format(
+            customer_name=customer.name if customer else "Mteja",
+            service=job.title or "huduma",
+            rating=actual_rating,
+        ),
+        data={
+            "type": "client_confirmed_job",
+            "job_id": str(job.id),
+            "public_id": job.public_id,
+            "rating": str(actual_rating),
+        }
+    )
+
+    notification_provider = get_notification_provider()
+    return notification_provider.send_to_token(provider.fcm_token, payload)

@@ -87,7 +87,8 @@ class HubiFirebaseMessagingService : FirebaseMessagingService() {
 
         Log.d(TAG, "Data message - type: $type, jobId: $jobId, status: $status")
 
-        // Update badge counts based on message type
+        // Always update badge counts from FCM
+        // WebSocket may not be connected reliably, so FCM is the source of truth
         when (type) {
             "job_status_change" -> {
                 Log.d(TAG, "Job $jobId status changed to $status")

@@ -20,22 +20,31 @@ class JobStatus(str, Enum):
     REQUESTED = "requested"
     ACCEPTED = "accepted"
     IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
+    PROVIDER_COMPLETED = "provider_completed"  # Provider marked complete, awaiting client confirmation
+    COMPLETED = "completed"  # Client confirmed (or auto-confirmed after 48h)
     CANCELLED = "cancelled"
+    DISPUTED = "disputed"  # Client reported an issue
 
 
 class PaymentStatus(str, Enum):
-    INITIATED = "initiated"
-    PENDING = "pending"
-    PAID = "paid"
-    FAILED = "failed"
-    REFUNDED = "refunded"
+    PENDING = "pending"      # Awaiting payment
+    PAID = "paid"            # Payment received
+    HELD = "held"            # In escrow (for mobile money)
+    RELEASED = "released"    # Disbursed to provider
+    FAILED = "failed"        # Payment failed
+    REFUNDED = "refunded"    # Refunded to customer
+
+
+class PaymentMethod(str, Enum):
+    CASH = "cash"            # Customer pays provider directly
+    MOBILE_MONEY = "mobile_money"  # Escrow via Selcom
 
 
 class PaymentChannel(str, Enum):
     MPESA = "mpesa"
     TIGOPESA = "tigopesa"
     AIRTEL = "airtel"
+    CASH = "cash"
     MOCK = "mock"
 
 
@@ -61,10 +70,30 @@ class Job(Base):
     currency = Column(String(8), default="TZS")
     commission_rate = Column(Numeric(precision=5, scale=4), default=0.075)
 
+    # Payment tracking
+    payment_method = Column(
+        SQLEnum(PaymentMethod, name="paymentmethod", values_callable=enum_values),
+        default=PaymentMethod.CASH,
+    )
+    platform_fee = Column(Integer, default=0)  # Fee in TZS
+    platform_fee_status = Column(
+        SQLEnum(PaymentStatus, name="platformfeestatus", values_callable=enum_values),
+        default=PaymentStatus.PENDING,
+    )
+    provider_payment_status = Column(
+        SQLEnum(PaymentStatus, name="providerpaymentstatus", values_callable=enum_values),
+        default=PaymentStatus.PENDING,
+    )
+    selcom_reference = Column(String(255))  # External payment reference
+
     # Service location fields
     service_location_type = Column(String(20), default="customer_location")  # 'customer_location' or 'provider_location'
     appointment_time = Column(DateTime)
     provider_address = Column(Text)
+
+    # Client confirmation tracking
+    client_confirmed_at = Column(DateTime)  # When client confirmed job completion
+    provider_completed_at = Column(DateTime)  # When provider marked as complete
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -85,7 +114,7 @@ class Payment(Base):
     currency = Column(String(8), default="TZS")
     status = Column(
         SQLEnum(PaymentStatus, name="paymentstatus", values_callable=enum_values),
-        default=PaymentStatus.INITIATED,
+        default=PaymentStatus.PENDING,
     )
     channel = Column(
         SQLEnum(PaymentChannel, name="paymentchannel", values_callable=enum_values),

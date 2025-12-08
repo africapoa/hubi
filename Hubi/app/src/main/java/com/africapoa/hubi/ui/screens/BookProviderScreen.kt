@@ -29,6 +29,7 @@ import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.CreateBookingRequest
 import com.africapoa.hubi.data.booking.buildScheduledAt
+import com.africapoa.hubi.data.booking.calculatePlatformFee
 import com.africapoa.hubi.ui.theme.bookingGradient
 import com.africapoa.hubi.ui.theme.HubiTheme
 import kotlinx.coroutines.launch
@@ -70,6 +71,7 @@ fun BookProviderScreen(
     var selectedServices by remember {
         mutableStateOf(provider.subServices.mapIndexed { index, _ -> index to false }.toMap())
     }
+    var paymentMethod by rememberSaveable { mutableStateOf("cash") }  // "cash" or "mobile_money"
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<BookingConfirmation?>(null) }
@@ -468,6 +470,176 @@ fun BookProviderScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            // Payment Method Selection
+            Text(
+                "Njia ya malipo",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Cash option
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = confirmation == null) { paymentMethod = "cash" }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = paymentMethod == "cash",
+                            onClick = { paymentMethod = "cash" },
+                            enabled = confirmation == null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "Taslimu (Cash)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "Lipa mtoa huduma moja kwa moja",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    // Mobile Money option
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = confirmation == null) { paymentMethod = "mobile_money" }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = paymentMethod == "mobile_money",
+                            onClick = { paymentMethod = "mobile_money" },
+                            enabled = confirmation == null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text(
+                                "Simu ya mkononi (M-Pesa)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "Malipo salama kupitia M-Pesa/Tigo Pesa",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Platform Fee Display
+            val priceValue = priceExpectation.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+            val platformFee = calculatePlatformFee(priceValue)
+
+            if (priceValue > 0) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Muhtasari wa malipo",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Spacer(Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Bei ya huduma:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                "TSh ${String.format("%,d", priceValue)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Ada ya jukwaa:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                "TSh ${String.format("%,d", platformFee)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.3f)
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                if (paymentMethod == "mobile_money") "Jumla (Mteja):" else "Bei ya huduma:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                if (paymentMethod == "mobile_money")
+                                    "TSh ${String.format("%,d", priceValue + platformFee)}"
+                                else
+                                    "TSh ${String.format("%,d", priceValue)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            if (paymentMethod == "mobile_money")
+                                "* Ada ya jukwaa itakatwa kabla ya malipo kwa mtoa huduma"
+                            else
+                                "* Ada ya jukwaa italipwa baada ya huduma kukamilika",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+            }
+
             errorMessage?.let {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -506,7 +678,8 @@ fun BookProviderScreen(
                             scheduledAt = scheduledAt,
                             contactName = contactName.takeIf { it.isNotBlank() },
                             contactPhone = contactPhone.takeIf { it.isNotBlank() },
-                            selectedServices = selectedServiceNames
+                            selectedServices = selectedServiceNames,
+                            paymentMethod = paymentMethod
                         )
                         coroutineScope.launch {
                             isSubmitting = true

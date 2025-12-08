@@ -231,6 +231,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Sync badge counts with server on app start (handles offline scenarios)
+                LaunchedEffect(safeUserProfile.isLoggedIn, safeUserProfile.role) {
+                    if (safeUserProfile.isLoggedIn && safeUserProfile.role == "provider") {
+                        // Provider: sync dashboard badge with actual pending requests count
+                        try {
+                            val repo = com.africapoa.hubi.data.repository.ProviderDashboardRepository(applicationContext)
+                            repo.getProviderStats().fold(
+                                onSuccess = { stats ->
+                                    com.africapoa.hubi.services.NotificationHelper.setDashboardBadge(stats.pendingRequests)
+                                    Log.d("MainActivity", "Badge synced: ${stats.pendingRequests} pending requests")
+                                },
+                                onFailure = { e ->
+                                    Log.e("MainActivity", "Failed to sync badge: ${e.message}")
+                                }
+                            )
+                        } catch (e: Exception) {
+                            Log.e("MainActivity", "Badge sync error: ${e.message}")
+                        }
+                    }
+                }
+
                 // WebSocket & foreground state lifecycle management
                 val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
                 androidx.compose.runtime.DisposableEffect(lifecycleOwner, safeUserProfile.authToken) {

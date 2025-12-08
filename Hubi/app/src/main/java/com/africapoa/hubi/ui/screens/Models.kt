@@ -28,6 +28,16 @@ data class ProviderSubService(
     val images: List<ServiceImage> = emptyList()
 )
 
+/**
+ * Online status levels based on last activity
+ */
+enum class OnlineStatus {
+    ONLINE,        // Active in last 5 minutes
+    RECENT,        // Active in last hour
+    TODAY,         // Active today
+    INACTIVE       // Not active today
+}
+
 data class ServiceProvider(
     val id: String,  // public_id for URL-safe references
     val name: String,
@@ -48,8 +58,39 @@ data class ServiceProvider(
     // Service type fields (Phase 2)
     val acceptsHomeVisits: Boolean = true,
     val acceptsAtLocation: Boolean = false,
-    val businessAddress: String? = null
+    val businessAddress: String? = null,
+    // Online status
+    val lastActiveAt: String? = null
 ) {
+    /**
+     * Compute online status from lastActiveAt timestamp
+     */
+    val onlineStatus: OnlineStatus
+        get() {
+            if (lastActiveAt.isNullOrBlank()) return OnlineStatus.INACTIVE
+            return try {
+                // Parse ISO 8601 timestamp (handles both with and without 'Z' suffix)
+                val lastActive = if (lastActiveAt.endsWith("Z")) {
+                    java.time.Instant.parse(lastActiveAt)
+                } else {
+                    // Backend sends timestamps without timezone, assume UTC
+                    java.time.LocalDateTime.parse(lastActiveAt)
+                        .atZone(java.time.ZoneOffset.UTC)
+                        .toInstant()
+                }
+                val now = java.time.Instant.now()
+                val minutesAgo = java.time.Duration.between(lastActive, now).toMinutes()
+                when {
+                    minutesAgo <= 5 -> OnlineStatus.ONLINE
+                    minutesAgo <= 60 -> OnlineStatus.RECENT
+                    minutesAgo <= 24 * 60 -> OnlineStatus.TODAY
+                    else -> OnlineStatus.INACTIVE
+                }
+            } catch (e: Exception) {
+                OnlineStatus.INACTIVE
+            }
+        }
+
     val priceSummary: String
         get() = if (subServices.isEmpty()) {
             "Bei inaulizika"

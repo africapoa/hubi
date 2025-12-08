@@ -1,0 +1,97 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Hubi//Play Store Launch Timeline//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+
+BEGIN:VEVENT
+DTSTART:20251209
+DTEND:20251210
+SUMMARY:Hubi: Two-Device Testing
+DESCRIPTION:Test complete customer↔provider flow:\n- Customer books provider\n- Provider receives notification\n- Provider accepts/rejects\n- Status updates visible to both\n- Complete job flow
+STATUS:CONFIRMED
+UID:hubi-milestone-1@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251210
+DTEND:20251211
+SUMMARY:Hubi: Service Images on Provider Profile
+DESCRIPTION:Display uploaded service images on ProviderProfileScreen so customers can see provider portfolio
+STATUS:CONFIRMED
+UID:hubi-milestone-2@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251211
+DTEND:20251214
+SUMMARY:Hubi: UI Polish Sprint
+DESCRIPTION:- Loading states\n- Error handling\n- Consistent styling\n- Edge cases\n- Dark mode review
+STATUS:CONFIRMED
+UID:hubi-milestone-3@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251214
+DTEND:20251215
+SUMMARY:Hubi: Build Release APK
+DESCRIPTION:- Configure release signing\n- ProGuard/R8 optimization\n- Version bump\n- Build release APK
+STATUS:CONFIRMED
+UID:hubi-milestone-4@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251216
+DTEND:20251221
+SUMMARY:Hubi: Beta Testing (Internal)
+DESCRIPTION:Distribute to 5-10 real users:\n- Real providers\n- Real customers\n- Collect feedback\n- Monitor crashes via Firebase Crashlytics
+STATUS:CONFIRMED
+UID:hubi-milestone-5@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251221
+DTEND:20251224
+SUMMARY:Hubi: Bug Fixes from Beta
+DESCRIPTION:Fix issues discovered during beta testing
+STATUS:CONFIRMED
+UID:hubi-milestone-6@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251226
+DTEND:20251228
+SUMMARY:Hubi: Play Store Assets
+DESCRIPTION:Prepare Play Store listing:\n- App screenshots (phone + tablet)\n- Feature graphic\n- App description (Swahili + English)\n- Privacy Policy URL\n- Terms of Service URL\n- Contact email
+STATUS:CONFIRMED
+UID:hubi-milestone-7@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251228
+DTEND:20251229
+SUMMARY:Hubi: Play Store Developer Account
+DESCRIPTION:- Verify Google Play Developer account ($25 fee if new)\n- Set up app listing\n- Configure pricing (free)\n- Set target countries (Tanzania)
+STATUS:CONFIRMED
+UID:hubi-milestone-8@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20251230
+DTEND:20251231
+SUMMARY:Hubi: Submit to Play Store
+DESCRIPTION:- Upload AAB (Android App Bundle)\n- Complete store listing\n- Submit for review\n- Expected review time: 1-7 days
+STATUS:CONFIRMED
+UID:hubi-milestone-9@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20260103
+DTEND:20260104
+SUMMARY:Hubi: TARGET - Live on Play Store
+DESCRIPTION:Expected approval and public availability on Google Play Store
+STATUS:CONFIRMED
+UID:hubi-milestone-10@africapoa.com
+END:VEVENT
+
+END:VCALENDAR

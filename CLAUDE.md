@@ -125,6 +125,30 @@ docker-compose -f infra/docker-compose.yml restart backend
 
 **Backend URL:** `http://192.168.100.8:8000` (local network) or `http://10.0.2.2:8000` (Android emulator)
 
+### Testing API Endpoints
+
+The backend requires an API key for all requests. The key is defined in `Hubi/app/src/main/java/com/africapoa/hubi/utils/IOUtils.kt:486`:
+
+```bash
+# Hubi API Key (used in X-Hubi-API-Key header)
+HUBI_API_KEY="0ade1553bb204353ea9bc6ecb9846cec6caa98fb8cb8e1bc0efb69ec46079a80"
+
+# Example API call to production
+curl -s "https://hubi.africapoa.com/v1/discovery" \
+  -H "X-Hubi-API-Key: $HUBI_API_KEY"
+
+# Example API call to local backend
+curl -s "http://192.168.100.8:8000/v1/discovery" \
+  -H "X-Hubi-API-Key: $HUBI_API_KEY"
+
+# With auth token (for protected endpoints)
+curl -s "https://hubi.africapoa.com/v1/provider/stats" \
+  -H "X-Hubi-API-Key: $HUBI_API_KEY" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+**Location of API key in code:** `IOUtils.kt` line 486, used via `hubiHeaders()` function which adds `X-Hubi-API-Key` header to all requests.
+
 ### Backend Deployment (Production)
 
 **⚠️ CRITICAL: All backend code changes must go through GitHub Container Registry (GHCR)**

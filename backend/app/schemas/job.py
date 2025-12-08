@@ -3,7 +3,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.models.job import JobStatus, PaymentChannel, PaymentStatus
+from app.models.job import JobStatus, PaymentChannel, PaymentStatus, PaymentMethod
 
 
 class JobCreate(BaseModel):
@@ -23,6 +23,7 @@ class JobCreate(BaseModel):
     contact_name: Optional[str] = None
     contact_phone: Optional[str] = None
     selected_services: Optional[list[str]] = None
+    payment_method: str = "cash"  # "cash" or "mobile_money"
 
 
 class JobUpdateStatus(BaseModel):
@@ -57,6 +58,14 @@ class Job(BaseModel):
     updated_at: datetime
     # Embedded provider info for list views
     provider: Optional[JobProviderInfo] = None
+    # Payment fields
+    payment_method: str = "cash"
+    platform_fee: int = 0
+    platform_fee_status: str = "pending"
+    provider_payment_status: str = "pending"
+    # Client confirmation fields
+    client_confirmed_at: Optional[datetime] = None
+    provider_completed_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -120,3 +129,20 @@ class Review(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ClientConfirmRequest(BaseModel):
+    """Request body for client confirming job completion."""
+    rating: int = Field(ge=1, le=5, description="Rating 1-5 stars")
+    review: Optional[str] = Field(None, description="Optional review text")
+    confirmed_amount: Optional[int] = Field(None, description="Confirmed payment amount in TZS (if different from quote)")
+
+
+class ClientConfirmResponse(BaseModel):
+    """Response after client confirms job completion."""
+    success: bool
+    message: str
+    job: "Job"
+    payment_required: bool = False
+    payment_amount: Optional[int] = None
+    platform_fee: Optional[int] = None

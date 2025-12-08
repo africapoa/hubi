@@ -2,14 +2,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from datetime import datetime
+
 from app import deps
 from app.config import get_settings
-from app.models.job import Job, JobStatus
+from app.models.job import Job, JobStatus, PaymentMethod, Review
 from app.models.user import User
 from app.models.catalog import ServiceCategory
 from app.schemas.job import Job as JobSchema, JobProviderInfo
-from app.schemas.job import JobCreate, JobUpdateStatus
-from app.services.notifications.job_notifications import notify_new_booking_request
+from app.schemas.job import JobCreate, JobUpdateStatus, ClientConfirmRequest, ClientConfirmResponse
+from app.schemas.provider import SubmitReviewRequest, SubmitReviewResponse
+from app.services.notifications.job_notifications import notify_new_booking_request, notify_job_completed_for_client, notify_client_confirmed
+from app.services.payments import PaymentService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 settings = get_settings()
@@ -45,7 +49,15 @@ def job_to_schema(job: Job, db: Session) -> JobSchema:
         currency=job.currency,
         created_at=job.created_at,
         updated_at=job.updated_at,
-        provider=provider_info
+        provider=provider_info,
+        # Payment fields
+        payment_method=job.payment_method.value if job.payment_method else "cash",
+        platform_fee=job.platform_fee or 0,
+        platform_fee_status=job.platform_fee_status.value if job.platform_fee_status else "pending",
+        provider_payment_status=job.provider_payment_status.value if job.provider_payment_status else "pending",
+        # Client confirmation fields
+        client_confirmed_at=job.client_confirmed_at,
+        provider_completed_at=job.provider_completed_at,
     )
 
 
@@ -112,6 +124,11 @@ def create_job(
         except ValueError:
             pass
 
+    # Parse payment method
+    payment_method = PaymentMethod.CASH
+    if payload.payment_method == "mobile_money":
+        payment_method = PaymentMethod.MOBILE_MONEY
+
     job = Job(
         customer_id=current_user.id,
         provider_id=provider.id,
@@ -126,6 +143,16 @@ def create_job(
         commission_rate=settings.commission_rate_default,
     )
     db.add(job)
+    db.flush()  # Get job ID before setting payment details
+
+    # Set payment method and calculate platform fee
+    payment_service = PaymentService(db)
+    payment_service.set_job_payment_details(
+        job=job,
+        payment_method=payment_method,
+        job_price=price_quote or 0
+    )
+
     db.commit()
     db.refresh(job)
 
@@ -208,7 +235,8 @@ def update_status(
     valid_transitions = {
         JobStatus.REQUESTED: {JobStatus.ACCEPTED, JobStatus.CANCELLED},
         JobStatus.ACCEPTED: {JobStatus.IN_PROGRESS, JobStatus.CANCELLED},
-        JobStatus.IN_PROGRESS: {JobStatus.COMPLETED, JobStatus.CANCELLED},
+        JobStatus.IN_PROGRESS: {JobStatus.PROVIDER_COMPLETED, JobStatus.CANCELLED},
+        JobStatus.PROVIDER_COMPLETED: {JobStatus.COMPLETED, JobStatus.DISPUTED},
     }
 
     if job.status == payload.status:
@@ -218,7 +246,185 @@ def update_status(
     if payload.status not in allowed:
         raise HTTPException(status_code=400, detail="Invalid transition")
 
+    # Track when provider marks job as completed
+    if payload.status == JobStatus.PROVIDER_COMPLETED:
+        job.provider_completed_at = datetime.utcnow()
+        # Send notification to client
+        notify_job_completed_for_client(db, job)
+
     job.status = payload.status
     db.commit()
     db.refresh(job)
     return job_to_schema(job, db)
+
+
+@router.post("/{job_id}/review", response_model=SubmitReviewResponse)
+def submit_review(
+    job_id: str,
+    payload: SubmitReviewRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Customer submits a review for the provider after job completion."""
+    job = None
+
+    # Try public_id first
+    if len(job_id) == 10 and job_id.isalnum():
+        job = db.query(Job).filter(Job.public_id == job_id).first()
+
+    # Handle formatted job_id (HB000001)
+    if not job and job_id.startswith("HB"):
+        try:
+            numeric_id = int(job_id[2:])
+            job = db.query(Job).filter(Job.id == numeric_id).first()
+        except ValueError:
+            pass
+
+    # Handle numeric ID
+    if not job:
+        try:
+            numeric_id = int(job_id)
+            job = db.query(Job).filter(Job.id == numeric_id).first()
+        except ValueError:
+            pass
+
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    # Customer reviews provider
+    if job.customer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the customer can review the provider")
+
+    if job.status != JobStatus.COMPLETED:
+        raise HTTPException(status_code=400, detail="Job must be completed first")
+
+    # Check if already reviewed
+    existing = db.query(Review).filter(
+        Review.job_id == job.id,
+        Review.reviewer_user_id == current_user.id
+    ).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="You already reviewed this provider")
+
+    # Validate rating
+    if payload.rating < 1 or payload.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be 1-5")
+
+    # Create review (customer reviewing provider)
+    review = Review(
+        job_id=job.id,
+        reviewer_user_id=current_user.id,
+        reviewee_user_id=job.provider_id,
+        rating=payload.rating,
+        comment=payload.comment
+    )
+    db.add(review)
+    db.commit()
+    db.refresh(review)
+
+    return SubmitReviewResponse(
+        success=True,
+        message="Ukadiriaji umehifadhiwa. Asante!",
+        review_id=review.id
+    )
+
+
+@router.post("/{job_id}/client-confirm", response_model=ClientConfirmResponse)
+def client_confirm_job(
+    job_id: str,
+    payload: ClientConfirmRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """
+    Client confirms that the job was completed satisfactorily.
+    This also submits a rating and triggers the payment flow.
+    """
+    job = None
+
+    # Try public_id first
+    if len(job_id) == 10 and job_id.isalnum():
+        job = db.query(Job).filter(Job.public_id == job_id).first()
+
+    # Handle formatted job_id (HB000001)
+    if not job and job_id.startswith("HB"):
+        try:
+            numeric_id = int(job_id[2:])
+            job = db.query(Job).filter(Job.id == numeric_id).first()
+        except ValueError:
+            pass
+
+    # Handle numeric ID
+    if not job:
+        try:
+            numeric_id = int(job_id)
+            job = db.query(Job).filter(Job.id == numeric_id).first()
+        except ValueError:
+            pass
+
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    # Only the customer can confirm
+    if job.customer_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the customer can confirm job completion")
+
+    # Job must be in provider_completed status
+    if job.status != JobStatus.PROVIDER_COMPLETED:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Job must be in 'provider_completed' status to confirm. Current: {job.status.value}"
+        )
+
+    # Validate rating
+    if payload.rating < 1 or payload.rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
+
+    # Update job status and timestamp
+    job.status = JobStatus.COMPLETED
+    job.client_confirmed_at = datetime.utcnow()
+
+    # Update price if client confirmed a different amount
+    if payload.confirmed_amount:
+        job.price_quote = payload.confirmed_amount
+        # Recalculate platform fee
+        payment_service = PaymentService(db)
+        payment_service.set_job_payment_details(
+            job=job,
+            payment_method=job.payment_method,
+            job_price=payload.confirmed_amount
+        )
+
+    # Create review (client rating the provider)
+    existing_review = db.query(Review).filter(
+        Review.job_id == job.id,
+        Review.reviewer_user_id == current_user.id
+    ).first()
+
+    if not existing_review:
+        review = Review(
+            job_id=job.id,
+            reviewer_user_id=current_user.id,
+            reviewee_user_id=job.provider_id,
+            rating=payload.rating,
+            comment=payload.review
+        )
+        db.add(review)
+
+    db.commit()
+    db.refresh(job)
+
+    # Notify provider that client has confirmed
+    notify_client_confirmed(db, job)
+
+    # Determine next steps based on payment method
+    payment_required = job.payment_method == PaymentMethod.MOBILE_MONEY
+
+    return ClientConfirmResponse(
+        success=True,
+        message="Kazi imethibitishwa. Asante!" if not payment_required else "Kazi imethibitishwa. Tafadhali kamilisha malipo.",
+        job=job_to_schema(job, db),
+        payment_required=payment_required,
+        payment_amount=job.price_quote if payment_required else None,
+        platform_fee=job.platform_fee if payment_required else None,
+    )

@@ -1,0 +1,6 @@
+#!/bin/bash
+# ADB command wrapper for Hubi development
+# Passes all arguments directly to adb with the device
+
+DEVICE="192.168.100.4:5566"
+adb -s $DEVICE "$@"

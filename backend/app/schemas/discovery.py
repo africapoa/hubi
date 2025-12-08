@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 
@@ -53,6 +54,8 @@ class DiscoveryProvider(BaseModel):
     accepts_home_visits: bool = True
     accepts_at_location: bool = False
     business_address: str | None = None
+    # Online status
+    last_active_at: datetime | None = None
 
 
 class DiscoveryResponse(BaseModel):

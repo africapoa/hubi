@@ -1,6 +1,7 @@
 package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,6 +61,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.africapoa.hubi.services.NotificationHelper
+// OnlineStatus is defined in Models.kt (same package)
 
 @Composable
 fun BottomNavigationBar(
@@ -221,19 +224,40 @@ fun ProviderCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Rounded square image with border and shadow
-            Avatar(
-                imageUrl = provider.imageUrl,
-                size = 80.dp,
-                shape = AvatarShape.Rounded,
-                borderWidth = 1.dp,
-                borderColor = MaterialTheme.colorScheme.outlineVariant
-            )
+            // Avatar with online status indicator overlay
+            Box {
+                Avatar(
+                    imageUrl = provider.imageUrl,
+                    size = 80.dp,
+                    shape = AvatarShape.Rounded,
+                    borderWidth = 1.dp,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant
+                )
+                // Online status dot on bottom-right corner of avatar
+                if (provider.onlineStatus != OnlineStatus.INACTIVE) {
+                    val statusColor = when (provider.onlineStatus) {
+                        OnlineStatus.ONLINE -> Color(0xFF4CAF50)  // Green
+                        OnlineStatus.RECENT -> Color(0xFF8BC34A)  // Light green
+                        OnlineStatus.TODAY -> Color(0xFFFF9800)   // Orange
+                        else -> Color.Transparent
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = (-4).dp, y = (-4).dp)
+                            .size(14.dp)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape)
+                            .padding(2.dp)
+                            .background(statusColor, CircleShape)
+                    )
+                }
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Provider name
                 Text(
                     text = provider.name,
                     style = MaterialTheme.typography.bodyLarge,

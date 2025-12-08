@@ -1,6 +1,4 @@
-from app.services.payments.base import PaymentProvider
-from app.services.payments.mock import MockPaymentProvider
+from .fee_calculator import calculate_platform_fee, get_fee_tiers
+from .payment_service import PaymentService
 
-
-def get_payment_provider() -> PaymentProvider:
-    return MockPaymentProvider()
+__all__ = ["calculate_platform_fee", "get_fee_tiers", "PaymentService"]

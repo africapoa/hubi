@@ -55,6 +55,9 @@ class ProviderJobResponse(BaseModel):
     status: str
     created_at: str
     updated_at: Optional[str] = None
+    platform_fee: int = 0
+    platform_fee_status: str = "pending"
+    has_reviewed: bool = False
 
 
 class UpdateJobStatusRequest(BaseModel):
@@ -68,3 +71,31 @@ class UpdateJobStatusResponse(BaseModel):
     message: str
     job_id: int
     new_status: str
+
+
+class ConfirmPaymentResponse(BaseModel):
+    """Response for payment confirmation"""
+    success: bool
+    message: str
+    job_id: int
+    platform_fee_status: str
+
+
+class SubmitReviewRequest(BaseModel):
+    """Request to submit a review"""
+    rating: int  # 1-5 stars
+    comment: Optional[str] = None
+
+
+class SubmitReviewResponse(BaseModel):
+    """Response for review submission"""
+    success: bool
+    message: str
+    review_id: int
+
+
+class JobReviewInfo(BaseModel):
+    """Review info embedded in job responses"""
+    my_review: Optional[dict] = None  # Review given by current user
+    their_review: Optional[dict] = None  # Review received from other party
+    can_review: bool = False  # Whether current user can still submit review

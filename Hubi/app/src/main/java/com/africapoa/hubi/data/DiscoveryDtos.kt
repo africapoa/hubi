@@ -36,7 +36,9 @@ data class DiscoveryProviderDto(
     // Service type fields (Phase 2)
     @SerializedName("accepts_home_visits") val acceptsHomeVisits: Boolean = true,
     @SerializedName("accepts_at_location") val acceptsAtLocation: Boolean = false,
-    @SerializedName("business_address") val businessAddress: String? = null
+    @SerializedName("business_address") val businessAddress: String? = null,
+    // Online status
+    @SerializedName("last_active_at") val lastActiveAt: String? = null
 )
 
 data class ServiceImageDto(

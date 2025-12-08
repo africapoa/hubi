@@ -53,6 +53,7 @@ class User(Base):
     avatar_url = Column(String(512))
     cover_photo_url = Column(String(512))
     fcm_token = Column(String(512))  # Firebase Cloud Messaging token for push notifications
+    last_active_at = Column(DateTime)  # Updated on every authenticated API call
     languages = Column(ARRAY(String(10)), default=list)
     is_verified = Column(Boolean, default=False)
     kyc_status = Column(

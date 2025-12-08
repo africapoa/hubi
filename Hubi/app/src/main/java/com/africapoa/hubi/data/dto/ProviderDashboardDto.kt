@@ -53,7 +53,10 @@ data class ProviderJobDto(
     @SerializedName("price") val price: Double,
     @SerializedName("status") val status: String,
     @SerializedName("created_at") val createdAt: String,
-    @SerializedName("updated_at") val updatedAt: String?
+    @SerializedName("updated_at") val updatedAt: String?,
+    @SerializedName("platform_fee") val platformFee: Int? = null,
+    @SerializedName("platform_fee_status") val platformFeeStatus: String? = null,
+    @SerializedName("has_reviewed") val hasReviewed: Boolean = false
 )
 
 data class UpdateJobStatusRequestDto(

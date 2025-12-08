@@ -11,80 +11,91 @@
 - **Authentication** - OTP login, 7-day access tokens with auto-refresh on 401, 1-year refresh tokens
 - **Provider Discovery** - Search, category filters, map view with markers
 - **Booking Flow** - Select provider → choose services → set date/time → confirm → job created
-- **My Bookings** - List of user's jobs with status (Maombi Yangu)
+- **My Bookings** - List of user's jobs with status, client confirmation flow with rating
 - **Provider Registration** - Multi-step form with service offerings
 - **Service Management** - MyServicesScreen for providers to view/delete services
 - **Profile** - Photo upload, cover photo (edge-to-edge), edit profile, full-screen image viewer
 - **Push Notifications** - FCM with SMS fallback after 3 minutes
 - **Deep Links** - `/j/{jobId}` for jobs, `/p/{providerId}` for providers
-- **Provider Dashboard** - Stats (earnings, active jobs, rating, completed jobs), quick actions
-- **Provider Job Management** - Accept/reject requests, view jobs by status, update status (in_progress→completed), call/navigate to customer
-- **Service Image Upload** - Upload portfolio images for services (with scaling, compression, duplicate detection), grid display, delete
+- **Provider Dashboard** - Stats, quick actions with badge on "Kazi Zangu" for pending requests
+- **Provider Job Management** - Accept/reject requests in "Kazi Zangu", view jobs by status, update status, call/navigate
+- **Service Image Upload** - Upload portfolio images for services, grid display, delete
 - **Portfolio Gallery** - Service images displayed on ProviderProfileScreen with full-screen viewer
 - **Real-time Updates (WebSocket)** - Job status changes sync instantly between customer and provider devices
+- **Client Confirmation** - Customer confirms job completion and rates provider before job is marked complete
 
 ### Recent Changes (2025-12-08)
 
-#### Portfolio Images on ProviderProfileScreen (COMPLETE)
-- **Feature:** Display service portfolio images to customers viewing provider profile
-- **Changes:**
-  - `backend/app/services/discovery.py` - Returns full URLs for service images
-  - `ui/screens/ProviderProfileScreen.kt` - Added "Picha za Kazi" section with horizontal scroll gallery
-  - Full-screen image viewer on tap
-
-#### Real-time WebSocket Updates (COMPLETE)
-- **Feature:** Job status changes update instantly without manual refresh
-- **Architecture:** WebSocket + Redis pub/sub for scaling
+#### Client Confirmation Flow (COMPLETE)
+- **Feature:** Provider marks job as "provider_completed", customer must confirm and rate
 - **Backend changes:**
-  - `app/services/websocket/` - New WebSocket manager with Redis pub/sub
-  - `app/services/websocket/manager.py` - ConnectionManager, sync/async publish functions
-  - `app/services/websocket/events.py` - WebSocketEvent, EventType enum
-  - `app/api/v1/websocket.py` - WebSocket endpoint at `/v1/ws`
-  - `app/services/notifications/job_notifications.py` - Sends WebSocket events on status change
-  - `app/main.py` - Lifespan handler starts/stops pub/sub listener
-  - `requirements.txt` - Added `websockets==12.0`
+  - Added `PROVIDER_COMPLETED` status to job flow
+  - New endpoint `POST /v1/jobs/{public_id}/confirm` for client confirmation with rating
+  - `job_notifications.py` - Notifications for provider_completed and client_confirmed events
 - **Android changes:**
-  - `services/WebSocketService.kt` - OkHttp WebSocket client with auto-reconnect
-  - `MainActivity.kt` - WebSocket lifecycle (connect on foreground, disconnect on background)
-  - `ui/screens/JobStatusScreen.kt` - Listens to WebSocket events, auto-refreshes on status change
-  - `ui/screens/ProviderDashboardScreen.kt` - Listens to WebSocket events for new bookings
-- **Nginx config:** Updated `/v1/ws` location for WebSocket proxy
+  - `MyBookingsScreen.kt` - Shows "Thibitisha na Ukadirie" button for provider_completed jobs
+  - Rating dialog with 1-5 stars and optional comment
+  - Job status updates via WebSocket when provider marks complete
 
-#### Consistent public_id Usage (COMPLETE)
-- **Problem:** Multiple job ID formats caused WebSocket matching failures
-- **Solution:** Android app now uses `public_id` consistently for job identification
+#### Moved Requests to "Kazi Zangu" (COMPLETE)
+- **Feature:** Booking requests now appear in ProviderJobsScreen instead of separate Dashboard section
 - **Changes:**
-  - `data/booking/BookingRepository.kt` - Uses `public_id` instead of formatted `job_id`
-  - `ui/screens/JobStatusScreen.kt` - Simplified WebSocket event matching
+  - `ProviderDashboardScreen.kt` - Removed "Maombi Yanayosubiri" section
+  - `ProviderJobsScreen.kt` - Added requests at top of job list with accept/reject buttons
+  - Requests ordered by most recent, appear above active jobs
 
-#### Server Stability Improvements
-- **Problem:** Production server (957MB RAM) was freezing due to memory pressure
-- **Solution:** Added 8GB swap file for safety buffer
-- **Root cause:** No swap + WebSocket/Redis connections caused memory spikes
+#### Badge on "Kazi Zangu" Button (COMPLETE)
+- **Feature:** Red badge showing pending request count on Dashboard's "Kazi Zangu" button
+- **Changes:**
+  - `ProviderDashboardScreen.kt` - Added `pendingRequestsCount` state and badge to QuickActionButton
+  - Badge shows count of jobs with status="requested"
+
+#### Backend Fix for "all" Status Filter (COMPLETE)
+- **Problem:** `GET /v1/provider/jobs?status=all` wasn't returning "requested" status jobs
+- **Solution:** Fixed filter logic in `provider_dashboard.py` to include all statuses when `status="all"`
+
+#### Enhanced Job Flow Documentation (NEW)
+- **Document:** `docs/enhanced-job-flow.md` - Comprehensive plan for en route & arrival tracking
+- **Features planned:**
+  - EN_ROUTE and ARRIVED statuses
+  - Support for both service models (provider travels vs customer travels)
+  - ETA calculation via Google Routes API
+  - Multi-job management UX with smart prioritization
+  - Notification quick actions
+- **Effort estimate:** ~100 hours (12-13 days) for Phase 1 + Phase 2
+- **Timeline:** ~3 weeks with 2 developers
 
 ---
 
-## Next Steps
+## Tomorrow's Work (2025-12-09)
 
-### 1. Payment Integration (see `payment.md`)
-- Decide payment method support (Cash, M-Pesa, Tigo Pesa)
-- Decide payment timing (completion vs advance)
-- Commission collection strategy
-- Mobile money API integration
+### Start Implementing Enhanced Job Flow
+See `docs/enhanced-job-flow.md` for full plan.
 
-### 2. Commit and Clean Up
-- Commit all WebSocket and portfolio image changes
-- Clean up any debug logging
+**Phase 1 Tasks:**
+1. Database migration - Add `en_route_at`, `arrived_at`, `service_model` columns
+2. Backend endpoints - `/v1/provider/jobs/{id}/en-route`, `/v1/provider/jobs/{id}/arrived`
+3. Android provider UI - "Ninaanza safari" and "Nimefika" buttons
+4. Android customer UI - Status display showing provider en route
+5. Google Maps deep link for navigation
+6. Notification messages for both service models
 
-### 3. UI Polish
+**Key Considerations:**
+- Two service models: "home_visit" (provider travels) vs "at_location" (customer travels)
+- Multi-job UX: Smart prioritization for providers with concurrent jobs
+
+---
+
+## Pending Tasks
+
+### Payment Integration
+- Integrate Selcom for Mobile Money payments
+- Implement cash flow with platform fee collection
+- See `payment.md` for details
+
+### UI Polish
 - Review and polish booking flow screens
-- Improve job status display in My Bookings
 - Better loading/error states
-
-### 4. Engagement Features (from engagement_playbook.md)
-- **In-App Chat** - Chat thread per booking for customer↔provider coordination (WebSocket infrastructure ready)
-- **Activity Feed** - "What's Happening on Hubi" showing recent marketplace events
-- **Conversion Nudges** - Limited-time offers, badges, testimonials
 
 ---
 
@@ -131,16 +142,20 @@ adb -s 192.168.100.5:5555 logcat | grep WebSocket  # Phone 2
 - `utils/IOUtils.kt` - HTTP with auto-refresh on 401
 - `ui/components/Atoms.kt` - Avatar, AvatarPlaceholder, reusable components
 - `data/booking/BookingRepository.kt` - Job creation and fetching (uses public_id)
-- `data/DiscoveryRepository.kt` - Provider discovery with images
-- `ui/screens/JobStatusScreen.kt` - Job status with WebSocket auto-refresh
-- `ui/screens/ProviderDashboardScreen.kt` - Provider dashboard with WebSocket events
+- `ui/screens/ProviderJobsScreen.kt` - Provider's jobs + requests with accept/reject
+- `ui/screens/ProviderDashboardScreen.kt` - Provider dashboard with badge on Kazi Zangu
+- `ui/screens/MyBookingsScreen.kt` - Customer bookings with confirmation flow
 
 ### Backend
-- `app/api/v1/jobs.py` - Job CRUD endpoints
+- `app/api/v1/jobs.py` - Job CRUD endpoints, client confirmation
+- `app/api/v1/provider_dashboard.py` - Provider stats, booking requests, job management
 - `app/api/v1/websocket.py` - WebSocket endpoint
 - `app/services/websocket/manager.py` - WebSocket connection manager with Redis pub/sub
 - `app/services/notifications/job_notifications.py` - Push + WebSocket notifications
-- `app/services/discovery.py` - Provider search with images
+
+### Documentation
+- `docs/enhanced-job-flow.md` - En route & arrival tracking plan (START HERE TOMORROW)
+- `payment.md` - Payment integration planning
 
 ---
 
@@ -148,6 +163,20 @@ adb -s 192.168.100.5:5555 logcat | grep WebSocket  # Phone 2
 - **Phone 1:** +255754021728 (Hassan Ahmed) - Provider
 - **Phone 2:** Customer account
 - **Two-device setup:** Both connected via `adb tcpip` on ports 5555/5566
+
+---
+
+## Job Status Flow
+
+```
+REQUESTED → ACCEPTED → IN_PROGRESS → PROVIDER_COMPLETED → COMPLETED
+                                            ↑                  ↑
+                                     Provider marks      Customer confirms
+                                      "Kazi imekwisha"    + rates
+
+Future (from enhanced-job-flow.md):
+REQUESTED → ACCEPTED → EN_ROUTE → ARRIVED → IN_PROGRESS → PROVIDER_COMPLETED → COMPLETED
+```
 
 ---
 

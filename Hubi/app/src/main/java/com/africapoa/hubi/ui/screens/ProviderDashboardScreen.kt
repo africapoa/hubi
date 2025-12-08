@@ -47,6 +47,7 @@ fun ProviderDashboardScreen(
 
     var stats by remember { mutableStateOf<ProviderStatsDto?>(null) }
     var bookingRequests by remember { mutableStateOf(emptyList<BookingRequestDto>()) }
+    var pendingRequestsCount by remember { mutableIntStateOf(0) }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -66,13 +67,12 @@ fun ProviderDashboardScreen(
                 onFailure = { error = it.message }
             )
 
-            // Load booking requests
-            repository.getBookingRequests().fold(
-                onSuccess = { bookingRequests = it ?: emptyList() },
-                onFailure = {
-                    error = it.message
-                    bookingRequests = emptyList()
-                }
+            // Load all jobs to count pending requests
+            repository.getProviderJobs("all").fold(
+                onSuccess = { allJobs ->
+                    pendingRequestsCount = allJobs.count { it.status == "requested" }
+                },
+                onFailure = { pendingRequestsCount = 0 }
             )
 
             isLoading = false
@@ -252,7 +252,8 @@ fun ProviderDashboardScreen(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.Work,
                                 label = "Kazi Zangu",
-                                onClick = onNavigateToJobs
+                                onClick = onNavigateToJobs,
+                                badgeCount = pendingRequestsCount
                             )
                             QuickActionButton(
                                 modifier = Modifier.weight(1f),
@@ -278,89 +279,7 @@ fun ProviderDashboardScreen(
                         }
                     }
 
-                    // Pending Requests Header
-                    item {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Maombi Yanayosubiri",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = Color(0xFFE53935)
-                            ) {
-                                Text(
-                                    "${bookingRequests.size}",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        if (bookingRequests.isEmpty()) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5))
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(32.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        Icons.Default.CheckCircle,
-                                        null,
-                                        modifier = Modifier.size(48.dp),
-                                        tint = Color.Gray
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        "Hakuna maombi ya sasa",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.Gray
-                                    )
-                                }
-                            }
-                        } else {
-                            // Single card containing all booking requests
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    bookingRequests.forEachIndexed { index, request ->
-                                        BookingRequestItem(
-                                            request = request,
-                                            onAccept = { acceptBooking(request.jobId) },
-                                            onReject = { rejectBooking(request.jobId) }
-                                        )
-
-                                        // Add divider between items, but not after the last one
-                                        if (index < bookingRequests.size - 1) {
-                                            HorizontalDivider(
-                                                modifier = Modifier.padding(vertical = 12.dp),
-                                                thickness = 1.dp,
-                                                color = Color(0xFFE0E0E0)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    // Requests moved to Kazi Zangu (ProviderJobsScreen)
                 }
             }
 
@@ -428,7 +347,8 @@ private fun QuickActionButton(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    badgeCount: Int = 0
 ) {
     Card(
         modifier = modifier,
@@ -436,25 +356,45 @@ private fun QuickActionButton(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                icon,
-                null,
-                modifier = Modifier.size(32.dp),
-                tint = Color(0xFF2196F3)
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF1976D2)
-            )
+        Box {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    icon,
+                    null,
+                    modifier = Modifier.size(32.dp),
+                    tint = Color(0xFF2196F3)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF1976D2)
+                )
+            }
+            // Red badge for pending requests
+            if (badgeCount > 0) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(24.dp)
+                        .background(Color(0xFFE53935), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "$badgeCount",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

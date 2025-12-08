@@ -11,7 +11,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -340,6 +342,10 @@ fun HubiNavHost(
                         onBack = { navController.popBackStack() },
                         onViewOnMap = {
                             navController.navigate(HubiRoutes.map(providerId = detail.providerId))
+                        },
+                        onConfirmJob = { jobId ->
+                            // Navigate to MyBookings which has the confirmation dialog
+                            navController.navigate(HubiRoutes.MY_BOOKINGS)
                         }
                     )
                 }
@@ -418,11 +424,14 @@ fun HubiNavHost(
                         scheduledDate = item.scheduledAt?.take(10) ?: "Hakuna tarehe",
                         price = "Bei inaulizika",
                         status = item.status,
-                        providerPhone = item.providerPhone
+                        providerPhone = item.providerPhone,
+                        publicId = item.jobId  // jobId is already the public_id from API
                     )
                 }
                 isLoading = false
             }
+
+            val scope = rememberCoroutineScope()
 
             MyBookingsScreen(
                 bookings = bookings,
@@ -433,6 +442,38 @@ fun HubiNavHost(
                     booking.providerPhone?.let { phone ->
                         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
                         context.startActivity(intent)
+                    }
+                },
+                onConfirmJob = { booking, rating, review ->
+                    scope.launch {
+                        val jobId = booking.publicId ?: booking.jobId
+                        val result = com.africapoa.hubi.data.booking.BookingRepository.clientConfirmJob(
+                            jobId = jobId,
+                            rating = rating,
+                            review = review
+                        )
+                        if (result.success) {
+                            // Refresh bookings list
+                            val items = com.africapoa.hubi.data.booking.BookingRepository.fetchBookings()
+                            bookings = items.map { item ->
+                                BookingItem(
+                                    id = item.id,
+                                    jobId = item.jobId,
+                                    providerName = item.providerName,
+                                    providerPhotoUrl = item.providerPhotoUrl,
+                                    category = item.category,
+                                    scheduledDate = item.scheduledAt?.take(10) ?: "Hakuna tarehe",
+                                    price = "Bei inaulizika",
+                                    status = item.status,
+                                    providerPhone = item.providerPhone,
+                                    publicId = item.jobId
+                                )
+                            }
+                            // Show success message
+                            android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
+                        }
                     }
                 },
                 onBottomNavigation = handleBottomNavigation
