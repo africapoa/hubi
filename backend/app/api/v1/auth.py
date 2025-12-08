@@ -10,7 +10,7 @@ from jose import jwt
 from sqlalchemy.orm import Session
 
 from app import deps
-from app.config import get_settings
+from app.config import get_settings, to_full_url
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -264,7 +264,8 @@ def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_sess
                     "phone_number": user.phone,
                     "name": user.name,
                     "email": user.email,
-                    "photo_url": user.avatar_url if hasattr(user, 'avatar_url') else None,
+                    "photo_url": to_full_url(user.avatar_url) if hasattr(user, 'avatar_url') else None,
+                    "cover_photo_url": to_full_url(user.cover_photo_url) if hasattr(user, 'cover_photo_url') else None,
                     "role": user.role.value if user.role else "customer",
                 },
             }
@@ -307,7 +308,8 @@ def verify_otp_mobile(payload: OTPVerify, db: Session = Depends(deps.get_db_sess
             "phone_number": user.phone,
             "name": user.name,
             "email": user.email,
-            "photo_url": user.avatar_url,
+            "photo_url": to_full_url(user.avatar_url),
+            "cover_photo_url": to_full_url(user.cover_photo_url),
             "role": user.role.value if user.role else "customer",
         }
     }
@@ -396,3 +398,23 @@ def register_as_provider(
             "role": current_user.role.value,
         }
     }
+
+
+@router.post("/fcm-token")
+def register_fcm_token(
+    payload: dict,
+    current_user: User = Depends(deps.get_current_user),
+    db: Session = Depends(deps.get_db_session),
+):
+    """
+    Register or update FCM token for push notifications.
+    Called when app starts or when FCM token refreshes.
+    """
+    fcm_token = payload.get("fcm_token")
+    if not fcm_token:
+        raise HTTPException(status_code=400, detail="fcm_token is required")
+
+    current_user.fcm_token = fcm_token
+    db.commit()
+
+    return {"success": True, "message": "FCM token registered"}

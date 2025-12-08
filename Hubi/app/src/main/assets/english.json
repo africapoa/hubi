@@ -588,6 +588,49 @@
       "retryButton": "Try Again"
     }
   },
+  "providerJobs": {
+    "title": "My Jobs",
+    "tabs": {
+      "active": "Active",
+      "completed": "Completed"
+    },
+    "empty": {
+      "active": "No active jobs",
+      "completed": "No completed jobs",
+      "message": "New jobs will appear here"
+    },
+    "status": {
+      "accepted": "Accepted",
+      "inProgress": "In Progress",
+      "completed": "Completed"
+    },
+    "actions": {
+      "startJob": "Start Job",
+      "completeJob": "Complete Job",
+      "call": "Call",
+      "navigate": "Show Map"
+    },
+    "confirmStart": {
+      "title": "Start Job?",
+      "message": "Do you want to start this job?",
+      "confirm": "Yes, Start",
+      "cancel": "No"
+    },
+    "confirmComplete": {
+      "title": "Complete Job?",
+      "message": "Do you want to complete this job?",
+      "confirm": "Yes, Complete",
+      "cancel": "No"
+    },
+    "success": {
+      "started": "Job started",
+      "completed": "Job completed"
+    },
+    "errors": {
+      "loadFailed": "Failed to load jobs",
+      "updateFailed": "Failed to update status"
+    }
+  },
   "bottomNav": {
     "discover": "Discover",
     "map": "Map",

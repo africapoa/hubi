@@ -1,10 +1,21 @@
+"""
+Discovery service - provides provider and area data for the discovery screen.
+Now fetches real data from the database.
+"""
+from datetime import datetime
 from typing import Any
 
+from sqlalchemy.orm import Session, joinedload
+
+from app.config import to_full_url
+from app.models.user import ProviderProfile, User, UserRole
+from app.models.service import ServiceOffering, ServiceOfferingImage
 from app.schemas.discovery import (
     DiscoveryArea,
     DiscoveryProvider,
     DiscoveryResponse,
     ProviderSubService,
+    ServiceImageSchema,
 )
 
 
@@ -12,99 +23,7 @@ def _image_url(filename: str) -> str:
     return f"/static/discovery/{filename}"
 
 
-_CATEGORY_METADATA = {
-    'Chakula cha mama ntilie': {
-        'durations': ('15 min', '30 min'),
-        'available': ('05:30', '21:00'),
-    },
-    'Masaji na tiba asili': {
-        'durations': ('60 min', '45 min'),
-        'available': ('08:00', '20:00'),
-    },
-    'Udobi na pasi': {
-        'durations': ('2h', '1h 15m'),
-        'available': ('07:00', '19:00'),
-    },
-    'Ufundi wa magari & pikipiki': {
-        'durations': ('45 min', '30 min'),
-        'available': ('07:00', '20:00'),
-    },
-    'Ufundi wa simu': {
-        'durations': ('35 min', '25 min'),
-        'available': ('08:00', '20:00'),
-    },
-    'Ufundi wa umeme wa nyumbani': {
-        'durations': ('1h 30m', '45 min'),
-        'available': ('08:00', '18:00'),
-    },
-    'Uoshaji wa magari': {
-        'durations': ('40 min', '20 min'),
-        'available': ('06:00', '21:00'),
-    },
-    'Usafi wa nyumba': {
-        'durations': ('3h', '1h 30m'),
-        'available': ('07:00', '19:30'),
-    },
-    'Usafiri wa bodaboda': {
-        'durations': ('15 min', '25 min'),
-        'available': ('05:30', '22:00'),
-    },
-    'Useremala wa mbao': {
-        'durations': ('4d', '2d'),
-        'available': ('08:00', '17:00'),
-    },
-    'Ushonaji wa nguo': {
-        'durations': ('3d', '1d 4h'),
-        'available': ('08:00', '19:00'),
-    },
-    'Ususi wa nywele': {
-        'durations': ('2h 30m', '1h 45m'),
-        'available': ('08:00', '19:30'),
-    },
-}
-
-_DEFAULT_CATEGORY_METADATA = {
-    'durations': ('1h',),
-    'available': ('08:00', '18:00'),
-}
-
-
-def _sub_services(price_label: str, category: str) -> list[ProviderSubService]:
-    _, _, tail = price_label.partition(':')
-    body = tail or price_label
-    entries = [chunk.strip() for chunk in body.split('•') if chunk.strip()]
-    metadata = _CATEGORY_METADATA.get(category, _DEFAULT_CATEGORY_METADATA)
-    durations = metadata['durations']
-    available_from, available_to = metadata['available']
-    sub_services: list[ProviderSubService] = []
-    for idx, entry in enumerate(entries):
-        if 'TSh' in entry:
-            name_part, price_part = entry.rsplit('TSh', 1)
-            name = name_part.strip()
-            price = f"TSh {price_part.strip()}"
-        else:
-            name = entry.strip()
-            price = 'Bei inaulizika'
-        duration = durations[idx] if idx < len(durations) else durations[-1]
-        sub_services.append(
-            ProviderSubService(
-                name=name,
-                price=price,
-                duration=duration,
-                available_from=available_from,
-                available_to=available_to,
-            )
-        )
-    return sub_services
-
-
-def _provider(*, price_label: str, **data: Any) -> DiscoveryProvider:
-    category = data.get('category', 'Huduma')
-    return DiscoveryProvider(
-        **data,
-        sub_services=_sub_services(price_label=price_label, category=category),
-    )
-
+# Static areas (these could also be moved to DB later)
 _AREAS = [
     DiscoveryArea(
         id=1,
@@ -143,996 +62,195 @@ _AREAS = [
     ),
 ]
 
-_PROVIDERS = [
-    _provider(
-        id=1,
-        name='Rose Connect',
-        category='Ususi wa nywele',
-        since='2011',
-        distance_km=1.1,
-        travel_time_minutes=5,
-        price_label='Huduma: Matuta ya asili TSh 12,000 • Mistari mafungu matatu TSh 8,000',
-        is_open_now=True,
-        rating=4.6,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_ususi_2',
-        image_url=_image_url('provider_ususi_2.jpg'),
-        latitude=-6.783828,
-        longitude=39.226763,
-        phone_number='+255 753 716 127',
-    ),
-    _provider(
-        id=2,
-        name='Noela Focus',
-        category='Ufundi wa umeme wa nyumbani',
-        since='2014',
-        distance_km=1.5,
-        travel_time_minutes=7,
-        price_label='Huduma: Kuunganisha chumba TSh 23,000 • Soketi moja TSh 5,500',
-        is_open_now=False,
-        rating=4.7,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_umeme_2',
-        image_url=_image_url('provider_umeme_2.jpg'),
-        latitude=-6.77866,
-        longitude=39.242755,
-        phone_number='+255 719 881 444',
-    ),
-    _provider(
-        id=3,
-        name='Mussa Studio',
-        category='Ufundi wa simu',
-        since='2017',
-        distance_km=1.7,
-        travel_time_minutes=6,
-        price_label='Huduma: Kuflash simu TSh 6,000 • Kufunga tempered glass TSh 2,500',
-        is_open_now=False,
-        rating=4.3,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_simu_3',
-        image_url=_image_url('provider_simu_3.jpg'),
-        latitude=-6.757865,
-        longitude=39.179891,
-        phone_number='+255 755 296 821',
-    ),
-    _provider(
-        id=4,
-        name='Omary Corner',
-        category='Uoshaji wa magari',
-        since='2009',
-        distance_km=4.8,
-        travel_time_minutes=25,
-        price_label='Huduma: Gari nje na ndani TSh 8,000 • Pikipiki TSh 2,500',
-        is_open_now=True,
-        rating=4.2,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_uoshaji_3',
-        image_url=_image_url('provider_uoshaji_3.jpg'),
-        latitude=-6.759981,
-        longitude=39.181904,
-        phone_number='+255 759 799 763',
-    ),
-    _provider(
-        id=5,
-        name='Esther Craft',
-        category='Uoshaji wa magari',
-        since='2011',
-        distance_km=1.2,
-        travel_time_minutes=5,
-        price_label='Huduma: Pikipiki TSh 2,500 • Coaster/Hiace TSh 12,000',
-        is_open_now=True,
-        rating=4.9,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_uoshaji_1',
-        image_url=_image_url('provider_uoshaji_1.jpg'),
-        latitude=-6.766633,
-        longitude=39.194431,
-        phone_number='+255 764 423 510',
-    ),
-    _provider(
-        id=6,
-        name='Mwajuma Focus',
-        category='Usafi wa nyumba',
-        since='2011',
-        distance_km=3.7,
-        travel_time_minutes=15,
-        price_label='Huduma: Nyumba nzima ndogo TSh 22,000 • Kupiga dawa wadudu TSh 15,000',
-        is_open_now=True,
-        rating=4.8,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_usafi_4',
-        image_url=_image_url('provider_usafi_4.jpg'),
-        latitude=-6.773643,
-        longitude=39.183919,
-        phone_number='+255 767 697 508',
-    ),
-    _provider(
-        id=7,
-        name='Godwin Express',
-        category='Chakula cha mama ntilie',
-        since='2020',
-        distance_km=0.6,
-        travel_time_minutes=5,
-        price_label='Huduma: Uji wa asubuhi TSh 600 • Pilau la mishkaki TSh 5,000',
-        is_open_now=True,
-        rating=4.5,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_chakula_4',
-        image_url=_image_url('provider_chakula_4.jpg'),
-        latitude=-6.753868,
-        longitude=39.153525,
-        phone_number='+255 753 357 666',
-    ),
-    _provider(
-        id=8,
-        name='Agnes Group',
-        category='Ususi wa nywele',
-        since='2018',
-        distance_km=4.9,
-        travel_time_minutes=24,
-        price_label='Huduma: Matuta ya asili TSh 12,000 • Weaving full head TSh 18,000',
-        is_open_now=True,
-        rating=4.6,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_ususi_2',
-        image_url=_image_url('provider_ususi_2.jpg'),
-        latitude=-6.736956,
-        longitude=39.228796,
-        phone_number='+255 753 208 991',
-    ),
-    _provider(
-        id=9,
-        name='Godwin Solutions',
-        category='Uoshaji wa magari',
-        since='2010',
-        distance_km=2.3,
-        travel_time_minutes=8,
-        price_label='Huduma: Coaster/Hiace TSh 12,000 • Pikipiki TSh 2,500',
-        is_open_now=True,
-        rating=4.8,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_uoshaji_1',
-        image_url=_image_url('provider_uoshaji_1.jpg'),
-        latitude=-6.775956,
-        longitude=39.240375,
-        phone_number='+255 768 471 999',
-    ),
-    _provider(
-        id=10,
-        name='Lilian Fundi',
-        category='Udobi na pasi',
-        since='2022',
-        distance_km=3.3,
-        travel_time_minutes=12,
-        price_label='Huduma: Ndoo ya nguo ndogo TSh 3,500 • Kupiga pasi seti TSh 4,500',
-        is_open_now=True,
-        rating=4.6,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_udobi_4',
-        image_url=_image_url('provider_udobi_4.jpg'),
-        latitude=-6.759528,
-        longitude=39.255785,
-        phone_number='+255 769 662 269',
-    ),
-    _provider(
-        id=11,
-        name='Baraka Point',
-        category='Masaji na tiba asili',
-        since='2020',
-        distance_km=4.1,
-        travel_time_minutes=15,
-        price_label='Huduma: Kupaka dawa ya viungo TSh 12,000 • Masaji ya mgongo TSh 16,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_masaji_2',
-        image_url=_image_url('provider_masaji_2.jpg'),
-        latitude=-6.764403,
-        longitude=39.188514,
-        phone_number='+255 742 165 446',
-    ),
-    _provider(
-        id=12,
-        name='Omary Fixers',
-        category='Useremala wa mbao',
-        since='2008',
-        distance_km=0.8,
-        travel_time_minutes=5,
-        price_label='Huduma: Meza ndogo TSh 65,000 • Fremu ya kitanda TSh 90,000',
-        is_open_now=True,
-        rating=4.0,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_useremala_4',
-        image_url=_image_url('provider_useremala_4.jpg'),
-        latitude=-6.759369,
-        longitude=39.179701,
-        phone_number='+255 719 652 235',
-    ),
-    _provider(
-        id=13,
-        name='Mwajuma Express',
-        category='Masaji na tiba asili',
-        since='2020',
-        distance_km=2.8,
-        travel_time_minutes=12,
-        price_label='Huduma: Masaji ya mgongo TSh 16,000 • Steam ya mitishamba TSh 17,000',
-        is_open_now=True,
-        rating=3.8,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_masaji_1',
-        image_url=_image_url('provider_masaji_1.jpg'),
-        latitude=-6.789497,
-        longitude=39.235866,
-        phone_number='+255 714 512 845',
-    ),
-    _provider(
-        id=14,
-        name='Lilian Point',
-        category='Ushonaji wa nguo',
-        since='2016',
-        distance_km=2.7,
-        travel_time_minutes=11,
-        price_label='Huduma: Gauni la vitenge TSh 28,000 • Kufupisha nguo TSh 7,000',
-        is_open_now=False,
-        rating=4.0,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_ushonaji_1',
-        image_url=_image_url('provider_ushonaji_1.jpg'),
-        latitude=-6.741842,
-        longitude=39.162635,
-        phone_number='+255 715 871 969',
-    ),
-    _provider(
-        id=15,
-        name='Happy Express',
-        category='Ufundi wa simu',
-        since='2021',
-        distance_km=2.4,
-        travel_time_minutes=8,
-        price_label='Huduma: Kufunga tempered glass TSh 2,500 • Kubadilisha screen TSh 18,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_simu_4',
-        image_url=_image_url('provider_simu_4.jpg'),
-        latitude=-6.773635,
-        longitude=39.196818,
-        phone_number='+255 759 848 902',
-    ),
-    _provider(
-        id=16,
-        name='Happy Team',
-        category='Ufundi wa umeme wa nyumbani',
-        since='2012',
-        distance_km=1.5,
-        travel_time_minutes=5,
-        price_label='Huduma: Ukaguzi wiring TSh 32,000 • Kuunganisha chumba TSh 23,000',
-        is_open_now=False,
-        rating=4.6,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_umeme_2',
-        image_url=_image_url('provider_umeme_2.jpg'),
-        latitude=-6.790473,
-        longitude=39.227203,
-        phone_number='+255 714 620 182',
-    ),
-    _provider(
-        id=17,
-        name='Hidaya Services',
-        category='Ushonaji wa nguo',
-        since='2021',
-        distance_km=1.6,
-        travel_time_minutes=5,
-        price_label='Huduma: Kufupisha nguo TSh 7,000 • Seti ya uniform TSh 25,000',
-        is_open_now=False,
-        rating=4.8,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_ushonaji_3',
-        image_url=_image_url('provider_ushonaji_3.jpg'),
-        latitude=-6.729732,
-        longitude=39.239865,
-        phone_number='+255 768 367 309',
-    ),
-    _provider(
-        id=18,
-        name='Lilian Connect',
-        category='Usafiri wa bodaboda',
-        since='2010',
-        distance_km=3.8,
-        travel_time_minutes=15,
-        price_label='Huduma: Safari ya mtaa TSh 1,200 • Kufikisha mzigo sokoni TSh 3,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_bodaboda_2',
-        image_url=_image_url('provider_bodaboda_2.jpg'),
-        latitude=-6.796259,
-        longitude=39.236999,
-        phone_number='+255 753 371 235',
-    ),
-    _provider(
-        id=19,
-        name='Lilian Studio',
-        category='Ushonaji wa nguo',
-        since='2010',
-        distance_km=2.6,
-        travel_time_minutes=11,
-        price_label='Huduma: Seti ya uniform TSh 25,000 • Kufupisha nguo TSh 7,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_ushonaji_1',
-        image_url=_image_url('provider_ushonaji_1.jpg'),
-        latitude=-6.76363,
-        longitude=39.255695,
-        phone_number='+255 769 999 237',
-    ),
-    _provider(
-        id=20,
-        name='Rose Craft',
-        category='Ushonaji wa nguo',
-        since='2012',
-        distance_km=1.8,
-        travel_time_minutes=7,
-        price_label='Huduma: Seti ya uniform TSh 25,000 • Gauni la vitenge TSh 28,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_ushonaji_1',
-        image_url=_image_url('provider_ushonaji_1.jpg'),
-        latitude=-6.75953,
-        longitude=39.19013,
-        phone_number='+255 757 533 949',
-    ),
-    _provider(
-        id=21,
-        name='Catherine Corner',
-        category='Ususi wa nywele',
-        since='2018',
-        distance_km=5.4,
-        travel_time_minutes=20,
-        price_label='Huduma: Mistari mafungu matatu TSh 8,000 • Matuta ya asili TSh 12,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_ususi_3',
-        image_url=_image_url('provider_ususi_3.jpg'),
-        latitude=-6.766538,
-        longitude=39.180685,
-        phone_number='+255 755 665 251',
-    ),
-    _provider(
-        id=22,
-        name='Peter Studio',
-        category='Ususi wa nywele',
-        since='2022',
-        distance_km=2.2,
-        travel_time_minutes=10,
-        price_label='Huduma: Kuchana na treatment TSh 10,000 • Mistari mafungu matatu TSh 8,000',
-        is_open_now=True,
-        rating=4.5,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_ususi_2',
-        image_url=_image_url('provider_ususi_2.jpg'),
-        latitude=-6.750563,
-        longitude=39.172993,
-        phone_number='+255 766 266 919',
-    ),
-    _provider(
-        id=23,
-        name='Rehema Care',
-        category='Ufundi wa simu',
-        since='2022',
-        distance_km=2.1,
-        travel_time_minutes=11,
-        price_label='Huduma: Kurekebisha charging TSh 4,000 • Kubadilisha screen TSh 18,000',
-        is_open_now=True,
-        rating=4.7,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_simu_1',
-        image_url=_image_url('provider_simu_1.jpg'),
-        latitude=-6.724542,
-        longitude=39.231403,
-        phone_number='+255 766 581 327',
-    ),
-    _provider(
-        id=24,
-        name='Janeth Elite',
-        category='Ufundi wa magari & pikipiki',
-        since='2011',
-        distance_km=0.5,
-        travel_time_minutes=5,
-        price_label='Huduma: Jump start msaada TSh 6,000 • Kufunga tairi pikipiki TSh 4,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_magari_3',
-        image_url=_image_url('provider_magari_3.jpg'),
-        latitude=-6.756795,
-        longitude=39.184699,
-        phone_number='+255 769 128 218',
-    ),
-    _provider(
-        id=25,
-        name='Hassan Fixers',
-        category='Udobi na pasi',
-        since='2008',
-        distance_km=1.0,
-        travel_time_minutes=5,
-        price_label='Huduma: Mashuka mawili TSh 4,000 • Ndoo ya nguo ndogo TSh 3,500',
-        is_open_now=True,
-        rating=4.6,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_udobi_3',
-        image_url=_image_url('provider_udobi_3.jpg'),
-        latitude=-6.729451,
-        longitude=39.237274,
-        phone_number='+255 714 825 546',
-    ),
-    _provider(
-        id=26,
-        name='Agnes Group',
-        category='Useremala wa mbao',
-        since='2019',
-        distance_km=3.8,
-        travel_time_minutes=16,
-        price_label='Huduma: Kiti cha mbao TSh 38,000 • Mlango ulioteleza TSh 12,000',
-        is_open_now=True,
-        rating=3.8,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_useremala_3',
-        image_url=_image_url('provider_useremala_3.jpg'),
-        latitude=-6.772075,
-        longitude=39.185534,
-        phone_number='+255 753 416 782',
-    ),
-    _provider(
-        id=27,
-        name='Hussein Elite',
-        category='Ufundi wa simu',
-        since='2010',
-        distance_km=1.4,
-        travel_time_minutes=6,
-        price_label='Huduma: Kufunga tempered glass TSh 2,500 • Kuflash simu TSh 6,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_simu_1',
-        image_url=_image_url('provider_simu_1.jpg'),
-        latitude=-6.759823,
-        longitude=39.165659,
-        phone_number='+255 744 393 315',
-    ),
-    _provider(
-        id=28,
-        name='Hidaya Hands',
-        category='Masaji na tiba asili',
-        since='2015',
-        distance_km=2.7,
-        travel_time_minutes=13,
-        price_label='Huduma: Masaji ya mgongo TSh 16,000 • Mwili mzima saa 1 TSh 32,000',
-        is_open_now=True,
-        rating=4.3,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_masaji_3',
-        image_url=_image_url('provider_masaji_3.jpg'),
-        latitude=-6.740964,
-        longitude=39.169663,
-        phone_number='+255 715 938 869',
-    ),
-    _provider(
-        id=29,
-        name='Omary Point',
-        category='Udobi na pasi',
-        since='2008',
-        distance_km=0.6,
-        travel_time_minutes=5,
-        price_label='Huduma: Kupiga pasi seti TSh 4,500 • Ndoo ya nguo ndogo TSh 3,500',
-        is_open_now=True,
-        rating=4.4,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_udobi_4',
-        image_url=_image_url('provider_udobi_4.jpg'),
-        latitude=-6.76907,
-        longitude=39.199267,
-        phone_number='+255 752 509 349',
-    ),
-    _provider(
-        id=30,
-        name='Juma Corner',
-        category='Ufundi wa umeme wa nyumbani',
-        since='2020',
-        distance_km=2.6,
-        travel_time_minutes=10,
-        price_label='Huduma: Kufunga bulb TSh 2,500 • Soketi moja TSh 5,500',
-        is_open_now=True,
-        rating=4.8,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_umeme_2',
-        image_url=_image_url('provider_umeme_2.jpg'),
-        latitude=-6.778795,
-        longitude=39.183981,
-        phone_number='+255 764 575 783',
-    ),
-    _provider(
-        id=31,
-        name='Hidaya Pro',
-        category='Useremala wa mbao',
-        since='2017',
-        distance_km=4.6,
-        travel_time_minutes=24,
-        price_label='Huduma: Fremu ya kitanda TSh 90,000 • Meza ndogo TSh 65,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_useremala_3',
-        image_url=_image_url('provider_useremala_3.jpg'),
-        latitude=-6.787298,
-        longitude=39.22982,
-        phone_number='+255 763 353 960',
-    ),
-    _provider(
-        id=32,
-        name='Happy Hands',
-        category='Useremala wa mbao',
-        since='2012',
-        distance_km=2.6,
-        travel_time_minutes=12,
-        price_label='Huduma: Meza ndogo TSh 65,000 • Kiti cha mbao TSh 38,000',
-        is_open_now=True,
-        rating=4.0,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_useremala_4',
-        image_url=_image_url('provider_useremala_4.jpg'),
-        latitude=-6.776567,
-        longitude=39.227934,
-        phone_number='+255 759 256 823',
-    ),
-    _provider(
-        id=33,
-        name='Monica Pro',
-        category='Ufundi wa simu',
-        since='2015',
-        distance_km=2.5,
-        travel_time_minutes=9,
-        price_label='Huduma: Kufunga tempered glass TSh 2,500 • Kubadilisha screen TSh 18,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_simu_1',
-        image_url=_image_url('provider_simu_1.jpg'),
-        latitude=-6.765982,
-        longitude=39.194693,
-        phone_number='+255 769 460 405',
-    ),
-    _provider(
-        id=34,
-        name='Imani Group',
-        category='Ufundi wa simu',
-        since='2016',
-        distance_km=4.5,
-        travel_time_minutes=23,
-        price_label='Huduma: Kufunga tempered glass TSh 2,500 • Kuflash simu TSh 6,000',
-        is_open_now=True,
-        rating=4.3,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_simu_2',
-        image_url=_image_url('provider_simu_2.jpg'),
-        latitude=-6.732345,
-        longitude=39.234333,
-        phone_number='+255 765 578 230',
-    ),
-    _provider(
-        id=35,
-        name='Rehema Crew',
-        category='Useremala wa mbao',
-        since='2017',
-        distance_km=3.8,
-        travel_time_minutes=13,
-        price_label='Huduma: Mlango ulioteleza TSh 12,000 • Kiti cha mbao TSh 38,000',
-        is_open_now=True,
-        rating=4.2,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_useremala_4',
-        image_url=_image_url('provider_useremala_4.jpg'),
-        latitude=-6.778639,
-        longitude=39.249244,
-        phone_number='+255 745 445 879',
-    ),
-    _provider(
-        id=36,
-        name='Abel Handyman',
-        category='Udobi na pasi',
-        since='2021',
-        distance_km=0.8,
-        travel_time_minutes=5,
-        price_label='Huduma: Kupiga pasi seti TSh 4,500 • Ndoo ya nguo ndogo TSh 3,500',
-        is_open_now=True,
-        rating=4.3,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_udobi_1',
-        image_url=_image_url('provider_udobi_1.jpg'),
-        latitude=-6.735601,
-        longitude=39.240603,
-        phone_number='+255 769 353 304',
-    ),
-    _provider(
-        id=37,
-        name='Said Hub',
-        category='Masaji na tiba asili',
-        since='2015',
-        distance_km=3.8,
-        travel_time_minutes=17,
-        price_label='Huduma: Masaji ya mgongo TSh 16,000 • Kupaka dawa ya viungo TSh 12,000',
-        is_open_now=True,
-        rating=4.0,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_masaji_3',
-        image_url=_image_url('provider_masaji_3.jpg'),
-        latitude=-6.725594,
-        longitude=39.229027,
-        phone_number='+255 716 692 126',
-    ),
-    _provider(
-        id=38,
-        name='Agnes Crew',
-        category='Masaji na tiba asili',
-        since='2019',
-        distance_km=1.4,
-        travel_time_minutes=6,
-        price_label='Huduma: Masaji ya mgongo TSh 16,000 • Steam ya mitishamba TSh 17,000',
-        is_open_now=False,
-        rating=4.7,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_masaji_1',
-        image_url=_image_url('provider_masaji_1.jpg'),
-        latitude=-6.766267,
-        longitude=39.250238,
-        phone_number='+255 746 645 538',
-    ),
-    _provider(
-        id=39,
-        name='Godwin Hands',
-        category='Ushonaji wa nguo',
-        since='2008',
-        distance_km=4.7,
-        travel_time_minutes=24,
-        price_label='Huduma: Suruali ya kitenge TSh 18,000 • Kufupisha nguo TSh 7,000',
-        is_open_now=True,
-        rating=3.8,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_ushonaji_2',
-        image_url=_image_url('provider_ushonaji_2.jpg'),
-        latitude=-6.782746,
-        longitude=39.245889,
-        phone_number='+255 762 634 766',
-    ),
-    _provider(
-        id=40,
-        name='Yusuph Express',
-        category='Useremala wa mbao',
-        since='2014',
-        distance_km=4.6,
-        travel_time_minutes=21,
-        price_label='Huduma: Fremu ya kitanda TSh 90,000 • Kiti cha mbao TSh 38,000',
-        is_open_now=False,
-        rating=4.1,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_useremala_4',
-        image_url=_image_url('provider_useremala_4.jpg'),
-        latitude=-6.757569,
-        longitude=39.184694,
-        phone_number='+255 755 724 784',
-    ),
-    _provider(
-        id=41,
-        name='Happy Pro',
-        category='Ususi wa nywele',
-        since='2015',
-        distance_km=1.5,
-        travel_time_minutes=7,
-        price_label='Huduma: Matuta ya asili TSh 12,000 • Mistari mafungu matatu TSh 8,000',
-        is_open_now=True,
-        rating=4.1,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_ususi_1',
-        image_url=_image_url('provider_ususi_1.jpg'),
-        latitude=-6.747172,
-        longitude=39.15863,
-        phone_number='+255 742 837 516',
-    ),
-    _provider(
-        id=42,
-        name='Hussein Express',
-        category='Usafi wa nyumba',
-        since='2019',
-        distance_km=2.9,
-        travel_time_minutes=14,
-        price_label='Huduma: Nyumba nzima ndogo TSh 22,000 • Vyoo viwili na bafu TSh 8,000',
-        is_open_now=False,
-        rating=3.8,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_usafi_3',
-        image_url=_image_url('provider_usafi_3.jpg'),
-        latitude=-6.747397,
-        longitude=39.159349,
-        phone_number='+255 748 863 663',
-    ),
-    _provider(
-        id=43,
-        name='Rashid Connect',
-        category='Ufundi wa umeme wa nyumbani',
-        since='2012',
-        distance_km=1.6,
-        travel_time_minutes=7,
-        price_label='Huduma: Soketi moja TSh 5,500 • Kufunga bulb TSh 2,500',
-        is_open_now=True,
-        rating=4.1,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_umeme_4',
-        image_url=_image_url('provider_umeme_4.jpg'),
-        latitude=-6.741179,
-        longitude=39.168564,
-        phone_number='+255 743 841 703',
-    ),
-    _provider(
-        id=44,
-        name='Hidaya Elite',
-        category='Useremala wa mbao',
-        since='2021',
-        distance_km=1.4,
-        travel_time_minutes=5,
-        price_label='Huduma: Kiti cha mbao TSh 38,000 • Mlango ulioteleza TSh 12,000',
-        is_open_now=False,
-        rating=3.9,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_useremala_3',
-        image_url=_image_url('provider_useremala_3.jpg'),
-        latitude=-6.770181,
-        longitude=39.249583,
-        phone_number='+255 759 229 753',
-    ),
-    _provider(
-        id=45,
-        name='Mussa Salon',
-        category='Ufundi wa magari & pikipiki',
-        since='2012',
-        distance_km=2.8,
-        travel_time_minutes=12,
-        price_label='Huduma: Kubadilisha mafuta TSh 9,000 • Breki ndogo TSh 6,000',
-        is_open_now=False,
-        rating=3.9,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_magari_4',
-        image_url=_image_url('provider_magari_4.jpg'),
-        latitude=-6.721414,
-        longitude=39.236466,
-        phone_number='+255 715 690 744',
-    ),
-    _provider(
-        id=46,
-        name='Said Fixers',
-        category='Chakula cha mama ntilie',
-        since='2009',
-        distance_km=5.5,
-        travel_time_minutes=20,
-        price_label='Huduma: Uji wa asubuhi TSh 600 • Chapati 2 + maharage TSh 1,500',
-        is_open_now=True,
-        rating=4.6,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_chakula_4',
-        image_url=_image_url('provider_chakula_4.jpg'),
-        latitude=-6.779022,
-        longitude=39.231416,
-        phone_number='+255 744 980 702',
-    ),
-    _provider(
-        id=47,
-        name='Mwajuma Solutions',
-        category='Udobi na pasi',
-        since='2017',
-        distance_km=5.3,
-        travel_time_minutes=19,
-        price_label='Huduma: Ndoo ya nguo ndogo TSh 3,500 • Kupiga pasi seti TSh 4,500',
-        is_open_now=True,
-        rating=4.6,
-        area_id=5,
-        area_name='Goba Center',
-        image_key='provider_udobi_1',
-        image_url=_image_url('provider_udobi_1.jpg'),
-        latitude=-6.776648,
-        longitude=39.244948,
-        phone_number='+255 718 102 518',
-    ),
-    _provider(
-        id=48,
-        name='Zainabu Elite',
-        category='Masaji na tiba asili',
-        since='2011',
-        distance_km=1.9,
-        travel_time_minutes=7,
-        price_label='Huduma: Mwili mzima saa 1 TSh 32,000 • Kupaka dawa ya viungo TSh 12,000',
-        is_open_now=False,
-        rating=4.7,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_masaji_1',
-        image_url=_image_url('provider_masaji_1.jpg'),
-        latitude=-6.758398,
-        longitude=39.158349,
-        phone_number='+255 754 330 763',
-    ),
-    _provider(
-        id=49,
-        name='Paul Team',
-        category='Udobi na pasi',
-        since='2008',
-        distance_km=1.2,
-        travel_time_minutes=5,
-        price_label='Huduma: Kupiga pasi seti TSh 4,500 • Mashuka mawili TSh 4,000',
-        is_open_now=True,
-        rating=4.6,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_udobi_4',
-        image_url=_image_url('provider_udobi_4.jpg'),
-        latitude=-6.773073,
-        longitude=39.180984,
-        phone_number='+255 769 378 612',
-    ),
-    _provider(
-        id=50,
-        name='Fatma Solutions',
-        category='Ufundi wa magari & pikipiki',
-        since='2022',
-        distance_km=2.6,
-        travel_time_minutes=10,
-        price_label='Huduma: Kubadilisha mafuta TSh 9,000 • Kufunga tairi pikipiki TSh 4,000',
-        is_open_now=False,
-        rating=4.0,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_magari_3',
-        image_url=_image_url('provider_magari_3.jpg'),
-        latitude=-6.774914,
-        longitude=39.246063,
-        phone_number='+255 755 141 881',
-    ),
-    # Fixed-location providers (Phase 2 examples)
-    _provider(
-        id=51,
-        name='Elegance Salon',
-        category='Ususi wa nywele',
-        since='2016',
-        distance_km=1.8,
-        travel_time_minutes=8,
-        price_label='Huduma: Matuta ya asili TSh 15,000 • Manicure na pedicure TSh 12,000',
-        is_open_now=True,
-        rating=4.7,
-        area_id=4,
-        area_name='Mbezi Beach B',
-        image_key='provider_ususi_1',
-        image_url=_image_url('provider_ususi_1.jpg'),
-        latitude=-6.730124,
-        longitude=39.238654,
-        phone_number='+255 765 432 109',
-        accepts_home_visits=False,
-        accepts_at_location=True,
-        business_address='Mbezi Beach, Sam Nujoma Road, Plaza ya Mwangani, Ghorofa ya 2',
-    ),
-    _provider(
-        id=52,
-        name='Afya Clinic',
-        category='Masaji na tiba asili',
-        since='2018',
-        distance_km=2.3,
-        travel_time_minutes=10,
-        price_label='Huduma: Masaji ya mwili mzima TSh 35,000 • Tiba ya viungo TSh 18,000',
-        is_open_now=True,
-        rating=4.8,
-        area_id=1,
-        area_name='Kimara Mwisho',
-        image_key='provider_masaji_2',
-        image_url=_image_url('provider_masaji_2.jpg'),
-        latitude=-6.760234,
-        longitude=39.185432,
-        phone_number='+255 754 876 543',
-        accepts_home_visits=False,
-        accepts_at_location=True,
-        business_address='Kimara Mwisho, Barabara ya Makongo, Jengo la Faraja, Chumba 105',
-    ),
-    _provider(
-        id=53,
-        name='Fitness Zone Gym',
-        category='Mazoezi na Afya',
-        since='2019',
-        distance_km=3.1,
-        travel_time_minutes=14,
-        price_label='Huduma: Mwezi mmoja TSh 45,000 • Session moja TSh 3,000',
-        is_open_now=True,
-        rating=4.6,
-        area_id=3,
-        area_name='Mbezi Mwisho',
-        image_key='provider_chakula_4',
-        image_url=_image_url('provider_chakula_4.jpg'),
-        latitude=-6.785432,
-        longitude=39.232187,
-        phone_number='+255 768 234 567',
-        accepts_home_visits=False,
-        accepts_at_location=True,
-        business_address='Mbezi Mwisho, Makonde Street, Jengo la Upendo, Sakafu ya Chini',
-    ),
-    # Provider offering both mobile and fixed-location services
-    _provider(
-        id=54,
-        name='Mobile Barber Shop',
-        category='Ususi wa nywele',
-        since='2020',
-        distance_km=1.3,
-        travel_time_minutes=6,
-        price_label='Huduma: Kunyoa TSh 3,000 • Kukata nywele TSh 5,000',
-        is_open_now=True,
-        rating=4.5,
-        area_id=2,
-        area_name='Kimara Suka',
-        image_key='provider_ususi_3',
-        image_url=_image_url('provider_ususi_3.jpg'),
-        latitude=-6.752187,
-        longitude=39.164532,
-        phone_number='+255 756 789 012',
-        accepts_home_visits=True,
-        accepts_at_location=True,
-        business_address='Kimara Suka, karibu na Soko Kuu, Jengo la Mwenge',
-    ),
-]
+
+def _format_duration(minutes: int | None) -> str | None:
+    """Format duration in minutes to human-readable string"""
+    if minutes is None:
+        return None
+    if minutes < 60:
+        return f"{minutes} min"
+    hours = minutes // 60
+    remaining_mins = minutes % 60
+    if remaining_mins == 0:
+        return f"{hours}h"
+    return f"{hours}h {remaining_mins}m"
 
 
+def _format_price(price_tsh: int | None) -> str:
+    """Format price to TSh string"""
+    if price_tsh is None:
+        return "Bei inaulizika"
+    return f"TSh {price_tsh:,}"
 
-def get_discovery_data() -> DiscoveryResponse:
-    return DiscoveryResponse(areas=_AREAS, providers=_PROVIDERS)
+
+def _offering_to_subservice(offering: ServiceOffering) -> ProviderSubService:
+    """Convert a ServiceOffering model to ProviderSubService schema"""
+    images = [
+        ServiceImageSchema(
+            id=img.id,
+            url=to_full_url(img.image_url),
+            caption=img.caption,
+            display_order=img.display_order,
+            is_primary=img.is_primary,
+        )
+        for img in offering.images
+    ]
+
+    return ProviderSubService(
+        id=offering.id,
+        name=offering.name,
+        price=_format_price(offering.price_tsh),
+        duration=_format_duration(offering.duration_minutes),
+        available_from=offering.available_from.strftime('%H:%M') if offering.available_from else None,
+        available_to=offering.available_to.strftime('%H:%M') if offering.available_to else None,
+        images=images,
+    )
+
+
+def _provider_to_discovery(
+    user: User,
+    profile: ProviderProfile,
+    user_lat: float | None = None,
+    user_lng: float | None = None,
+) -> DiscoveryProvider:
+    """Convert User/ProviderProfile to DiscoveryProvider schema"""
+
+    # Calculate distance if user location provided
+    distance_km = 0.0
+    travel_time_minutes = 0
+    if user_lat and user_lng and profile.business_location_lat and profile.business_location_lng:
+        # Simple distance calculation (Haversine would be better)
+        import math
+        lat1, lon1 = math.radians(user_lat), math.radians(user_lng)
+        lat2, lon2 = math.radians(profile.business_location_lat), math.radians(profile.business_location_lng)
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+        a = math.sin(dlat/2)**2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon/2)**2
+        c = 2 * math.asin(math.sqrt(a))
+        distance_km = round(6371 * c, 1)  # Earth radius in km
+        # Estimate travel time (assume 20 km/h average in city)
+        travel_time_minutes = int(distance_km * 3)
+
+    # Get primary category
+    category = profile.categories[0] if profile.categories else "Huduma"
+
+    # Get year started
+    since = str(user.created_at.year) if user.created_at else "2024"
+
+    # Check if open now (simplified - check first offering's availability)
+    is_open_now = True
+    now = datetime.now().time()
+    if profile.service_offerings:
+        first_offering = profile.service_offerings[0]
+        if first_offering.available_from and first_offering.available_to:
+            is_open_now = first_offering.available_from <= now <= first_offering.available_to
+
+    # Convert service offerings to sub_services
+    sub_services = [
+        _offering_to_subservice(offering)
+        for offering in profile.service_offerings
+        if offering.is_active
+    ]
+
+    # Get provider image (avatar) - convert to full URL
+    image_url = to_full_url(user.avatar_url)
+    # Cover photo can be on user or provider_profile table
+    cover_photo = to_full_url(user.cover_photo_url) or to_full_url(profile.cover_photo_url)
+
+    return DiscoveryProvider(
+        id=user.public_id,
+        name=user.name or profile.bio or "Mtoa Huduma",
+        category=category,
+        since=since,
+        distance_km=distance_km,
+        travel_time_minutes=travel_time_minutes,
+        sub_services=sub_services,
+        is_open_now=is_open_now,
+        rating=profile.avg_rating / 10 if profile.avg_rating else 4.0,  # Convert from 0-50 to 0-5
+        area_id=None,  # Could be determined from location
+        area_name=None,
+        image_key=None,
+        image_url=image_url,
+        cover_photo_url=cover_photo,
+        latitude=profile.business_location_lat,
+        longitude=profile.business_location_lng,
+        phone_number=user.phone,
+        accepts_home_visits=profile.accepts_home_visits,
+        accepts_at_location=profile.accepts_at_location,
+        business_address=profile.business_address,
+    )
+
+
+def get_discovery_data(
+    db: Session,
+    user_lat: float | None = None,
+    user_lng: float | None = None,
+    category: str | None = None,
+) -> DiscoveryResponse:
+    """
+    Get discovery data from the database.
+
+    Args:
+        db: Database session
+        user_lat: User's latitude for distance calculation
+        user_lng: User's longitude for distance calculation
+        category: Filter by category name
+    """
+    # Query providers with their profiles and service offerings
+    query = (
+        db.query(User)
+        .join(ProviderProfile)
+        .options(
+            joinedload(User.provider_profile)
+            .joinedload(ProviderProfile.service_offerings)
+            .joinedload(ServiceOffering.images)
+        )
+        .filter(User.role == UserRole.PROVIDER)
+    )
+
+    # Filter by category if provided
+    if category:
+        query = query.filter(ProviderProfile.categories.contains([category]))
+
+    providers_data = query.limit(100).all()
+
+    # Convert to discovery schema
+    providers = []
+    for user in providers_data:
+        if user.provider_profile:
+            provider = _provider_to_discovery(
+                user=user,
+                profile=user.provider_profile,
+                user_lat=user_lat,
+                user_lng=user_lng,
+            )
+            providers.append(provider)
+
+    # Sort by distance if location provided, otherwise by rating
+    if user_lat and user_lng:
+        providers.sort(key=lambda p: p.distance_km)
+    else:
+        providers.sort(key=lambda p: p.rating, reverse=True)
+
+    return DiscoveryResponse(areas=_AREAS, providers=providers)
+
+
+def get_provider_by_id(db: Session, provider_id: str) -> DiscoveryProvider | None:
+    """Get a single provider by public_id for deeplink/detail view"""
+    user = (
+        db.query(User)
+        .join(ProviderProfile)
+        .options(
+            joinedload(User.provider_profile)
+            .joinedload(ProviderProfile.service_offerings)
+            .joinedload(ServiceOffering.images)
+        )
+        .filter(User.public_id == provider_id)
+        .filter(User.role == UserRole.PROVIDER)
+        .first()
+    )
+
+    if not user or not user.provider_profile:
+        return None
+
+    return _provider_to_discovery(user=user, profile=user.provider_profile)

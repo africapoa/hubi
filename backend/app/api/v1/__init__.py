@@ -16,6 +16,7 @@ from app.api.v1 import (
     service_offerings,
     uploads,
     users,
+    websocket,
 )
 
 router = APIRouter(prefix="/v1")
@@ -34,3 +35,4 @@ router.include_router(favorites.router)
 router.include_router(notifications.router)
 router.include_router(provider_dashboard.router)
 router.include_router(service_offerings.router, prefix="/service-offerings", tags=["service-offerings"])
+router.include_router(websocket.router)

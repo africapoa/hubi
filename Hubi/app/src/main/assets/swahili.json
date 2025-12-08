@@ -588,6 +588,49 @@
       "retryButton": "Jaribu Tena"
     }
   },
+  "providerJobs": {
+    "title": "Kazi Zangu",
+    "tabs": {
+      "active": "Zinazoendelea",
+      "completed": "Zilizokamilika"
+    },
+    "empty": {
+      "active": "Hakuna kazi zinazoendelea",
+      "completed": "Hakuna kazi zilizokamilika",
+      "message": "Kazi mpya zitaonekana hapa"
+    },
+    "status": {
+      "accepted": "Imekubaliwa",
+      "inProgress": "Inaendelea",
+      "completed": "Imekamilika"
+    },
+    "actions": {
+      "startJob": "Anza Kazi",
+      "completeJob": "Maliza Kazi",
+      "call": "Piga Simu",
+      "navigate": "Onyesha Ramani"
+    },
+    "confirmStart": {
+      "title": "Anza Kazi?",
+      "message": "Unataka kuanza kazi hii?",
+      "confirm": "Ndio, Anza",
+      "cancel": "Hapana"
+    },
+    "confirmComplete": {
+      "title": "Maliza Kazi?",
+      "message": "Unataka kumaliza kazi hii?",
+      "confirm": "Ndio, Maliza",
+      "cancel": "Hapana"
+    },
+    "success": {
+      "started": "Kazi imeanza",
+      "completed": "Kazi imekamilika"
+    },
+    "errors": {
+      "loadFailed": "Imeshindwa kupakia kazi",
+      "updateFailed": "Imeshindwa kubadilisha hali"
+    }
+  },
   "bottomNav": {
     "discover": "Gundua",
     "map": "Ramani",

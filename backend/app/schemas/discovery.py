@@ -1,12 +1,24 @@
 from pydantic import BaseModel, ConfigDict
 
 
+class ServiceImageSchema(BaseModel):
+    """Image associated with a service offering"""
+    id: int
+    url: str
+    caption: str | None = None
+    display_order: int = 0
+    is_primary: bool = False
+
+
 class ProviderSubService(BaseModel):
+    """Service offering for a provider"""
+    id: int | None = None  # Service offering ID (null for legacy)
     name: str
     price: str
     duration: str | None = None
     available_from: str | None = None
     available_to: str | None = None
+    images: list[ServiceImageSchema] = []
 
 
 class DiscoveryArea(BaseModel):
@@ -20,7 +32,7 @@ class DiscoveryArea(BaseModel):
 class DiscoveryProvider(BaseModel):
     model_config = ConfigDict(extra='ignore')
 
-    id: int
+    id: str  # public_id for URL-safe references
     name: str
     category: str
     since: str
@@ -33,6 +45,7 @@ class DiscoveryProvider(BaseModel):
     area_name: str | None = None
     image_key: str | None = None
     image_url: str | None = None
+    cover_photo_url: str | None = None
     latitude: float | None = None
     longitude: float | None = None
     phone_number: str | None = None

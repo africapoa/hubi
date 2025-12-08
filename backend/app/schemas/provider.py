@@ -37,3 +37,34 @@ class AcceptRejectBookingResponse(BaseModel):
     message: str
     job_id: int
     new_status: str
+
+
+class ProviderJobResponse(BaseModel):
+    """Response model for a provider's job (accepted, in_progress, completed)"""
+    job_id: int
+    customer_id: int
+    customer_name: str
+    customer_phone: Optional[str] = None
+    service: str
+    description: Optional[str] = None
+    scheduled_date: Optional[str] = None
+    scheduled_time: Optional[str] = None
+    location_lat: Optional[float] = None
+    location_lng: Optional[float] = None
+    price: float
+    status: str
+    created_at: str
+    updated_at: Optional[str] = None
+
+
+class UpdateJobStatusRequest(BaseModel):
+    """Request model for updating job status"""
+    status: str  # "in_progress" or "completed"
+
+
+class UpdateJobStatusResponse(BaseModel):
+    """Response model for job status update"""
+    success: bool
+    message: str
+    job_id: int
+    new_status: str

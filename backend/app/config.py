@@ -8,6 +8,7 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     app_env: str = "development"
+    app_base_url: str = "https://hubi.africapoa.com"  # Base URL for building full URLs
     api_host: str = "0.0.0.0"
     api_port: int = 8000
 
@@ -20,8 +21,9 @@ class Settings(BaseSettings):
     jwt_access_exp_minutes: int = 60 * 24 * 7  # 7 days
     jwt_refresh_exp_minutes: int = 60 * 24 * 365  # 1 year
 
-    otp_sms_provider: str = "mock"  # "mock" or "beem"
+    otp_sms_provider: str = "beem"  # "mock" or "beem"
     sms_sender_id: str = "HUBI"
+    notification_provider: str = "fcm"  # "mock" or "fcm"
     whatsapp_template: str = (
         "Habari, ningependa huduma ya **{category}** kwa **{date}**, Job ID: {jobId}"
     )
@@ -56,3 +58,19 @@ class Settings(BaseSettings):
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings()
+
+
+def to_full_url(relative_url: str | None) -> str | None:
+    """Convert a relative URL to a full URL using the app base URL.
+
+    If the URL is already absolute (starts with http), returns as-is.
+    If null or empty, returns None.
+    """
+    if not relative_url:
+        return None
+    if relative_url.startswith("http://") or relative_url.startswith("https://"):
+        return relative_url
+    settings = get_settings()
+    base_url = settings.app_base_url.rstrip("/")
+    path = relative_url if relative_url.startswith("/") else f"/{relative_url}"
+    return f"{base_url}{path}"
