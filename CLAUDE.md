@@ -55,6 +55,7 @@ This app uses a **JSON-based localization system** for all user-facing text.
    - Changes persist across app restarts
    - Entire UI updates automatically
 
+
 ### **Quick Reference:**
 
 | Task | Location | Example |
@@ -95,6 +96,10 @@ adb shell am start -n com.africapoa.hubi/.MainActivity
 # Take screenshot (always save to design/screenshot.png)
 adb exec-out screencap -p > /home/n2/Desktop/hubi/design/screenshot.png
 ```
+# Endpoint to use as backend
+Production API: https://hubi.africapoa.com
+Deploy script: ./scripts/deploy-backend.sh
+
 
 ### Backend API
 
@@ -120,6 +125,39 @@ docker-compose -f infra/docker-compose.yml restart backend
 
 **Backend URL:** `http://192.168.100.8:8000` (local network) or `http://10.0.2.2:8000` (Android emulator)
 
+### Backend Deployment (Production)
+
+**⚠️ CRITICAL: All backend code changes must go through GitHub Container Registry (GHCR)**
+
+The production server pulls pre-built Docker images from GHCR. Code is NOT mounted as volumes. No CI/CD - images are built locally and pushed manually.
+
+**Deployment workflow:**
+1. Build image locally:
+   ```bash
+   cd /home/n2/Desktop/hubi/backend
+   docker build -t ghcr.io/africapoa/hubi-backend:latest .
+   ```
+2. Push to GHCR:
+   ```bash
+   docker push ghcr.io/africapoa/hubi-backend:latest
+   ```
+3. On server, pull and restart:
+   ```bash
+   ssh oracle "cd .africapoa/web && docker compose pull hubi-backend hubi-worker hubi-scheduler && docker compose up -d"
+   ```
+
+**What IS mounted as volumes (config only):**
+- `.env` file (environment variables)
+- `firebase-credentials.json` (FCM credentials)
+- `.secret` (SMS provider credentials)
+
+**Do NOT:**
+- Use `rsync` to sync code and expect it to work - code is baked into image
+- Run `docker compose build` on server - there's no build context, it uses pre-built images
+- Restart containers expecting code changes without pulling new image
+
+**Server location:** `oracle:~/.africapoa/web/docker-compose.yml`
+
 ## Architecture
 
 ### Android App State Management
@@ -142,7 +180,7 @@ LoginScreen(
 )
 ```
 
-**No ViewModels** - State managed directly in Composable functions with `remember` and `rememberSaveable`.
+**MainViewModel** exists for auth and discovery state. Screen-level state uses `remember` and `rememberSaveable`.
 
 ### Authentication Flow
 
@@ -151,10 +189,9 @@ LoginScreen(
 1. User enters phone number
 2. Backend sends OTP via SMS with app signature `HH6kbWypgS5`
 3. SMS Retriever auto-fills OTP code
-4. Backend returns JWT access token (30min) + refresh token (14 days)
+4. Backend returns JWT access token (7 days) + refresh token (1 year)
 5. Tokens stored in DataStore via `UserPreferences`
-
-**Critical Issue:** Access tokens expire after 30 minutes but no automatic refresh is implemented. See `TODO_AUTH_REFRESH.md` for implementation plan.
+6. Auto-refresh on 401 implemented in `IOUtils.kt`
 
 ### Provider Registration Flow
 
@@ -218,6 +255,39 @@ BackHandler(enabled = currentScreen != Screen.Login) {
 }
 ```
 
+**Edge-to-edge cover photo pattern (immersive headers):**
+```kotlin
+Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        // Cover photo extends behind status bar
+        Box(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+            AsyncImage(model = coverUrl, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            // Dark gradient overlay for status bar visibility
+            Box(modifier = Modifier.fillMaxWidth().height(100.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent))))
+        }
+        // Content card overlaps cover
+        Card(modifier = Modifier.offset(y = (-70).dp)) { ... }
+    }
+    // Floating back button
+    IconButton(modifier = Modifier.statusBarsPadding().padding(8.dp)
+        .shadow(4.dp, CircleShape).background(Color.Black.copy(alpha = 0.3f), CircleShape)) { ... }
+}
+```
+
+**Dark navigation bar in full-screen dialogs:**
+```kotlin
+Dialog(
+    properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {  // Fills behind system bars
+        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {  // Content with padding
+            // Image/content here
+        }
+    }
+}
+```
+
 ### Backend API Structure
 
 **Base URL:** `/v1/`
@@ -244,16 +314,38 @@ BackHandler(enabled = currentScreen != Screen.Login) {
 **PostgreSQL with PostGIS** for geospatial queries.
 
 **Key tables:**
-- `users` - User accounts (customers + providers)
-- `provider_profiles` - Provider business details, location (lat/lng), service types
+- `users` - User accounts (customers + providers), **avatar_url**, **cover_photo_url**
+- `provider_profiles` - Provider business details, location (lat/lng), service types (also has cover_photo_url as fallback)
 - `service_offerings` - Provider service categories, items, pricing
+- `service_offering_images` - Portfolio images for each service offering
 - `jobs` - Booking requests with status tracking
 - `otps` - One-time password records
+
+**⚠️ IMPORTANT: Image URL handling:**
+- Cover photo is in `users.cover_photo_url` (primary) with fallback to `provider_profiles.cover_photo_url`
+- All image URLs are stored as **relative paths** (e.g., `/static/uploads/photos/...`)
+- Backend must use `to_full_url()` from `app/config.py` to convert to full URLs for API responses
+- Android uses `BuildConfig.API_URL` as base for relative URLs
 
 **Service types:**
 - `accepts_home_visits` - Provider goes to customer
 - `accepts_at_location` - Customer goes to provider location
 - Providers can have both enabled
+
+### Fully Implemented Features (don't re-investigate)
+
+**Provider Job Management** - COMPLETE:
+- `ProviderDashboardScreen.kt` - Stats, quick actions, booking requests with accept/reject
+- `ProviderJobsScreen.kt` - Active/Completed tabs, status updates, call/navigate
+- `ProviderDashboardRepository.kt` - All API calls
+- Backend: `GET/POST /v1/provider/*` endpoints in `provider_dashboard.py`
+
+**Service Image Upload** - COMPLETE:
+- `UploadRepository.kt` - `uploadServiceImage()` with scaling, compression, duplicate detection
+- `ServiceImagesSection.kt` - Grid UI, add button, delete, progress
+- `EditServiceScreen.kt` - Full integration with image picker
+- `ServiceOfferingsRepository.kt` - CRUD for images
+- Backend: `POST/GET/DELETE /v1/uploads/service-image*` in `uploads.py`
 
 ## Important Patterns & Conventions
 
@@ -311,23 +403,6 @@ val profile by userPreferences.profile.collectAsState(initial = UserProfile())
 
 ## Critical Issues & TODOs
 
-### High Priority: Automatic Token Refresh
-
-**Problem:** Access tokens expire after 30 minutes, causing "Invalid authentication" errors.
-
-**Solution:** Implement HTTP interceptor to:
-1. Detect 401 responses
-2. Automatically refresh token using refresh token endpoint
-3. Retry failed requests with new access token
-4. Proactively refresh every ~25 minutes in background
-
-**See:** `TODO_AUTH_REFRESH.md` for detailed implementation plan
-
-**Files to modify:**
-- `data/auth/AuthRepository.kt` - Add refresh logic
-- Network layer - Add interceptor (requires introducing OkHttp or similar)
-- `preferences/UserPreferences.kt` - Store token expiry timestamps
-
 ### Known Bugs
 
 **Subservices editing not working:** Edit button on confirmed service items doesn't switch back to edit mode. Multiple state management approaches tried, all failed. Needs fundamental refactor of nested state handling in `ServiceOfferingEditor.kt`.
@@ -361,8 +436,8 @@ make test  # Runs pytest in Docker container
 ```env
 DATABASE_URL=postgresql+psycopg://hubi_dev:hubi_dev@postgres:5432/hubi_dev
 JWT_SECRET=dev
-JWT_ACCESS_EXP_MINUTES=30
-JWT_REFRESH_EXP_MINUTES=20160  # 14 days
+JWT_ACCESS_EXP_MINUTES=10080  # 7 days (default in config.py)
+JWT_REFRESH_EXP_MINUTES=525600  # 1 year
 OTP_SMS_PROVIDER=mock  # Use "mock" for development
 ```
 
