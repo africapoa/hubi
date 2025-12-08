@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -37,7 +38,7 @@
                 <data android:scheme="hubi" />
             </intent-filter>
 
-            <!-- Deep links: Web URLs (https://hubi.co.tz) -->
+            <!-- Deep links: Web URLs (https://hubi.africapoa.com) -->
             <!-- Note: Requires /.well-known/assetlinks.json on server for verification -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -45,11 +46,19 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="hubi.co.tz"
+                    android:host="hubi.africapoa.com"
+                    android:pathPrefix="/j" />
+                <data
+                    android:scheme="https"
+                    android:host="hubi.africapoa.com"
                     android:pathPrefix="/provider" />
                 <data
                     android:scheme="https"
-                    android:host="hubi.co.tz"
+                    android:host="hubi.africapoa.com"
+                    android:pathPrefix="/p" />
+                <data
+                    android:scheme="https"
+                    android:host="hubi.africapoa.com"
                     android:pathPrefix="/service" />
             </intent-filter>
         </activity>
@@ -58,6 +67,15 @@
         <activity
             android:name="com.canhub.cropper.CropImageActivity"
             android:theme="@style/Theme.Hubi.Crop" />
+
+        <!-- Firebase Cloud Messaging Service -->
+        <service
+            android:name=".services.HubiFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

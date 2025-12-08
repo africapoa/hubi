@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -65,6 +66,8 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.benchmark.macro)
   implementation(libs.firebase.crashlytics.buildtools)
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.messaging)
   implementation(libs.googleid)
   implementation(libs.kotlin.reflect)
   testImplementation(libs.junit)
@@ -97,6 +100,9 @@ dependencies {
 
   // Image cropping
   implementation("com.vanniktech:android-image-cropper:4.5.0")
+
+  // WebSocket support
+  implementation("com.squareup.okhttp3:okhttp:4.12.0")
   implementation(libs.play.services.location)
   implementation(libs.androidx.datastore.preferences)
 
