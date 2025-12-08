@@ -3,95 +3,96 @@ VERSION:2.0
 PRODID:-//Hubi//Play Store Launch Timeline//EN
 CALSCALE:GREGORIAN
 METHOD:PUBLISH
+X-WR-CALNAME:Hubi Play Store Timeline
 
 BEGIN:VEVENT
 DTSTART:20251209
-DTEND:20251210
-SUMMARY:Hubi: Two-Device Testing
-DESCRIPTION:Test complete customer↔provider flow:\n- Customer books provider\n- Provider receives notification\n- Provider accepts/rejects\n- Status updates visible to both\n- Complete job flow
+DTEND:20251218
+SUMMARY:Hubi: Enhanced Job Flow - Phase 1
+DESCRIPTION:Implement En Route & Arrival tracking:\n- Database migration (en_route_at, arrived_at, service_model)\n- Backend endpoints for en-route and arrived\n- Android provider UI (Ninaanza safari, Nimefika buttons)\n- Android customer UI (status display)\n- Support both models (provider travels / customer travels)\n- Google Maps deep link for navigation\n- Multi-job UX with smart prioritization\n\nSee docs/enhanced-job-flow.md
 STATUS:CONFIRMED
-UID:hubi-milestone-1@africapoa.com
+UID:hubi-phase1-enhanced-flow@africapoa.com
 END:VEVENT
 
 BEGIN:VEVENT
-DTSTART:20251210
-DTEND:20251211
-SUMMARY:Hubi: Service Images on Provider Profile
-DESCRIPTION:Display uploaded service images on ProviderProfileScreen so customers can see provider portfolio
-STATUS:CONFIRMED
-UID:hubi-milestone-2@africapoa.com
-END:VEVENT
-
-BEGIN:VEVENT
-DTSTART:20251211
-DTEND:20251214
-SUMMARY:Hubi: UI Polish Sprint
-DESCRIPTION:- Loading states\n- Error handling\n- Consistent styling\n- Edge cases\n- Dark mode review
-STATUS:CONFIRMED
-UID:hubi-milestone-3@africapoa.com
-END:VEVENT
-
-BEGIN:VEVENT
-DTSTART:20251214
-DTEND:20251215
-SUMMARY:Hubi: Build Release APK
-DESCRIPTION:- Configure release signing\n- ProGuard/R8 optimization\n- Version bump\n- Build release APK
-STATUS:CONFIRMED
-UID:hubi-milestone-4@africapoa.com
-END:VEVENT
-
-BEGIN:VEVENT
-DTSTART:20251216
-DTEND:20251221
-SUMMARY:Hubi: Beta Testing (Internal)
-DESCRIPTION:Distribute to 5-10 real users:\n- Real providers\n- Real customers\n- Collect feedback\n- Monitor crashes via Firebase Crashlytics
-STATUS:CONFIRMED
-UID:hubi-milestone-5@africapoa.com
-END:VEVENT
-
-BEGIN:VEVENT
-DTSTART:20251221
+DTSTART:20251218
 DTEND:20251224
-SUMMARY:Hubi: Bug Fixes from Beta
-DESCRIPTION:Fix issues discovered during beta testing
+SUMMARY:Hubi: Enhanced Job Flow - Phase 2 (ETA)
+DESCRIPTION:Implement ETA & Real-Time Updates:\n- Google Routes API integration\n- ETA calculation and display\n- Auto-refresh ETA while en route\n- "Almost there" notifications\n- WebSocket ETA push to correct recipient\n\nSee docs/enhanced-job-flow.md
 STATUS:CONFIRMED
-UID:hubi-milestone-6@africapoa.com
+UID:hubi-phase2-eta@africapoa.com
 END:VEVENT
 
 BEGIN:VEVENT
 DTSTART:20251226
 DTEND:20251228
-SUMMARY:Hubi: Play Store Assets
-DESCRIPTION:Prepare Play Store listing:\n- App screenshots (phone + tablet)\n- Feature graphic\n- App description (Swahili + English)\n- Privacy Policy URL\n- Terms of Service URL\n- Contact email
+SUMMARY:Hubi: UI Polish & Bug Fixes
+DESCRIPTION:- Loading states\n- Error handling\n- Consistent styling\n- Edge cases\n- Fix issues from enhanced job flow testing
 STATUS:CONFIRMED
-UID:hubi-milestone-7@africapoa.com
+UID:hubi-ui-polish@africapoa.com
 END:VEVENT
 
 BEGIN:VEVENT
 DTSTART:20251228
 DTEND:20251229
-SUMMARY:Hubi: Play Store Developer Account
-DESCRIPTION:- Verify Google Play Developer account ($25 fee if new)\n- Set up app listing\n- Configure pricing (free)\n- Set target countries (Tanzania)
+SUMMARY:Hubi: Build Release APK
+DESCRIPTION:- Configure release signing\n- ProGuard/R8 optimization\n- Version bump (1.0.0)\n- Build release AAB\n- Test release build
 STATUS:CONFIRMED
-UID:hubi-milestone-8@africapoa.com
+UID:hubi-release-build@africapoa.com
 END:VEVENT
 
 BEGIN:VEVENT
 DTSTART:20251230
-DTEND:20251231
-SUMMARY:Hubi: Submit to Play Store
-DESCRIPTION:- Upload AAB (Android App Bundle)\n- Complete store listing\n- Submit for review\n- Expected review time: 1-7 days
+DTEND:20260106
+SUMMARY:Hubi: Beta Testing (Internal)
+DESCRIPTION:Distribute to 10-15 real users:\n- Real providers (fundis, salons)\n- Real customers\n- Test en route/arrival flow\n- Collect feedback\n- Monitor crashes via Firebase Crashlytics
 STATUS:CONFIRMED
-UID:hubi-milestone-9@africapoa.com
+UID:hubi-beta-testing@africapoa.com
 END:VEVENT
 
 BEGIN:VEVENT
-DTSTART:20260103
-DTEND:20260104
-SUMMARY:Hubi: TARGET - Live on Play Store
-DESCRIPTION:Expected approval and public availability on Google Play Store
+DTSTART:20260106
+DTEND:20260109
+SUMMARY:Hubi: Bug Fixes from Beta
+DESCRIPTION:Fix issues discovered during beta testing:\n- Critical bugs\n- UX improvements based on feedback\n- Performance optimizations
 STATUS:CONFIRMED
-UID:hubi-milestone-10@africapoa.com
+UID:hubi-beta-fixes@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20260109
+DTEND:20260112
+SUMMARY:Hubi: Play Store Assets
+DESCRIPTION:Prepare Play Store listing:\n- App screenshots (phone + tablet)\n- Feature graphic (1024x500)\n- App description (Swahili + English)\n- Privacy Policy URL\n- Terms of Service URL\n- Contact email\n- App icon (512x512)
+STATUS:CONFIRMED
+UID:hubi-store-assets@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20260112
+DTEND:20260113
+SUMMARY:Hubi: Submit to Play Store
+DESCRIPTION:- Upload AAB (Android App Bundle)\n- Complete store listing\n- Set target countries (Tanzania)\n- Submit for review\n- Expected review time: 3-7 days
+STATUS:CONFIRMED
+UID:hubi-store-submit@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20260117
+DTEND:20260120
+SUMMARY:🎉 Hubi: TARGET - Live on Play Store
+DESCRIPTION:Expected approval and public availability on Google Play Store!\n\nPost-launch:\n- Monitor reviews and ratings\n- Address any urgent issues\n- Plan payment integration phase
+STATUS:CONFIRMED
+UID:hubi-launch@africapoa.com
+END:VEVENT
+
+BEGIN:VEVENT
+DTSTART:20260120
+DTEND:20260203
+SUMMARY:Hubi: Payment Integration (Post-Launch)
+DESCRIPTION:Phase 2 - Mobile Money Integration:\n- Selcom API integration\n- M-Pesa, Tigo Pesa support\n- Platform fee collection\n- Provider payouts\n\nSee payment.md for details
+STATUS:TENTATIVE
+UID:hubi-payments@africapoa.com
 END:VEVENT
 
 END:VCALENDAR
