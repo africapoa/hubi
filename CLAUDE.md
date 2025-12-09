@@ -12,6 +12,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
+## Active Refactoring Task
+
+**📋 See `refactor.md` for the complete UI refactoring plan.**
+
+This is an active task to reduce the UI codebase from ~28k to ~16k lines (43% reduction). The plan includes:
+- **Tier 2 (Current):** Unified Job Timeline - merge JobStatusScreen + ProviderJobDetailScreen
+- **Tier 1:** Design System Foundation - HubiCard, HubiButton, HubiTextField
+- **Tier 3:** Unified Profile Layout
+- **Tier 4:** Unified Form Components
+
+When working on refactoring:
+1. Read `refactor.md` first for detailed instructions
+2. Follow the step-by-step guide for the current tier
+3. Update progress tracking in `refactor.md` as you complete steps
+4. Run `./gradlew :app:compileDebugKotlin` after each change
+
+---
+
 ## Project Overview
 
 Hubi is a Tanzania-focused local services marketplace connecting customers with service providers. The repository contains:
