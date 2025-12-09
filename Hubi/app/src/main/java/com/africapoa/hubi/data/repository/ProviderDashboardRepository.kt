@@ -237,6 +237,68 @@ class ProviderDashboardRepository(private val context: Context) {
             Result.failure(e)
         }
     }
+
+    /**
+     * Mark job as en route - provider has started traveling to customer
+     * @param jobId The job ID
+     * @param lat Optional current latitude for distance calculation
+     * @param lng Optional current longitude for distance calculation
+     */
+    suspend fun markJobEnRoute(jobId: Int, lat: Double? = null, lng: Double? = null): Result<EnRouteResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val requestBody = if (lat != null && lng != null) {
+                EnRouteRequestDto(lat = lat, lng = lng)
+            } else {
+                EnRouteRequestDto()
+            }
+            val jsonBody = gson.toJson(requestBody)
+
+            val response = post(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/en-route",
+                jsonBody,
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, EnRouteResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Mark job as arrived - provider has arrived at service location
+     */
+    suspend fun markJobArrived(jobId: Int): Result<ArrivedResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val response = post(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/arrived",
+                "{}",
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, ArrivedResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
 
 // DTOs for new endpoints
@@ -256,4 +318,25 @@ data class SubmitReviewResponseDto(
     val success: Boolean,
     val message: String,
     val review_id: Int
+)
+
+// En route tracking DTOs
+data class EnRouteRequestDto(
+    val lat: Double? = null,
+    val lng: Double? = null
+)
+
+data class EnRouteResponseDto(
+    val success: Boolean,
+    val message: String,
+    val job_id: Int,
+    val new_status: String,
+    val distance_km: Double? = null
+)
+
+data class ArrivedResponseDto(
+    val success: Boolean,
+    val message: String,
+    val job_id: Int,
+    val new_status: String
 )

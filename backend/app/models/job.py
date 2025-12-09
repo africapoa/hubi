@@ -19,11 +19,18 @@ def generate_job_public_id(length: int = 10) -> str:
 class JobStatus(str, Enum):
     REQUESTED = "requested"
     ACCEPTED = "accepted"
+    EN_ROUTE = "en_route"  # Traveler (provider or customer) has started journey
+    ARRIVED = "arrived"  # Traveler has arrived at service location
     IN_PROGRESS = "in_progress"
     PROVIDER_COMPLETED = "provider_completed"  # Provider marked complete, awaiting client confirmation
     COMPLETED = "completed"  # Client confirmed (or auto-confirmed after 48h)
     CANCELLED = "cancelled"
     DISPUTED = "disputed"  # Client reported an issue
+
+
+class ServiceModel(str, Enum):
+    HOME_VISIT = "home_visit"  # Provider travels to customer
+    AT_LOCATION = "at_location"  # Customer travels to provider
 
 
 class PaymentStatus(str, Enum):
@@ -94,6 +101,13 @@ class Job(Base):
     # Client confirmation tracking
     client_confirmed_at = Column(DateTime)  # When client confirmed job completion
     provider_completed_at = Column(DateTime)  # When provider marked as complete
+
+    # En route and arrival tracking
+    en_route_at = Column(DateTime)  # When traveler started journey
+    arrived_at = Column(DateTime)  # When traveler arrived at service location
+    service_model = Column(String(20), default="home_visit")  # 'home_visit' or 'at_location'
+    traveler_lat = Column(String(64))  # Current/starting location of traveler
+    traveler_lng = Column(String(64))
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

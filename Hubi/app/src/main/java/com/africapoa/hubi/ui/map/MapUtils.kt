@@ -56,6 +56,70 @@ fun launchDialer(context: Context, phoneNumber: String) {
 }
 
 /**
+ * Launch Google Maps for turn-by-turn navigation to a destination.
+ * Falls back to browser if Google Maps is not installed.
+ *
+ * @param context Android context
+ * @param lat Destination latitude
+ * @param lng Destination longitude
+ * @param label Optional label for the destination (shown in Google Maps)
+ */
+fun launchNavigation(context: Context, lat: Double, lng: Double, label: String? = null) {
+    // Google Maps navigation URI format
+    // Mode: d = driving, w = walking, b = bicycling
+    val uri = Uri.parse("google.navigation:q=$lat,$lng&mode=d")
+    val mapIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+        setPackage("com.google.android.apps.maps")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    // Try Google Maps first
+    val packageManager = context.packageManager
+    if (mapIntent.resolveActivity(packageManager) != null) {
+        context.startActivity(mapIntent)
+    } else {
+        // Fallback to browser with Google Maps web
+        val webUri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving")
+        val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(webIntent) }
+    }
+}
+
+/**
+ * Launch Google Maps to view a location (not navigation mode).
+ *
+ * @param context Android context
+ * @param lat Location latitude
+ * @param lng Location longitude
+ * @param label Optional label for the location marker
+ */
+fun launchMapsView(context: Context, lat: Double, lng: Double, label: String? = null) {
+    // geo: URI shows the location with optional label
+    val encodedLabel = label?.let { Uri.encode(it) } ?: ""
+    val uri = if (encodedLabel.isNotEmpty()) {
+        Uri.parse("geo:$lat,$lng?q=$lat,$lng($encodedLabel)")
+    } else {
+        Uri.parse("geo:$lat,$lng?q=$lat,$lng")
+    }
+
+    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    // Try to open with any maps app
+    runCatching { context.startActivity(intent) }.onFailure {
+        // Fallback to browser
+        val webUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+        val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(webIntent) }
+    }
+}
+
+/**
  * Build a straight line from user location to provider location.
  */
 fun buildStraightLine(

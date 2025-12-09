@@ -59,7 +59,8 @@ object BookingRepository {
             contactName = contactName,
             contactPhone = contactPhone,
             selectedServices = selectedServices,
-            paymentMethod = paymentMethod
+            paymentMethod = paymentMethod,
+            serviceModel = serviceModel
         )
     }
 
@@ -238,7 +239,8 @@ data class CreateBookingRequest(
     val contactName: String?,
     val contactPhone: String?,
     val selectedServices: List<String>? = null,
-    val paymentMethod: String = "cash"  // "cash" or "mobile_money"
+    val paymentMethod: String = "cash",  // "cash" or "mobile_money"
+    val serviceModel: String = "home_visit"  // "home_visit" or "at_location"
 )
 
 /**
@@ -305,6 +307,8 @@ data class JobDetail(
 enum class JobStatus {
     REQUESTED,
     ACCEPTED,
+    EN_ROUTE,            // Provider has started traveling to customer
+    ARRIVED,             // Provider has arrived at service location
     IN_PROGRESS,
     PROVIDER_COMPLETED,  // Provider marked complete, awaiting client confirmation
     COMPLETED,           // Client confirmed
@@ -315,6 +319,8 @@ enum class JobStatus {
         fun from(value: String?): JobStatus {
             return when (value?.lowercase(Locale.getDefault())) {
                 "accepted" -> ACCEPTED
+                "en_route" -> EN_ROUTE
+                "arrived" -> ARRIVED
                 "in_progress" -> IN_PROGRESS
                 "provider_completed" -> PROVIDER_COMPLETED
                 "completed" -> COMPLETED
@@ -336,7 +342,8 @@ private data class CreateJobRequestDto(
     @SerializedName("contact_name") val contactName: String?,
     @SerializedName("contact_phone") val contactPhone: String?,
     @SerializedName("selected_services") val selectedServices: List<String>?,
-    @SerializedName("payment_method") val paymentMethod: String
+    @SerializedName("payment_method") val paymentMethod: String,
+    @SerializedName("service_model") val serviceModel: String
 )
 
 private data class CreateJobResponseDto(

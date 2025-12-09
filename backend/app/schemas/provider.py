@@ -58,6 +58,10 @@ class ProviderJobResponse(BaseModel):
     platform_fee: int = 0
     platform_fee_status: str = "pending"
     has_reviewed: bool = False
+    # En route tracking fields
+    en_route_at: Optional[str] = None
+    arrived_at: Optional[str] = None
+    service_model: str = "home_visit"  # 'home_visit' or 'at_location'
 
 
 class UpdateJobStatusRequest(BaseModel):
@@ -99,3 +103,27 @@ class JobReviewInfo(BaseModel):
     my_review: Optional[dict] = None  # Review given by current user
     their_review: Optional[dict] = None  # Review received from other party
     can_review: bool = False  # Whether current user can still submit review
+
+
+# En route tracking schemas
+class EnRouteRequest(BaseModel):
+    """Request to mark job as en route"""
+    lat: Optional[float] = None  # Traveler's starting location
+    lng: Optional[float] = None
+
+
+class EnRouteResponse(BaseModel):
+    """Response for en route action"""
+    success: bool
+    message: str
+    job_id: int
+    new_status: str
+    distance_km: Optional[float] = None  # Distance to destination
+
+
+class ArrivedResponse(BaseModel):
+    """Response for arrived action"""
+    success: bool
+    message: str
+    job_id: int
+    new_status: str

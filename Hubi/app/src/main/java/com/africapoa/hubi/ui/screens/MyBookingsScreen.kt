@@ -186,6 +186,8 @@ private fun BookingCard(
     val (statusColor, statusText) = when (booking.status) {
         JobStatus.REQUESTED -> MaterialTheme.colorScheme.secondary to "Imeombwa"
         JobStatus.ACCEPTED -> MaterialTheme.colorScheme.primary to "Imekubaliwa"
+        JobStatus.EN_ROUTE -> Color(0xFF9C27B0) to "Njiani"
+        JobStatus.ARRIVED -> Color(0xFF00BCD4) to "Amefika"
         JobStatus.IN_PROGRESS -> MaterialTheme.colorScheme.tertiary to "Inaendelea"
         JobStatus.PROVIDER_COMPLETED -> Color(0xFFFF9800) to "Inasubiri uthibitisho"
         JobStatus.COMPLETED -> MaterialTheme.colorScheme.primary to "Imekamilika"

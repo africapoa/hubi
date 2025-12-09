@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from math import radians, sin, cos, sqrt, atan2
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -16,7 +17,10 @@ from app.schemas.provider import (
     UpdateJobStatusResponse,
     ConfirmPaymentResponse,
     SubmitReviewRequest,
-    SubmitReviewResponse
+    SubmitReviewResponse,
+    EnRouteRequest,
+    EnRouteResponse,
+    ArrivedResponse,
 )
 from app.services.notifications.job_notifications import notify_job_status_change
 
@@ -54,10 +58,10 @@ def get_provider_stats(
         Job.updated_at >= month_start
     ).scalar() or 0.0
 
-    # Active jobs (accepted or in progress)
+    # Active jobs (accepted, en_route, arrived, or in_progress)
     active_jobs = db.query(func.count(Job.id)).filter(
         Job.provider_id == current_user.id,
-        Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS])
+        Job.status.in_([JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED, JobStatus.IN_PROGRESS])
     ).scalar() or 0
 
     # Completed jobs (all time)
@@ -239,11 +243,14 @@ def get_provider_jobs(
 
     # Filter by status if specified
     if status == "all":
-        # Show all jobs including requested, accepted, in_progress, provider_completed, completed
+        # Show all jobs including requested, accepted, en_route, arrived, in_progress, provider_completed, completed
         pass  # No filter - return all jobs
     elif status == "active":
-        # Active = accepted or in_progress or provider_completed
-        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED]))
+        # Active = accepted, en_route, arrived, in_progress, or provider_completed
+        query = query.filter(Job.status.in_([
+            JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED,
+            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED
+        ]))
     elif status == "accepted":
         query = query.filter(Job.status == JobStatus.ACCEPTED)
     elif status == "in_progress":
@@ -252,9 +259,16 @@ def get_provider_jobs(
         query = query.filter(Job.status == JobStatus.COMPLETED)
     elif status == "requested":
         query = query.filter(Job.status == JobStatus.REQUESTED)
+    elif status == "en_route":
+        query = query.filter(Job.status == JobStatus.EN_ROUTE)
+    elif status == "arrived":
+        query = query.filter(Job.status == JobStatus.ARRIVED)
     else:
-        # Default: show active jobs (accepted + in_progress + provider_completed)
-        query = query.filter(Job.status.in_([JobStatus.ACCEPTED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED]))
+        # Default: show active jobs (accepted, en_route, arrived, in_progress, provider_completed)
+        query = query.filter(Job.status.in_([
+            JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED,
+            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED
+        ]))
 
     jobs = query.order_by(Job.scheduled_at.asc()).all()
 
@@ -286,7 +300,10 @@ def get_provider_jobs(
             updated_at=job.updated_at.isoformat() if job.updated_at else None,
             platform_fee=job.platform_fee or 0,
             platform_fee_status=job.platform_fee_status.value if job.platform_fee_status else "pending",
-            has_reviewed=has_reviewed
+            has_reviewed=has_reviewed,
+            en_route_at=job.en_route_at.isoformat() if job.en_route_at else None,
+            arrived_at=job.arrived_at.isoformat() if job.arrived_at else None,
+            service_model=job.service_model or "home_visit"
         ))
 
     return response
@@ -314,9 +331,12 @@ def update_job_status(
     new_status = payload.status.lower()
     current_status = job.status
 
-    # Provider marks job as provider_completed, client must confirm to move to completed
+    # Valid status transitions for provider
+    # Note: EN_ROUTE and ARRIVED are handled by dedicated endpoints
     valid_transitions = {
-        JobStatus.ACCEPTED: [JobStatus.IN_PROGRESS, JobStatus.CANCELLED],
+        JobStatus.ACCEPTED: [JobStatus.EN_ROUTE, JobStatus.IN_PROGRESS, JobStatus.CANCELLED],
+        JobStatus.EN_ROUTE: [JobStatus.ARRIVED, JobStatus.CANCELLED],
+        JobStatus.ARRIVED: [JobStatus.IN_PROGRESS, JobStatus.CANCELLED],
         JobStatus.IN_PROGRESS: [JobStatus.PROVIDER_COMPLETED, JobStatus.CANCELLED],
     }
 
@@ -442,4 +462,121 @@ def submit_review_as_provider(
         success=True,
         message="Ukadiriaji umehifadhiwa. Asante!",
         review_id=review.id
+    )
+
+
+def haversine_distance(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Calculate distance between two points in km using Haversine formula."""
+    R = 6371  # Earth's radius in km
+
+    lat1_rad = radians(lat1)
+    lat2_rad = radians(lat2)
+    delta_lat = radians(lat2 - lat1)
+    delta_lng = radians(lng2 - lng1)
+
+    a = sin(delta_lat / 2) ** 2 + cos(lat1_rad) * cos(lat2_rad) * sin(delta_lng / 2) ** 2
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+    return R * c
+
+
+@router.post("/jobs/{job_id}/en-route", response_model=EnRouteResponse)
+def mark_job_en_route(
+    job_id: int,
+    payload: EnRouteRequest = None,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Mark job as en route - provider has started traveling to customer."""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can mark jobs en route")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    # Validate status transition: ACCEPTED -> EN_ROUTE
+    if job.status != JobStatus.ACCEPTED:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot start journey for job in {job.status.value} status. Job must be accepted first."
+        )
+
+    old_status = job.status
+    job.status = JobStatus.EN_ROUTE
+    job.en_route_at = datetime.utcnow()
+
+    # Store traveler location if provided
+    if payload and payload.lat and payload.lng:
+        job.traveler_lat = str(payload.lat)
+        job.traveler_lng = str(payload.lng)
+
+    db.commit()
+    db.refresh(job)
+
+    # Calculate distance to destination
+    distance_km = None
+    if payload and payload.lat and payload.lng and job.location_lat and job.location_lng:
+        try:
+            distance_km = round(haversine_distance(
+                payload.lat, payload.lng,
+                float(job.location_lat), float(job.location_lng)
+            ), 1)
+        except (ValueError, TypeError):
+            pass
+
+    # Send notification to customer
+    notify_job_status_change(db, job, old_status, job.status, current_user)
+
+    return EnRouteResponse(
+        success=True,
+        message="Safari imeanza",
+        job_id=job.id,
+        new_status=job.status.value,
+        distance_km=distance_km
+    )
+
+
+@router.post("/jobs/{job_id}/arrived", response_model=ArrivedResponse)
+def mark_job_arrived(
+    job_id: int,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Mark job as arrived - provider has arrived at customer location."""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can mark jobs as arrived")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    # Validate status transition: EN_ROUTE -> ARRIVED
+    if job.status != JobStatus.EN_ROUTE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot mark arrived for job in {job.status.value} status. Must be en route first."
+        )
+
+    old_status = job.status
+    job.status = JobStatus.ARRIVED
+    job.arrived_at = datetime.utcnow()
+
+    db.commit()
+    db.refresh(job)
+
+    # Send notification to customer
+    notify_job_status_change(db, job, old_status, job.status, current_user)
+
+    return ArrivedResponse(
+        success=True,
+        message="Umefika - anza kazi",
+        job_id=job.id,
+        new_status=job.status.value
     )

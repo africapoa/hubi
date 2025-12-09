@@ -13,6 +13,19 @@ Hubi is a Tanzania-focused local services marketplace connecting customers with 
 
 ---
 
+## Issue Tracking
+
+**Use GitHub Issues** for tracking bugs, TODOs, and enhancements.
+
+- **Repository:** `africapoa/hubi`
+- **Create issues:** `gh issue create --repo africapoa/hubi --title "..." --body "..." --label "bug|enhancement"`
+- **List issues:** `gh issue list --repo africapoa/hubi`
+- **Reference in commits:** Use `fixes #123` or `closes #123` in commit messages
+
+When you find a TODO in code or discover a bug, create a GitHub Issue instead of adding to markdown files.
+
+---
+
 ## ⚠️ CRITICAL: Localization System
 
 **🚨 NEVER HARDCODE UI TEXT! 🚨**

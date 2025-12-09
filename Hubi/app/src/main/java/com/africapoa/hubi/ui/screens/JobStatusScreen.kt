@@ -647,8 +647,14 @@ private fun CurrentStatusCard(
     onConfirmJob: (() -> Unit)? = null  // For client to confirm job completion
 ) {
     val (containerColor, contentColor) = when (status.status) {
-        JobStatus.ACCEPTED, JobStatus.IN_PROGRESS -> {
+        JobStatus.ACCEPTED -> {
             MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        }
+        JobStatus.EN_ROUTE -> {
+            Color(0xFFF3E5F5) to Color(0xFF7B1FA2)  // Purple for en route
+        }
+        JobStatus.ARRIVED, JobStatus.IN_PROGRESS -> {
+            Color(0xFFE0F7FA) to Color(0xFF00838F)  // Cyan for arrived/in progress
         }
         JobStatus.PROVIDER_COMPLETED -> {
             Color(0xFFFFF3E0) to Color(0xFFE65100)  // Orange for awaiting confirmation
@@ -687,6 +693,8 @@ private fun CurrentStatusCard(
                         when (status.status) {
                             JobStatus.REQUESTED -> Icons.Default.Schedule
                             JobStatus.ACCEPTED -> Icons.Default.CheckCircle
+                            JobStatus.EN_ROUTE -> Icons.Default.DirectionsCar
+                            JobStatus.ARRIVED -> Icons.Default.LocationOn
                             JobStatus.IN_PROGRESS -> Icons.Default.AutoMode
                             JobStatus.PROVIDER_COMPLETED -> Icons.Default.HourglassBottom
                             JobStatus.COMPLETED -> Icons.Default.TaskAlt
@@ -700,6 +708,8 @@ private fun CurrentStatusCard(
                         text = when (status.status) {
                             JobStatus.REQUESTED -> "Imeombwa"
                             JobStatus.ACCEPTED -> "Imekubaliwa"
+                            JobStatus.EN_ROUTE -> "Njiani"
+                            JobStatus.ARRIVED -> "Amefika"
                             JobStatus.IN_PROGRESS -> "Inaendelea"
                             JobStatus.PROVIDER_COMPLETED -> "Inasubiri uthibitisho"
                             JobStatus.COMPLETED -> "Imekamilika"

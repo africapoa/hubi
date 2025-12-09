@@ -27,6 +27,14 @@ NOTIFICATION_MESSAGES = {
         "title": "Ombi Limekataliwa",
         "body": "{provider_name} amekataa ombi lako la {service}",
     },
+    "en_route": {
+        "title": "Njiani! 🚗",
+        "body": "{provider_name} ameanza safari - anakuja kwako",
+    },
+    "arrived": {
+        "title": "Amefika! 📍",
+        "body": "{provider_name} amefika - yuko tayari kuanza kazi",
+    },
     "in_progress": {
         "title": "Kazi Imeanza! 🔧",
         "body": "{provider_name} ameanza kufanya {service}",

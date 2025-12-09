@@ -63,7 +63,7 @@ fun ProviderJobsScreen(
                     // Separate by status, sort by most recent first
                     requestedJobs = allJobs.filter { it.status == "requested" }
                         .sortedByDescending { it.createdAt }
-                    activeJobs = allJobs.filter { it.status in listOf("accepted", "in_progress", "provider_completed") }
+                    activeJobs = allJobs.filter { it.status in listOf("accepted", "en_route", "arrived", "in_progress", "provider_completed") }
                         .sortedByDescending { it.createdAt }
                     completedJobs = allJobs.filter { it.status == "completed" }
                         .sortedByDescending { it.createdAt }
@@ -121,6 +121,47 @@ fun ProviderJobsScreen(
                 },
                 onFailure = {
                     snackbarMessage = Lang.str("providerJobs.errors.updateFailed")
+                }
+            )
+            isLoading = false
+        }
+    }
+
+    fun markEnRoute(job: ProviderJobDto) {
+        scope.launch {
+            isLoading = true
+            repository.markJobEnRoute(job.jobId).fold(
+                onSuccess = { response ->
+                    if (response.success) {
+                        val distanceMsg = response.distance_km?.let { " (${it} km)" } ?: ""
+                        snackbarMessage = "Safari imeanza$distanceMsg"
+                        loadJobs()
+                    } else {
+                        snackbarMessage = response.message
+                    }
+                },
+                onFailure = {
+                    snackbarMessage = "Imeshindikana kuanza safari"
+                }
+            )
+            isLoading = false
+        }
+    }
+
+    fun markArrived(job: ProviderJobDto) {
+        scope.launch {
+            isLoading = true
+            repository.markJobArrived(job.jobId).fold(
+                onSuccess = { response ->
+                    if (response.success) {
+                        snackbarMessage = "Umefika - anza kazi"
+                        loadJobs()
+                    } else {
+                        snackbarMessage = response.message
+                    }
+                },
+                onFailure = {
+                    snackbarMessage = "Imeshindikana kuthibitisha umefika"
                 }
             )
             isLoading = false
@@ -460,6 +501,8 @@ fun ProviderJobsScreen(
                                     isRequest = job.status == "requested",
                                     onAcceptRequest = { acceptRequest(job.jobId) },
                                     onRejectRequest = { rejectRequest(job.jobId) },
+                                    onEnRoute = { markEnRoute(job) },
+                                    onArrived = { markArrived(job) },
                                     onStartJob = { showConfirmDialog = job to "in_progress" },
                                     onCompleteJob = { showConfirmDialog = job to "provider_completed" },
                                     onCall = {
@@ -472,12 +515,12 @@ fun ProviderJobsScreen(
                                     },
                                     onNavigate = {
                                         if (job.locationLat != null && job.locationLng != null) {
-                                            val gmmIntentUri = Uri.parse(
-                                                "google.navigation:q=${job.locationLat},${job.locationLng}"
+                                            com.africapoa.hubi.ui.map.launchNavigation(
+                                                context,
+                                                job.locationLat,
+                                                job.locationLng,
+                                                job.customerName
                                             )
-                                            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
-                                            mapIntent.setPackage("com.google.android.apps.maps")
-                                            context.startActivity(mapIntent)
                                         }
                                     },
                                     onConfirmPayment = { confirmPayment(job) },
@@ -504,6 +547,8 @@ private fun ProviderJobCard(
     isRequest: Boolean = false,
     onAcceptRequest: () -> Unit = {},
     onRejectRequest: () -> Unit = {},
+    onEnRoute: () -> Unit = {},
+    onArrived: () -> Unit = {},
     onStartJob: () -> Unit,
     onCompleteJob: () -> Unit,
     onCall: () -> Unit,
@@ -514,8 +559,10 @@ private fun ProviderJobCard(
     val statusColor = when (job.status) {
         "requested" -> Color(0xFFE53935) // Red for requests
         "accepted" -> Color(0xFF2196F3)
+        "en_route" -> Color(0xFF9C27B0) // Purple for en route
+        "arrived" -> Color(0xFF00BCD4) // Cyan for arrived
         "in_progress" -> Color(0xFFFF9800)
-        "provider_completed" -> Color(0xFF9C27B0) // Purple for awaiting client
+        "provider_completed" -> Color(0xFF673AB7) // Deep purple for awaiting client
         "completed" -> Color(0xFF4CAF50)
         else -> Color.Gray
     }
@@ -523,6 +570,8 @@ private fun ProviderJobCard(
     val statusText = when (job.status) {
         "requested" -> "Ombi Jipya"
         "accepted" -> Lang.str("providerJobs.status.accepted")
+        "en_route" -> "Njiani"
+        "arrived" -> "Umefika"
         "in_progress" -> Lang.str("providerJobs.status.inProgress")
         "provider_completed" -> "Inasubiri mteja"
         "completed" -> Lang.str("providerJobs.status.completed")
@@ -720,9 +769,46 @@ private fun ProviderJobCard(
                         }
                     }
 
-                    // Status action
+                    // Status action - show appropriate button based on current status
                     when (job.status) {
                         "accepted" -> {
+                            // Show "Ninaanza Safari" button to start traveling
+                            Button(
+                                onClick = onEnRoute,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF9C27B0)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.DirectionsCar,
+                                    null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Ninaanza Safari")
+                            }
+                        }
+                        "en_route" -> {
+                            // Show "Nimefika" button when provider has arrived
+                            Button(
+                                onClick = onArrived,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF00BCD4)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.LocationOn,
+                                    null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text("Nimefika")
+                            }
+                        }
+                        "arrived" -> {
+                            // Show "Anza Kazi" button after arriving
                             Button(
                                 onClick = onStartJob,
                                 colors = ButtonDefaults.buttonColors(
