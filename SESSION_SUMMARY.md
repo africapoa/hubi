@@ -1,5 +1,5 @@
 # Hubi App - Current Status
-**Last Updated:** 2025-12-08
+**Last Updated:** 2025-12-09
 **Branch:** refactoring
 **API:** Production (`https://hubi.africapoa.com`)
 
@@ -10,7 +10,8 @@
 ### Working Features
 - **Authentication** - OTP login, 7-day access tokens with auto-refresh on 401, 1-year refresh tokens
 - **Provider Discovery** - Search, category filters, map view with markers
-- **Booking Flow** - Select provider → choose services → set date/time → confirm → job created
+- **Booking Flow** - Select provider → choose services → select service model → set date/time → confirm → job created
+- **Service Model Selection** - Customer can choose "Nyumbani kwangu" (home visit) or "Kwenda kwake" (at location) when booking providers that support both
 - **My Bookings** - List of user's jobs with status, client confirmation flow with rating
 - **Provider Registration** - Multi-step form with service offerings
 - **Service Management** - MyServicesScreen for providers to view/delete services
@@ -23,66 +24,95 @@
 - **Portfolio Gallery** - Service images displayed on ProviderProfileScreen with full-screen viewer
 - **Real-time Updates (WebSocket)** - Job status changes sync instantly between customer and provider devices
 - **Client Confirmation** - Customer confirms job completion and rates provider before job is marked complete
+- **Optimistic Updates** - Client job confirmation updates UI immediately without waiting for API
 
-### Recent Changes (2025-12-08)
+### Recent Changes (2025-12-09)
 
-#### Client Confirmation Flow (COMPLETE)
-- **Feature:** Provider marks job as "provider_completed", customer must confirm and rate
-- **Backend changes:**
-  - Added `PROVIDER_COMPLETED` status to job flow
-  - New endpoint `POST /v1/jobs/{public_id}/confirm` for client confirmation with rating
-  - `job_notifications.py` - Notifications for provider_completed and client_confirmed events
-- **Android changes:**
-  - `MyBookingsScreen.kt` - Shows "Thibitisha na Ukadirie" button for provider_completed jobs
-  - Rating dialog with 1-5 stars and optional comment
-  - Job status updates via WebSocket when provider marks complete
+#### Phase 1 Enhanced Job Flow (COMPLETE)
 
-#### Moved Requests to "Kazi Zangu" (COMPLETE)
-- **Feature:** Booking requests now appear in ProviderJobsScreen instead of separate Dashboard section
-- **Changes:**
-  - `ProviderDashboardScreen.kt` - Removed "Maombi Yanayosubiri" section
-  - `ProviderJobsScreen.kt` - Added requests at top of job list with accept/reject buttons
-  - Requests ordered by most recent, appear above active jobs
+##### Service Model Support (COMPLETE)
+- **Backend:**
+  - Added `service_model` field to `JobCreate` schema (jobs.py)
+  - Updated `job_to_schema()` to return `service_model` in API responses
+  - Jobs table already has `service_model` column from earlier migration
 
-#### Badge on "Kazi Zangu" Button (COMPLETE)
-- **Feature:** Red badge showing pending request count on Dashboard's "Kazi Zangu" button
-- **Changes:**
-  - `ProviderDashboardScreen.kt` - Added `pendingRequestsCount` state and badge to QuickActionButton
-  - Badge shows count of jobs with status="requested"
+- **Android:**
+  - Added `serviceModel` to `BookingListItem`, `BookingConfirmation`, and DTOs
+  - `BookProviderScreen.kt` - Service model selection UI (radio buttons with icons)
+    - Only shows when provider supports both `acceptsHomeVisits` AND `acceptsAtLocation`
+    - Options: "Nyumbani kwangu" (home visit) / "Kwenda kwake" (at location)
+  - Localization strings added to `swahili.json` and `english.json`
 
-#### Backend Fix for "all" Status Filter (COMPLETE)
-- **Problem:** `GET /v1/provider/jobs?status=all` wasn't returning "requested" status jobs
-- **Solution:** Fixed filter logic in `provider_dashboard.py` to include all statuses when `status="all"`
+##### EN_ROUTE/ARRIVED Status Transitions (COMPLETE)
+- **Backend (`jobs.py`):**
+  - Added EN_ROUTE and ARRIVED to valid state transitions
+  - Logic to determine who can trigger transitions based on service_model:
+    - `home_visit`: Provider marks EN_ROUTE (they travel to customer)
+    - `at_location`: Customer marks EN_ROUTE (they travel to provider)
+    - Both: Provider confirms ARRIVED
+  - Timestamps: `en_route_at`, `arrived_at` saved when status changes
 
-#### Enhanced Job Flow Documentation (NEW)
-- **Document:** `docs/enhanced-job-flow.md` - Comprehensive plan for en route & arrival tracking
-- **Features planned:**
-  - EN_ROUTE and ARRIVED statuses
-  - Support for both service models (provider travels vs customer travels)
-  - ETA calculation via Google Routes API
-  - Multi-job management UX with smart prioritization
-  - Notification quick actions
-- **Effort estimate:** ~100 hours (12-13 days) for Phase 1 + Phase 2
-- **Timeline:** ~3 weeks with 2 developers
+- **Android:**
+  - `BookingRepository.kt` - Added `updateJobStatus()` function for PATCH requests
+  - `JobStatusScreen.kt`:
+    - Timeline steps now show different text based on service model
+    - For `at_location`: Shows customer perspective ("Uko njiani" instead of "Ameanza kuja")
+    - Added "Ninaanza safari" button for customer in ACCEPTED step (at_location jobs only)
+    - Button triggers `updateJobStatus(EN_ROUTE)` API call
+
+##### At-Location Job Flow (COMPLETE)
+- **Backend (`jobs.py`):**
+  - WebSocket notifications sent for EN_ROUTE/ARRIVED/IN_PROGRESS status changes
+  - Customer can mark ARRIVED for at_location jobs (both customer and provider can trigger)
+  - Added `customer_en_route` and `customer_arrived` notification messages
+
+- **Android (Provider Side - `ProviderJobDetailScreen.kt`):**
+  - Service-model-aware timeline UI
+  - For at_location ACCEPTED: Shows "Subiri mteja aanze safari" (no button - customer initiates)
+  - For at_location EN_ROUTE: Shows "Mteja yuko njiani" with "Mteja Amefika" button
+  - Stage label changed from "Imekubaliwa" to "Umekubali" (active voice for provider)
+
+- **Android (Customer Side - `JobStatusScreen.kt`):**
+  - Auto-expands ACCEPTED step for at_location jobs (makes button visible immediately)
+  - Added "Nimefika" button for customer in EN_ROUTE step (at_location jobs)
+  - ARRIVED step title shows "Amefika" instead of "Umefika"
+  - Payment confirmation uses optimistic update (no page reload)
+
+##### Bug Fixes
+- Fixed MyBookingsScreen filter missing EN_ROUTE, ARRIVED, CLIENT_CONFIRMED statuses
+- Fixed CLIENT_CONFIRMED label from "Malipo" to "Umethitibisha"
+- Fixed WebSocket event sending wrong status in `notify_client_confirmed`
+- Fixed ProviderDashboardScreen to listen for JOB_STATUS_CHANGED events (not just JOB_CREATED)
+- Implemented optimistic updates for client job confirmation
+- Removed unnecessary toasts (kept only for errors)
+- Fixed provider side showing wrong button text for at_location jobs
+
+##### Provider Configuration
+- Hassan Ahmed (user_id=3) now supports both service models:
+  - `accepts_home_visits = true`
+  - `accepts_at_location = true`
+
+#### Context Management Guidelines (Added to CLAUDE.md)
+- File reads: Use `limit: 50-100` lines, use `offset` for specific sections
+- Grep: Use `-C 2` or `-C 3` context, not `-C 10`. Use `files_with_matches` first
+- Logs: Tight filters on `adb logcat`, small `tail` values
+- Exploration: Use `Task` tool with `subagent_type=Explore` for multi-step searches
 
 ---
 
-## Tomorrow's Work (2025-12-09)
+## Job Status Flow
 
-### Start Implementing Enhanced Job Flow
-See `docs/enhanced-job-flow.md` for full plan.
+```
+Current Flow:
+REQUESTED → ACCEPTED → EN_ROUTE → ARRIVED → IN_PROGRESS → PROVIDER_COMPLETED → CLIENT_CONFIRMED → COMPLETED
+                ↑          ↑
+         Provider/Customer  Provider confirms
+         starts journey     arrival
 
-**Phase 1 Tasks:**
-1. Database migration - Add `en_route_at`, `arrived_at`, `service_model` columns
-2. Backend endpoints - `/v1/provider/jobs/{id}/en-route`, `/v1/provider/jobs/{id}/arrived`
-3. Android provider UI - "Ninaanza safari" and "Nimefika" buttons
-4. Android customer UI - Status display showing provider en route
-5. Google Maps deep link for navigation
-6. Notification messages for both service models
-
-**Key Considerations:**
-- Two service models: "home_visit" (provider travels) vs "at_location" (customer travels)
-- Multi-job UX: Smart prioritization for providers with concurrent jobs
+Service Model determines who triggers EN_ROUTE:
+- home_visit: Provider marks EN_ROUTE (they travel)
+- at_location: Customer marks EN_ROUTE (they travel)
+```
 
 ---
 
@@ -102,8 +132,10 @@ See `docs/enhanced-job-flow.md` for full plan.
 ## Quick Commands
 
 ```bash
-# Build & install Android app
-cd Hubi && ./gradlew :app:assembleDebug && adb install -r app/build/outputs/apk/debug/app-debug.apk
+# Build & install Android app (both devices)
+cd Hubi && ./gradlew :app:assembleDebug && \
+  adb -s 192.168.100.4:5566 install -r app/build/outputs/apk/debug/app-debug.apk && \
+  adb -s 192.168.100.5:5555 install -r app/build/outputs/apk/debug/app-debug.apk
 
 # Start app
 adb shell am start -n com.africapoa.hubi/.MainActivity
@@ -112,14 +144,17 @@ adb shell am start -n com.africapoa.hubi/.MainActivity
 adb exec-out screencap -p > /home/n2/Desktop/hubi/design/screenshot.png
 
 # View logs
-adb logcat | grep -E "HTTP|Auth|Booking|WebSocket"
+adb logcat | grep -E "HTTP|Auth|Booking|WebSocket|JobStatus"
 
 # Deploy backend to production
 cd backend && docker build -t ghcr.io/africapoa/hubi-backend:latest . && docker push ghcr.io/africapoa/hubi-backend:latest
 ssh oracle "cd .africapoa/web && docker compose pull hubi-backend && docker compose up -d hubi-backend"
 
 # Production database
-ssh oracle "docker exec hubi-postgres psql -U hubi_dev -d hubi_dev"
+ssh oracle "docker exec -e PGPASSWORD=hubi_dev hubi-postgres psql -U hubi_dev -d hubi_dev"
+
+# Check recent jobs
+ssh oracle "docker exec -e PGPASSWORD=hubi_dev hubi-postgres psql -U hubi_dev -d hubi_dev -c 'SELECT id, service_model, status FROM jobs ORDER BY id DESC LIMIT 5;'"
 
 # Local backend
 make dev  # Start
@@ -128,8 +163,8 @@ docker logs hubi-backend --tail 50
 
 # Two-device testing
 adb devices -l
-adb -s 192.168.100.4:5566 logcat | grep WebSocket  # Phone 1
-adb -s 192.168.100.5:5555 logcat | grep WebSocket  # Phone 2
+adb -s 192.168.100.4:5566 logcat | grep WebSocket  # Customer phone
+adb -s 192.168.100.5:5555 logcat | grep WebSocket  # Provider phone (Hassan Ahmed)
 ```
 
 ---
@@ -141,42 +176,31 @@ adb -s 192.168.100.5:5555 logcat | grep WebSocket  # Phone 2
 - `services/WebSocketService.kt` - WebSocket client with auto-reconnect
 - `utils/IOUtils.kt` - HTTP with auto-refresh on 401
 - `ui/components/Atoms.kt` - Avatar, AvatarPlaceholder, reusable components
-- `data/booking/BookingRepository.kt` - Job creation and fetching (uses public_id)
+- `data/booking/BookingRepository.kt` - Job creation, fetching, status updates
+- `ui/screens/BookProviderScreen.kt` - Booking form with service model selection
+- `ui/screens/JobStatusScreen.kt` - Timeline view with service-model-aware UI
 - `ui/screens/ProviderJobsScreen.kt` - Provider's jobs + requests with accept/reject
 - `ui/screens/ProviderDashboardScreen.kt` - Provider dashboard with badge on Kazi Zangu
 - `ui/screens/MyBookingsScreen.kt` - Customer bookings with confirmation flow
 
 ### Backend
-- `app/api/v1/jobs.py` - Job CRUD endpoints, client confirmation
+- `app/api/v1/jobs.py` - Job CRUD, status transitions, client confirmation
 - `app/api/v1/provider_dashboard.py` - Provider stats, booking requests, job management
 - `app/api/v1/websocket.py` - WebSocket endpoint
 - `app/services/websocket/manager.py` - WebSocket connection manager with Redis pub/sub
 - `app/services/notifications/job_notifications.py` - Push + WebSocket notifications
+- `app/schemas/job.py` - Job schemas including service_model
 
 ### Documentation
-- `docs/enhanced-job-flow.md` - En route & arrival tracking plan (START HERE TOMORROW)
+- `docs/enhanced-job-flow.md` - En route & arrival tracking plan
 - `payment.md` - Payment integration planning
 
 ---
 
 ## Test Accounts
-- **Phone 1:** +255754021728 (Hassan Ahmed) - Provider
-- **Phone 2:** Customer account
+- **Phone 5555:** +255754021728 (Hassan Ahmed) - Provider (supports both service models)
+- **Phone 5566:** Customer account
 - **Two-device setup:** Both connected via `adb tcpip` on ports 5555/5566
-
----
-
-## Job Status Flow
-
-```
-REQUESTED → ACCEPTED → IN_PROGRESS → PROVIDER_COMPLETED → COMPLETED
-                                            ↑                  ↑
-                                     Provider marks      Customer confirms
-                                      "Kazi imekwisha"    + rates
-
-Future (from enhanced-job-flow.md):
-REQUESTED → ACCEPTED → EN_ROUTE → ARRIVED → IN_PROGRESS → PROVIDER_COMPLETED → COMPLETED
-```
 
 ---
 
@@ -184,7 +208,7 @@ REQUESTED → ACCEPTED → EN_ROUTE → ARRIVED → IN_PROGRESS → PROVIDER_COM
 
 ### WebSocket Flow
 ```
-Provider changes job status
+Provider/Customer changes job status
     ↓
 notify_job_status_change() called
     ↓
@@ -205,3 +229,9 @@ JobStatusScreen/ProviderDashboard auto-refreshes
 | `id` | `12` | Database primary key |
 | `public_id` | `g2uUrrUdb7` | **Primary identifier** - WebSocket, URLs, API calls |
 | `job_id` | `HB000012` | Display only (human-readable for support calls) |
+
+### Service Models
+| Model | Database Field | Who Travels | EN_ROUTE triggered by |
+|-------|----------------|-------------|----------------------|
+| Home Visit | `service_model = 'home_visit'` | Provider → Customer | Provider |
+| At Location | `service_model = 'at_location'` | Customer → Provider | Customer |

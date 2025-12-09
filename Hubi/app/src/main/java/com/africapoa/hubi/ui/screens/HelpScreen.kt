@@ -83,9 +83,16 @@ fun HelpScreen(
     }
 
     HubiScaffold(
-        title = "Msaada & Maswali",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Help, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Msaada & Maswali")
+            }
+        },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier

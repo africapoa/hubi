@@ -117,12 +117,12 @@ fun ProviderDashboardScreen(
         loadData()
     }
 
-    // Listen for WebSocket events to auto-refresh on new booking
+    // Listen for WebSocket events to auto-refresh on new booking or status change
     LaunchedEffect(Unit) {
         WebSocketService.events.collect { event ->
             Log.d("ProviderDashboard", "WebSocket event received: ${event.type}")
-            if (event.type == WebSocketEventType.JOB_CREATED) {
-                Log.d("ProviderDashboard", "New booking request - auto-refreshing")
+            if (event.type == WebSocketEventType.JOB_CREATED || event.type == WebSocketEventType.JOB_STATUS_CHANGED) {
+                Log.d("ProviderDashboard", "Job event - auto-refreshing")
                 loadData()
             }
         }
@@ -135,12 +135,17 @@ fun ProviderDashboardScreen(
 
     HubiScaffold(
         title = {
-            Column {
-                Text("Dashibodi ya Mtoa Huduma", style = MaterialTheme.typography.titleMedium)
-                Text("Karibu!", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Dashboard, contentDescription = null, modifier = Modifier.size(24.dp))
+                Column {
+                    Text("Dashibodi ya Mtoa Huduma", style = MaterialTheme.typography.titleMedium)
+                    Text("Karibu!", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                }
             }
         },
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         Box(
             modifier = Modifier

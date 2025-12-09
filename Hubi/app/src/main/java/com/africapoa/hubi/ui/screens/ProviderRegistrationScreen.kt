@@ -94,9 +94,16 @@ fun ProviderRegistrationScreen(
     }
 
     HubiScaffold(
-        title = "Sajili Kama Mtoa Huduma",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Sajili Kama Mtoa Huduma")
+            }
+        },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         Column(
             modifier = Modifier

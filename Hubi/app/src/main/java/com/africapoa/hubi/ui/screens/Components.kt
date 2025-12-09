@@ -103,13 +103,13 @@ fun BottomNavigationBar(
             selected = selectedTab == 2,
             onClick = { onTabSelected(2) }
         )
-        // Profile tab with badge (shows if bookings or dashboard has updates)
+        // Profile tab with badge (shows dashboard updates for providers)
         NavigationBarItem(
             icon = {
                 BadgedBox(
                     badge = {
-                        if (badgeCounts.profile > 0) {
-                            Badge { Text(badgeCounts.profile.toString()) }
+                        if (badgeCounts.dashboard > 0) {
+                            Badge { Text(badgeCounts.dashboard.toString()) }
                         }
                     }
                 ) {

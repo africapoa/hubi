@@ -23,7 +23,8 @@ class JobStatus(str, Enum):
     ARRIVED = "arrived"  # Traveler has arrived at service location
     IN_PROGRESS = "in_progress"
     PROVIDER_COMPLETED = "provider_completed"  # Provider marked complete, awaiting client confirmation
-    COMPLETED = "completed"  # Client confirmed (or auto-confirmed after 48h)
+    CLIENT_CONFIRMED = "client_confirmed"  # Client confirmed work done, awaiting provider payment confirmation
+    COMPLETED = "completed"  # Provider confirmed payment received (or auto-confirmed after 48h)
     CANCELLED = "cancelled"
     DISPUTED = "disputed"  # Client reported an issue
 
@@ -115,6 +116,7 @@ class Job(Base):
     category = relationship("ServiceCategory")
     customer = relationship("User", foreign_keys=[customer_id])
     provider = relationship("User", foreign_keys=[provider_id])
+    items = relationship("JobItem", back_populates="job", cascade="all, delete-orphan")
 
 
 class Payment(Base):
@@ -161,3 +163,30 @@ class Review(Base):
     rating = Column(Integer, nullable=False)
     comment = Column(Text)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class JobItemStatus(str, Enum):
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+
+
+class JobItem(Base):
+    """
+    Individual service items within a job.
+    Tracks each subservice that was selected during booking.
+    """
+    __tablename__ = "job_items"
+
+    id = Column(Integer, primary_key=True)
+    job_id = Column(Integer, ForeignKey("jobs.id"), nullable=False)
+    name = Column(String(255), nullable=False)  # Service name
+    price = Column(Integer, default=0)  # Price in TZS
+    status = Column(
+        SQLEnum(JobItemStatus, name="jobitemstatus", values_callable=enum_values),
+        default=JobItemStatus.PENDING,
+    )
+    completed_at = Column(DateTime)  # When this item was marked complete
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    job = relationship("Job", back_populates="items")

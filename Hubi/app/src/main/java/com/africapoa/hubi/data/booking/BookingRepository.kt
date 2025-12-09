@@ -3,7 +3,9 @@ package com.africapoa.hubi.data.booking
 import com.africapoa.hubi.BuildConfig
 import com.africapoa.hubi.utils.get
 import com.africapoa.hubi.utils.hubiHeaders
+import com.africapoa.hubi.utils.patch
 import com.africapoa.hubi.utils.post
+import com.africapoa.hubi.viewmodel.MainViewModel
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import java.time.LocalDate
@@ -44,7 +46,8 @@ object BookingRepository {
             status = JobStatus.REQUESTED,
             providerName = request.providerName,
             scheduledAt = request.scheduledAt,
-            message = "Ombi limehifadhiwa kwenye kifaa. Litasawazishwa utakapokuwa mtandaoni tena."
+            message = "Ombi limehifadhiwa kwenye kifaa. Litasawazishwa utakapokuwa mtandaoni tena.",
+            serviceModel = request.serviceModel
         )
     }
 
@@ -58,7 +61,7 @@ object BookingRepository {
             scheduledAt = scheduledAt,
             contactName = contactName,
             contactPhone = contactPhone,
-            selectedServices = selectedServices,
+            selectedServices = selectedServices?.map { SelectedServiceItemDto(it.name, it.price) },
             paymentMethod = paymentMethod,
             serviceModel = serviceModel
         )
@@ -75,7 +78,9 @@ object BookingRepository {
             paymentMethod = paymentMethod ?: request.paymentMethod,
             platformFee = platformFee ?: 0,
             platformFeeStatus = platformFeeStatus ?: "pending",
-            priceExpectation = priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0
+            priceExpectation = priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0,
+            items = items?.map { JobItem(it.id, it.name, it.price, JobItemStatus.from(it.status), it.completedAt) } ?: emptyList(),
+            serviceModel = serviceModel ?: request.serviceModel
         )
     }
 
@@ -101,7 +106,9 @@ object BookingRepository {
                 paymentMethod = it.paymentMethod ?: "cash",
                 platformFee = it.platformFee ?: 0,
                 platformFeeStatus = it.platformFeeStatus ?: "pending",
-                priceExpectation = it.priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0
+                priceExpectation = it.priceExpectation?.replace(Regex("[^0-9]"), "")?.toIntOrNull() ?: 0,
+                items = it.items?.map { item -> JobItem(item.id, item.name, item.price, JobItemStatus.from(item.status), item.completedAt) } ?: emptyList(),
+                serviceModel = it.serviceModel ?: "home_visit"
             )
         }
     }
@@ -133,11 +140,12 @@ object BookingRepository {
                 jobId = dto.publicId ?: dto.jobId ?: "",
                 providerPublicId = provider.id,
                 providerName = provider.name,
-                providerPhotoUrl = provider.photoUrl,
+                providerPhotoUrl = MainViewModel.toFullUrl(provider.photoUrl),
                 providerPhone = provider.phone,
                 category = provider.category,
                 scheduledAt = dto.scheduledAt,
-                status = JobStatus.from(dto.status)
+                status = JobStatus.from(dto.status),
+                serviceModel = dto.serviceModel ?: "home_visit"
             )
         }
     }
@@ -167,7 +175,7 @@ object BookingRepository {
             jobId = dto.jobId ?: "",
             providerId = provider.id,
             providerName = provider.name,
-            providerPhotoUrl = provider.photoUrl,
+            providerPhotoUrl = MainViewModel.toFullUrl(provider.photoUrl),
             providerPhone = provider.phone,
             category = provider.category,
             title = dto.title ?: "",
@@ -227,7 +235,66 @@ object BookingRepository {
             paymentRequired = false
         )
     }
+
+    /**
+     * Update job status (e.g., mark customer as en_route for at_location jobs).
+     */
+    suspend fun updateJobStatus(jobId: String, newStatus: JobStatus): UpdateStatusResult {
+        val baseUrl = BuildConfig.API_URL.trimEnd('/')
+        val url = "$baseUrl/v1/jobs/$jobId/status"
+
+        val payload = gson.toJson(mapOf("status" to newStatus.name.lowercase()))
+
+        val response = runCatching {
+            patch(url, payload, hubiHeaders(mapOf(
+                "Content-Type" to "application/json",
+                "Accept" to "application/json"
+            )))
+        }.getOrNull()
+
+        if (response.isNullOrBlank()) {
+            return UpdateStatusResult(
+                success = false,
+                message = "Haikuweza kuwasiliana na seva."
+            )
+        }
+
+        // Parse response to check if successful
+        val dto = runCatching {
+            gson.fromJson(response, CreateJobResponseDto::class.java)
+        }.getOrNull()
+
+        return if (dto != null && dto.status != null) {
+            UpdateStatusResult(
+                success = true,
+                message = "Hali imesasishwa.",
+                newStatus = JobStatus.from(dto.status)
+            )
+        } else {
+            UpdateStatusResult(
+                success = false,
+                message = "Jibu lisilo sahihi kutoka seva."
+            )
+        }
+    }
 }
+
+/**
+ * Result of updating job status.
+ */
+data class UpdateStatusResult(
+    val success: Boolean,
+    val message: String,
+    val newStatus: JobStatus? = null
+)
+
+/**
+ * Service item with name and price for booking request.
+ */
+data class SelectedServiceItem(
+    val name: String,
+    val price: Int
+)
 
 data class CreateBookingRequest(
     val providerId: String,
@@ -238,7 +305,7 @@ data class CreateBookingRequest(
     val scheduledAt: String?,
     val contactName: String?,
     val contactPhone: String?,
-    val selectedServices: List<String>? = null,
+    val selectedServices: List<SelectedServiceItem>? = null,
     val paymentMethod: String = "cash",  // "cash" or "mobile_money"
     val serviceModel: String = "home_visit"  // "home_visit" or "at_location"
 )
@@ -259,6 +326,33 @@ fun calculatePlatformFee(jobPrice: Int): Int {
     }
 }
 
+/**
+ * Job item with status for tracking individual subservices.
+ */
+data class JobItem(
+    val id: Int,
+    val name: String,
+    val price: Int = 0,
+    val status: JobItemStatus = JobItemStatus.PENDING,
+    val completedAt: String? = null
+)
+
+enum class JobItemStatus {
+    PENDING,
+    IN_PROGRESS,
+    COMPLETED;
+
+    companion object {
+        fun from(value: String?): JobItemStatus {
+            return when (value?.lowercase()) {
+                "in_progress" -> IN_PROGRESS
+                "completed" -> COMPLETED
+                else -> PENDING
+            }
+        }
+    }
+}
+
 data class BookingConfirmation(
     val jobId: String,
     val status: JobStatus,
@@ -269,7 +363,11 @@ data class BookingConfirmation(
     val paymentMethod: String = "cash",
     val platformFee: Int = 0,
     val platformFeeStatus: String = "pending",
-    val priceExpectation: Int = 0
+    val priceExpectation: Int = 0,
+    // Job items (subservices)
+    val items: List<JobItem> = emptyList(),
+    // Service model
+    val serviceModel: String = "home_visit"
 )
 
 /**
@@ -284,7 +382,8 @@ data class BookingListItem(
     val providerPhone: String?,
     val category: String,
     val scheduledAt: String?,
-    val status: JobStatus
+    val status: JobStatus,
+    val serviceModel: String = "home_visit"  // "home_visit" or "at_location"
 )
 
 /**
@@ -311,7 +410,8 @@ enum class JobStatus {
     ARRIVED,             // Provider has arrived at service location
     IN_PROGRESS,
     PROVIDER_COMPLETED,  // Provider marked complete, awaiting client confirmation
-    COMPLETED,           // Client confirmed
+    CLIENT_CONFIRMED,    // Client confirmed work done, awaiting provider payment confirmation
+    COMPLETED,           // Provider confirmed payment received
     CANCELLED,
     DISPUTED;            // Client reported an issue
 
@@ -323,6 +423,7 @@ enum class JobStatus {
                 "arrived" -> ARRIVED
                 "in_progress" -> IN_PROGRESS
                 "provider_completed" -> PROVIDER_COMPLETED
+                "client_confirmed" -> CLIENT_CONFIRMED
                 "completed" -> COMPLETED
                 "cancelled" -> CANCELLED
                 "disputed" -> DISPUTED
@@ -331,6 +432,11 @@ enum class JobStatus {
         }
     }
 }
+
+private data class SelectedServiceItemDto(
+    @SerializedName("name") val name: String,
+    @SerializedName("price") val price: Int
+)
 
 private data class CreateJobRequestDto(
     @SerializedName("provider_id") val providerId: String,
@@ -341,9 +447,20 @@ private data class CreateJobRequestDto(
     @SerializedName("scheduled_at") val scheduledAt: String?,
     @SerializedName("contact_name") val contactName: String?,
     @SerializedName("contact_phone") val contactPhone: String?,
-    @SerializedName("selected_services") val selectedServices: List<String>?,
+    @SerializedName("selected_services") val selectedServices: List<SelectedServiceItemDto>?,
     @SerializedName("payment_method") val paymentMethod: String,
     @SerializedName("service_model") val serviceModel: String
+)
+
+/**
+ * Job item response from backend.
+ */
+private data class JobItemDto(
+    @SerializedName("id") val id: Int,
+    @SerializedName("name") val name: String,
+    @SerializedName("price") val price: Int = 0,
+    @SerializedName("status") val status: String = "pending",
+    @SerializedName("completed_at") val completedAt: String? = null
 )
 
 private data class CreateJobResponseDto(
@@ -360,7 +477,11 @@ private data class CreateJobResponseDto(
     @SerializedName("platform_fee") val platformFee: Int?,
     @SerializedName("platform_fee_status") val platformFeeStatus: String?,
     @SerializedName("provider_payment_status") val providerPaymentStatus: String?,
-    @SerializedName("price_expectation") val priceExpectation: String?
+    @SerializedName("price_expectation") val priceExpectation: String?,
+    // Job items (subservices)
+    @SerializedName("items") val items: List<JobItemDto>? = null,
+    // Service model
+    @SerializedName("service_model") val serviceModel: String? = null
 ) {
     // For backwards compat, we derive message from status
     val message: String?

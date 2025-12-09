@@ -27,7 +27,11 @@ import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.preferences.UserPreferences
 import com.africapoa.hubi.preferences.UserProfile
 import com.africapoa.hubi.ui.screens.*
+import com.africapoa.hubi.utils.Lang
 import com.africapoa.hubi.viewmodel.MainViewModel
+import com.africapoa.hubi.services.WebSocketService
+import com.africapoa.hubi.services.WebSocketEventType
+import com.africapoa.hubi.data.booking.JobStatus
 
 /**
  * Main navigation host for the Hubi app.
@@ -411,6 +415,7 @@ fun HubiNavHost(
             var bookings by remember { mutableStateOf<List<BookingItem>>(emptyList()) }
             var isLoading by remember { mutableStateOf(true) }
 
+            // Initial fetch
             LaunchedEffect(Unit) {
                 isLoading = true
                 val items = com.africapoa.hubi.data.booking.BookingRepository.fetchBookings()
@@ -420,8 +425,9 @@ fun HubiNavHost(
                         jobId = item.jobId,
                         providerName = item.providerName,
                         providerPhotoUrl = item.providerPhotoUrl,
+                        providerPublicId = item.providerPublicId,
                         category = item.category,
-                        scheduledDate = item.scheduledAt?.take(10) ?: "Hakuna tarehe",
+                        scheduledDate = item.scheduledAt ?: "",
                         price = "Bei inaulizika",
                         status = item.status,
                         providerPhone = item.providerPhone,
@@ -429,6 +435,42 @@ fun HubiNavHost(
                     )
                 }
                 isLoading = false
+            }
+
+            // Listen for WebSocket status updates
+            LaunchedEffect(Unit) {
+                WebSocketService.events.collect { event ->
+                    if (event.type == WebSocketEventType.JOB_STATUS_CHANGED) {
+                        val newStatus = event.data["status"]?.toString()?.let { JobStatus.from(it) }
+                        if (newStatus != null) {
+                            // Backend sends multiple ID formats - check all of them
+                            val eventPublicId = event.data["public_id"]?.toString()
+                            val eventFormattedId = event.data["formatted_job_id"]?.toString()
+                            val eventNumericId = event.data["job_id"]?.toString()
+                            val eventJobId = event.jobId
+
+                            Log.d("MyBookings", "WebSocket event: public_id=$eventPublicId, formatted=$eventFormattedId, numeric=$eventNumericId, topLevel=$eventJobId, status=$newStatus")
+
+                            // Update the booking status in the list
+                            bookings = bookings.map { booking ->
+                                val isMatch = booking.jobId == eventPublicId ||
+                                              booking.jobId == eventFormattedId ||
+                                              booking.jobId == eventNumericId ||
+                                              booking.jobId == eventJobId ||
+                                              booking.publicId == eventPublicId ||
+                                              booking.publicId == eventFormattedId ||
+                                              booking.publicId == eventNumericId ||
+                                              booking.publicId == eventJobId
+                                if (isMatch) {
+                                    Log.d("MyBookings", "Matched booking ${booking.jobId} -> $newStatus")
+                                    booking.copy(status = newStatus)
+                                } else {
+                                    booking
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             val scope = rememberCoroutineScope()
@@ -444,7 +486,24 @@ fun HubiNavHost(
                         context.startActivity(intent)
                     }
                 },
+                onBookAgain = { booking ->
+                    // Navigate directly to booking screen with provider ID
+                    navController.navigate(HubiRoutes.book(booking.providerPublicId ?: ""))
+                },
+                onDelete = { booking ->
+                    // Remove from local list (optimistic UI)
+                    bookings = bookings.filter { it.id != booking.id }
+                    android.widget.Toast.makeText(context, Lang.str("myBookings.deleteSuccess"), android.widget.Toast.LENGTH_SHORT).show()
+                },
                 onConfirmJob = { booking, rating, review ->
+                    // Optimistic update - immediately update UI
+                    val previousBookings = bookings
+                    bookings = bookings.map {
+                        if (it.id == booking.id) it.copy(status = com.africapoa.hubi.data.booking.JobStatus.CLIENT_CONFIRMED, rating = rating)
+                        else it
+                    }
+
+                    // API call in background
                     scope.launch {
                         val jobId = booking.publicId ?: booking.jobId
                         val result = com.africapoa.hubi.data.booking.BookingRepository.clientConfirmJob(
@@ -452,26 +511,9 @@ fun HubiNavHost(
                             rating = rating,
                             review = review
                         )
-                        if (result.success) {
-                            // Refresh bookings list
-                            val items = com.africapoa.hubi.data.booking.BookingRepository.fetchBookings()
-                            bookings = items.map { item ->
-                                BookingItem(
-                                    id = item.id,
-                                    jobId = item.jobId,
-                                    providerName = item.providerName,
-                                    providerPhotoUrl = item.providerPhotoUrl,
-                                    category = item.category,
-                                    scheduledDate = item.scheduledAt?.take(10) ?: "Hakuna tarehe",
-                                    price = "Bei inaulizika",
-                                    status = item.status,
-                                    providerPhone = item.providerPhone,
-                                    publicId = item.jobId
-                                )
-                            }
-                            // Show success message
-                            android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
-                        } else {
+                        if (!result.success) {
+                            // Revert on failure
+                            bookings = previousBookings
                             android.widget.Toast.makeText(context, result.message, android.widget.Toast.LENGTH_SHORT).show()
                         }
                     }
@@ -526,6 +568,21 @@ fun HubiNavHost(
 
         composable(HubiRoutes.PROVIDER_JOBS) {
             ProviderJobsScreen(
+                onBack = { navController.popBackStack() },
+                onJobClick = { jobId ->
+                    navController.navigate(HubiRoutes.providerJobDetail(jobId))
+                }
+            )
+        }
+
+        composable(
+            route = HubiRoutes.PROVIDER_JOB_DETAIL,
+            arguments = HubiRoutes.providerJobDetailArgs
+        ) { backStackEntry ->
+            val jobId = backStackEntry.arguments?.getString("jobId") ?: return@composable
+
+            ProviderJobDetailScreen(
+                jobId = jobId,
                 onBack = { navController.popBackStack() }
             )
         }

@@ -2,6 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Context Management (Keep Sessions Lean)
+
+- **File reads**: Use `limit: 50-100` lines, use `offset` for specific sections. Avoid reading entire large files.
+- **Grep**: Use `-C 2` or `-C 3` context, not `-C 10`. Use `files_with_matches` first when exploring.
+- **Logs**: Tight filters on `adb logcat`, small `tail` values (5-10 lines for build output).
+- **Exploration**: Use `Task` tool with `subagent_type=Explore` for multi-step codebase searches.
+- **Avoid re-reading**: Trust earlier reads unless file changed.
+
+---
+
 ## Project Overview
 
 Hubi is a Tanzania-focused local services marketplace connecting customers with service providers. The repository contains:
@@ -324,6 +334,31 @@ Dialog(
     }
 }
 ```
+
+**⚠️ Image URL Resolution (IMPORTANT):**
+
+The backend API returns **relative URLs** for images (e.g., `/static/uploads/photos/user_3_xxx.jpg`). These MUST be converted to full URLs before displaying in the app.
+
+**Use `MainViewModel.toFullUrl()` for ALL image URLs:**
+```kotlin
+// ❌ WRONG - Relative URLs won't load
+Avatar(imageUrl = provider.photoUrl)  // "/static/uploads/photos/..."
+
+// ✅ CORRECT - Use MainViewModel.toFullUrl()
+Avatar(imageUrl = MainViewModel.toFullUrl(provider.photoUrl))  // "https://hubi.africapoa.com/static/..."
+```
+
+**When parsing API responses, always resolve URLs in the repository:**
+```kotlin
+BookingListItem(
+    providerPhotoUrl = MainViewModel.toFullUrl(provider.photoUrl),
+    ...
+)
+```
+
+**Available helpers:**
+- `MainViewModel.toFullUrl(url)` - Generic helper (recommended)
+- `resolveImageUrl(baseUrl, url)` in DiscoveryRepository - Local helper with explicit base URL
 
 ### Backend API Structure
 

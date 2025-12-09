@@ -53,16 +53,23 @@ fun NotificationsScreen(
     }
 
     HubiScaffold(
-        title = "Mipangilio ya Arifa",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Mipangilio ya Arifa")
+            }
+        },
         onBack = onBack,
         modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         actions = {
             if (isSaving) {
                 CircularProgressIndicator(
                     modifier = Modifier
                         .size(24.dp)
                         .padding(end = 16.dp),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.dp
                 )
             }

@@ -72,8 +72,15 @@ fun MyServicesScreen(
     }
 
     HubiScaffold(
-        title = "Huduma Zangu",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Handyman, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Huduma Zangu")
+            }
+        },
         onBack = onBack,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddService,

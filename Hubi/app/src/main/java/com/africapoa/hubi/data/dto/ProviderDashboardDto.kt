@@ -41,10 +41,12 @@ data class AcceptRejectResponseDto(
 
 data class ProviderJobDto(
     @SerializedName("job_id") val jobId: Int,
+    @SerializedName("public_id") val publicId: String? = null,
     @SerializedName("customer_id") val customerId: Int,
     @SerializedName("customer_name") val customerName: String,
     @SerializedName("customer_phone") val customerPhone: String?,
     @SerializedName("service") val service: String,
+    @SerializedName("category") val category: String? = null,
     @SerializedName("description") val description: String?,
     @SerializedName("scheduled_date") val scheduledDate: String?,
     @SerializedName("scheduled_time") val scheduledTime: String?,
@@ -56,7 +58,20 @@ data class ProviderJobDto(
     @SerializedName("updated_at") val updatedAt: String?,
     @SerializedName("platform_fee") val platformFee: Int? = null,
     @SerializedName("platform_fee_status") val platformFeeStatus: String? = null,
-    @SerializedName("has_reviewed") val hasReviewed: Boolean = false
+    @SerializedName("has_reviewed") val hasReviewed: Boolean = false,
+    @SerializedName("service_model") val serviceModel: String = "home_visit",  // "home_visit" or "at_location"
+    @SerializedName("items") val items: List<ProviderJobItemDto> = emptyList()
+)
+
+/**
+ * Job item for provider dashboard - subservice with status tracking.
+ */
+data class ProviderJobItemDto(
+    @SerializedName("id") val id: Int,
+    @SerializedName("name") val name: String,
+    @SerializedName("price") val price: Int = 0,
+    @SerializedName("status") val status: String = "pending",
+    @SerializedName("completed_at") val completedAt: String? = null
 )
 
 data class UpdateJobStatusRequestDto(

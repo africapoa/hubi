@@ -95,6 +95,13 @@ object HubiRoutes {
     const val MY_SERVICES = "provider/services"
     const val PROVIDER_JOBS = "provider/jobs"
 
+    // Provider Job Detail (similar to client's JobStatus but for providers)
+    const val PROVIDER_JOB_DETAIL = "provider/job/{jobId}"
+    fun providerJobDetail(jobId: String) = "provider/job/$jobId"
+    val providerJobDetailArgs = listOf(
+        navArgument("jobId") { type = NavType.StringType }
+    )
+
     // Deep-linkable: Edit Service
     const val EDIT_SERVICE = "provider/service/{serviceId}"
     fun editService(serviceId: Int) = "provider/service/$serviceId"

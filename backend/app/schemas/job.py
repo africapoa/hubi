@@ -3,7 +3,13 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.models.job import JobStatus, PaymentChannel, PaymentStatus, PaymentMethod
+from app.models.job import JobStatus, PaymentChannel, PaymentStatus, PaymentMethod, JobItemStatus
+
+
+class SelectedServiceItem(BaseModel):
+    """Selected service item with name and price."""
+    name: str
+    price: int = 0
 
 
 class JobCreate(BaseModel):
@@ -22,8 +28,10 @@ class JobCreate(BaseModel):
     price_expectation: Optional[str] = None
     contact_name: Optional[str] = None
     contact_phone: Optional[str] = None
-    selected_services: Optional[list[str]] = None
+    # Support both old format (list of strings) and new format (list of objects with price)
+    selected_services: Optional[list[str | SelectedServiceItem]] = None
     payment_method: str = "cash"  # "cash" or "mobile_money"
+    service_model: str = "home_visit"  # "home_visit" or "at_location"
 
 
 class JobUpdateStatus(BaseModel):
@@ -37,6 +45,18 @@ class JobProviderInfo(BaseModel):
     phone: Optional[str] = None
     photo_url: Optional[str] = None
     category: str
+
+
+class JobItemSchema(BaseModel):
+    """Job item in response."""
+    id: int
+    name: str
+    price: int = 0
+    status: JobItemStatus = JobItemStatus.PENDING
+    completed_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class Job(BaseModel):
@@ -66,6 +86,10 @@ class Job(BaseModel):
     # Client confirmation fields
     client_confirmed_at: Optional[datetime] = None
     provider_completed_at: Optional[datetime] = None
+    # Job items (subservices)
+    items: list[JobItemSchema] = Field(default_factory=list)
+    # Service model: "home_visit" or "at_location"
+    service_model: str = "home_visit"
 
     class Config:
         from_attributes = True

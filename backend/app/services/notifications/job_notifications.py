@@ -60,6 +60,15 @@ NOTIFICATION_MESSAGES = {
         "title": "Mteja Amethibitisha! ✓",
         "body": "{customer_name} amethibitisha {service} imefanyika vizuri. Ukadiriaji: {rating}⭐",
     },
+    # Customer en_route (at_location jobs) -> Provider receives
+    "customer_en_route": {
+        "title": "Mteja Anakuja! 🚗",
+        "body": "{customer_name} ameanza safari - anakuja kwako",
+    },
+    "customer_arrived": {
+        "title": "Mteja Amefika! 📍",
+        "body": "{customer_name} amefika - yuko tayari",
+    },
 }
 
 
@@ -99,6 +108,10 @@ def notify_job_status_change(
         customer = actor_user
         if new_status == JobStatus.CANCELLED:
             message_key = "cancelled_by_customer"
+        elif new_status == JobStatus.EN_ROUTE:
+            message_key = "customer_en_route"
+        elif new_status == JobStatus.ARRIVED:
+            message_key = "customer_arrived"
         else:
             message_key = "new_request"
         recipient_id = job.provider_id
@@ -268,6 +281,31 @@ def notify_job_completed_for_client(db: Session, job: Job) -> bool:
     return notification_provider.send_to_token(customer.fcm_token, payload)
 
 
+def notify_job_item_updated(db: Session, job: Job, item_id: int, item_name: str, new_status: str) -> bool:
+    """
+    Send WebSocket event to customer when provider updates a job item status.
+    This allows real-time progress tracking on the client side.
+    """
+    provider = db.query(User).filter(User.id == job.provider_id).first()
+
+    # Send WebSocket event to customer
+    _send_websocket_event(
+        user_id=job.customer_id,
+        event_type=EventType.JOB_STATUS_CHANGED,
+        job=job,
+        extra_data={
+            "event_subtype": "item_updated",
+            "item_id": item_id,
+            "item_name": item_name,
+            "item_status": new_status,
+            "provider_name": provider.name if provider else "Mtoa huduma",
+        }
+    )
+
+    logger.info(f"Item update event sent for job {job.id}, item {item_id} -> {new_status}")
+    return True
+
+
 def notify_client_confirmed(db: Session, job: Job, rating: int = 5) -> bool:
     """
     Send notification to provider when client confirms job completion.
@@ -290,7 +328,7 @@ def notify_client_confirmed(db: Session, job: Job, rating: int = 5) -> bool:
         job=job,
         extra_data={
             "old_status": "provider_completed",
-            "new_status": "completed",
+            "new_status": "client_confirmed",
             "customer_name": customer.name if customer else "Mteja",
             "rating": actual_rating,
             "client_confirmed": True,

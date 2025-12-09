@@ -288,32 +288,45 @@
   "myBookings": {
     "title": "Miadi yangu",
     "tabs": {
-      "ongoing": "Zinazoendelea",
+      "active": "Hai",
       "completed": "Timilifu",
       "cancelled": "Zilofutwa"
     },
     "empty": {
-      "ongoing": "Hakuna miadi inayoendelea",
-      "completed": "Hakuna miadi iliyokamilika",
-      "cancelled": "Hakuna miadi iliyofutwa",
+      "active": "Hakuna miadi hai",
+      "completed": "Hakuna miadi timilifu",
+      "cancelled": "Hakuna miadi zilizofutwa",
       "general": "Hakuna miadi",
       "message": "Omba huduma ili kuanza"
     },
     "status": {
-      "requested": "Imeombwa",
+      "requested": "Inasubiri",
       "accepted": "Imekubaliwa",
+      "enRoute": "Njiani",
+      "arrived": "Amefika",
       "inProgress": "Inaendelea",
-      "providerCompleted": "Inasubiri uthibitisho",
+      "providerCompleted": "Thibitisha",
+      "clientConfirmed": "Umethitibisha",
       "completed": "Imekamilika",
       "cancelled": "Imefutwa",
-      "disputed": "Imepingwa"
+      "disputed": "Tatizo"
     },
     "requestId": "Ombi #{id}",
     "actions": {
       "view": "Tazama",
       "contact": "Wasiliana",
-      "confirmAndRate": "Thibitisha na Kadiri"
+      "call": "Piga simu",
+      "bookAgain": "Omba tena",
+      "delete": "Futa",
+      "confirmAndRate": "Thibitisha na Kadiri",
+      "menu": "Menyu"
     },
+    "relativeTime": {
+      "minutesAgo": "dk {count} zilizopita",
+      "hoursAgo": "saa {count} zilizopita",
+      "daysAgo": "siku {count} zilizopita"
+    },
+    "deleteSuccess": "Miadi imefutwa",
     "confirmDialog": {
       "title": "Thibitisha Kazi",
       "description": "{provider} amekamilisha {service}. Tafadhali thibitisha na toa ukadiriaji.",
@@ -650,6 +663,9 @@
     "errors": {
       "loadFailed": "Imeshindwa kupakia kazi",
       "updateFailed": "Imeshindwa kubadilisha hali"
+    },
+    "jobDetail": {
+      "title": "Maelezo ya Kazi"
     }
   },
   "bottomNav": {
@@ -721,5 +737,24 @@
   "empty": {
     "noResults": "Hakuna matokeo",
     "noProviders": "Hakuna watoa huduma"
+  },
+  "booking": {
+    "serviceModel": {
+      "title": "Mahali pa huduma",
+      "homeVisit": {
+        "title": "Nyumbani kwangu",
+        "description": "Mtoa huduma atakuja kwako"
+      },
+      "atLocation": {
+        "title": "Kwenda kwake",
+        "description": "Utakwenda mahali pa mtoa huduma"
+      }
+    },
+    "customerEnRoute": {
+      "button": "Ninaanza safari",
+      "buttonLabel": "Bonyeza unapoanza kwenda",
+      "statusTitle": "Uko njiani",
+      "statusDescription": "Mtoa huduma anasubiri kuwasili kwako"
+    }
   }
 }

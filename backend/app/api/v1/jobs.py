@@ -6,13 +6,13 @@ from datetime import datetime
 
 from app import deps
 from app.config import get_settings
-from app.models.job import Job, JobStatus, PaymentMethod, Review
+from app.models.job import Job, JobStatus, PaymentMethod, Review, JobItem
 from app.models.user import User
 from app.models.catalog import ServiceCategory
-from app.schemas.job import Job as JobSchema, JobProviderInfo
+from app.schemas.job import Job as JobSchema, JobProviderInfo, JobItemSchema, SelectedServiceItem
 from app.schemas.job import JobCreate, JobUpdateStatus, ClientConfirmRequest, ClientConfirmResponse
 from app.schemas.provider import SubmitReviewRequest, SubmitReviewResponse
-from app.services.notifications.job_notifications import notify_new_booking_request, notify_job_completed_for_client, notify_client_confirmed
+from app.services.notifications.job_notifications import notify_new_booking_request, notify_job_completed_for_client, notify_client_confirmed, notify_job_status_change
 from app.services.payments import PaymentService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -31,6 +31,9 @@ def job_to_schema(job: Job, db: Session) -> JobSchema:
             photo_url=provider.avatar_url,
             category=job.title.split(" - ")[0] if job.title else "Huduma"
         )
+
+    # Convert job items to schema
+    items = [JobItemSchema.model_validate(item) for item in (job.items or [])]
 
     return JobSchema(
         id=job.id,
@@ -58,6 +61,10 @@ def job_to_schema(job: Job, db: Session) -> JobSchema:
         # Client confirmation fields
         client_confirmed_at=job.client_confirmed_at,
         provider_completed_at=job.provider_completed_at,
+        # Job items
+        items=items,
+        # Service model
+        service_model=job.service_model or "home_visit",
     )
 
 
@@ -108,11 +115,29 @@ def create_job(
         db.add(category)
         db.flush()
 
+    # Parse selected services (handle both old format: list of strings and new format: list of objects)
+    service_items = []
+    service_names = []
+    if payload.selected_services:
+        for item in payload.selected_services:
+            if isinstance(item, str):
+                # Old format: just a name string
+                service_items.append({"name": item, "price": 0})
+                service_names.append(item)
+            elif isinstance(item, SelectedServiceItem):
+                # New format: object with name and price
+                service_items.append({"name": item.name, "price": item.price})
+                service_names.append(item.name)
+            elif isinstance(item, dict):
+                # Dict format (from JSON)
+                service_items.append({"name": item.get("name", ""), "price": item.get("price", 0)})
+                service_names.append(item.get("name", ""))
+
     # Generate title from category and services
     title = payload.title
     if not title:
-        if payload.selected_services:
-            title = f"{payload.category} - {', '.join(payload.selected_services[:2])}"
+        if service_names:
+            title = f"{payload.category} - {', '.join(service_names[:2])}"
         else:
             title = payload.category
 
@@ -141,9 +166,19 @@ def create_job(
         scheduled_at=payload.scheduled_at,
         price_quote=price_quote,
         commission_rate=settings.commission_rate_default,
+        service_model=payload.service_model,
     )
     db.add(job)
-    db.flush()  # Get job ID before setting payment details
+    db.flush()  # Get job ID before setting payment details and adding items
+
+    # Create job items from selected services
+    for svc in service_items:
+        job_item = JobItem(
+            job_id=job.id,
+            name=svc["name"],
+            price=svc["price"]
+        )
+        db.add(job_item)
 
     # Set payment method and calculate platform fee
     payment_service = PaymentService(db)
@@ -232,9 +267,14 @@ def update_status(
     if current_user.id not in {job.customer_id, job.provider_id}:
         raise HTTPException(status_code=403, detail="Not allowed")
 
+    # Valid transitions differ based on service model
+    # For home_visit: provider marks EN_ROUTE -> ARRIVED
+    # For at_location: customer marks EN_ROUTE, provider marks ARRIVED
     valid_transitions = {
         JobStatus.REQUESTED: {JobStatus.ACCEPTED, JobStatus.CANCELLED},
-        JobStatus.ACCEPTED: {JobStatus.IN_PROGRESS, JobStatus.CANCELLED},
+        JobStatus.ACCEPTED: {JobStatus.EN_ROUTE, JobStatus.IN_PROGRESS, JobStatus.CANCELLED},
+        JobStatus.EN_ROUTE: {JobStatus.ARRIVED, JobStatus.CANCELLED},
+        JobStatus.ARRIVED: {JobStatus.IN_PROGRESS, JobStatus.CANCELLED},
         JobStatus.IN_PROGRESS: {JobStatus.PROVIDER_COMPLETED, JobStatus.CANCELLED},
         JobStatus.PROVIDER_COMPLETED: {JobStatus.COMPLETED, JobStatus.DISPUTED},
     }
@@ -246,8 +286,33 @@ def update_status(
     if payload.status not in allowed:
         raise HTTPException(status_code=400, detail="Invalid transition")
 
-    # Track when provider marks job as completed
-    if payload.status == JobStatus.PROVIDER_COMPLETED:
+    # Check who can trigger EN_ROUTE and ARRIVED based on service_model
+    is_customer = current_user.id == job.customer_id
+    is_provider = current_user.id == job.provider_id
+    is_at_location = job.service_model == "at_location"
+
+    if payload.status == JobStatus.EN_ROUTE:
+        # For at_location: customer marks en_route (they are traveling)
+        # For home_visit: provider marks en_route (they are traveling)
+        if is_at_location and not is_customer:
+            raise HTTPException(status_code=403, detail="Only customer can mark en_route for at_location jobs")
+        elif not is_at_location and not is_provider:
+            raise HTTPException(status_code=403, detail="Only provider can mark en_route for home_visit jobs")
+
+    if payload.status == JobStatus.ARRIVED:
+        # For home_visit: provider confirms their own arrival
+        # For at_location: either customer or provider can confirm customer's arrival
+        if not is_at_location and not is_provider:
+            raise HTTPException(status_code=403, detail="Only provider can confirm arrival for home_visit jobs")
+        # For at_location, both customer and provider can mark arrived
+
+    # Track timestamps for various status changes
+    old_status = job.status
+    if payload.status == JobStatus.EN_ROUTE:
+        job.en_route_at = datetime.utcnow()
+    elif payload.status == JobStatus.ARRIVED:
+        job.arrived_at = datetime.utcnow()
+    elif payload.status == JobStatus.PROVIDER_COMPLETED:
         job.provider_completed_at = datetime.utcnow()
         # Send notification to client
         notify_job_completed_for_client(db, job)
@@ -255,6 +320,11 @@ def update_status(
     job.status = payload.status
     db.commit()
     db.refresh(job)
+
+    # Send notification for status changes (EN_ROUTE, ARRIVED, IN_PROGRESS)
+    if payload.status in {JobStatus.EN_ROUTE, JobStatus.ARRIVED, JobStatus.IN_PROGRESS}:
+        notify_job_status_change(db, job, old_status, payload.status, current_user)
+
     return job_to_schema(job, db)
 
 
@@ -381,7 +451,8 @@ def client_confirm_job(
         raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
 
     # Update job status and timestamp
-    job.status = JobStatus.COMPLETED
+    # Set to CLIENT_CONFIRMED - provider must confirm payment to move to COMPLETED
+    job.status = JobStatus.CLIENT_CONFIRMED
     job.client_confirmed_at = datetime.utcnow()
 
     # Update price if client confirmed a different amount

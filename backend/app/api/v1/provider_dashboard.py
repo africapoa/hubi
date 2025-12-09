@@ -5,7 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import deps
-from app.models.job import Job, JobStatus, PaymentStatus, Review
+from app.models.job import Job, JobStatus, PaymentStatus, Review, JobItem, JobItemStatus
 from app.models.user import User, UserRole
 from app.schemas.provider import (
     ProviderStats,
@@ -13,6 +13,7 @@ from app.schemas.provider import (
     AcceptRejectBookingRequest,
     AcceptRejectBookingResponse,
     ProviderJobResponse,
+    ProviderJobItemResponse,
     UpdateJobStatusRequest,
     UpdateJobStatusResponse,
     ConfirmPaymentResponse,
@@ -21,8 +22,10 @@ from app.schemas.provider import (
     EnRouteRequest,
     EnRouteResponse,
     ArrivedResponse,
+    UpdateJobItemStatusRequest,
+    UpdateJobItemStatusResponse,
 )
-from app.services.notifications.job_notifications import notify_job_status_change
+from app.services.notifications.job_notifications import notify_job_status_change, notify_job_item_updated
 
 router = APIRouter(prefix="/provider", tags=["provider_dashboard"])
 
@@ -243,13 +246,13 @@ def get_provider_jobs(
 
     # Filter by status if specified
     if status == "all":
-        # Show all jobs including requested, accepted, en_route, arrived, in_progress, provider_completed, completed
+        # Show all jobs including requested, accepted, en_route, arrived, in_progress, provider_completed, client_confirmed, completed
         pass  # No filter - return all jobs
     elif status == "active":
-        # Active = accepted, en_route, arrived, in_progress, or provider_completed
+        # Active = accepted, en_route, arrived, in_progress, provider_completed, or client_confirmed
         query = query.filter(Job.status.in_([
             JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED,
-            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED
+            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED, JobStatus.CLIENT_CONFIRMED
         ]))
     elif status == "accepted":
         query = query.filter(Job.status == JobStatus.ACCEPTED)
@@ -264,10 +267,10 @@ def get_provider_jobs(
     elif status == "arrived":
         query = query.filter(Job.status == JobStatus.ARRIVED)
     else:
-        # Default: show active jobs (accepted, en_route, arrived, in_progress, provider_completed)
+        # Default: show active jobs (accepted, en_route, arrived, in_progress, provider_completed, client_confirmed)
         query = query.filter(Job.status.in_([
             JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED,
-            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED
+            JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED, JobStatus.CLIENT_CONFIRMED
         ]))
 
     jobs = query.order_by(Job.scheduled_at.asc()).all()
@@ -282,6 +285,18 @@ def get_provider_jobs(
             Review.job_id == job.id,
             Review.reviewer_user_id == current_user.id
         ).first() is not None
+
+        # Convert job items to response format
+        job_items = [
+            ProviderJobItemResponse(
+                id=item.id,
+                name=item.name,
+                price=item.price or 0,
+                status=item.status.value if item.status else "pending",
+                completed_at=item.completed_at.isoformat() if item.completed_at else None
+            )
+            for item in (job.items or [])
+        ]
 
         response.append(ProviderJobResponse(
             job_id=job.id,
@@ -303,7 +318,8 @@ def get_provider_jobs(
             has_reviewed=has_reviewed,
             en_route_at=job.en_route_at.isoformat() if job.en_route_at else None,
             arrived_at=job.arrived_at.isoformat() if job.arrived_at else None,
-            service_model=job.service_model or "home_visit"
+            service_model=job.service_model or "home_visit",
+            items=job_items
         ))
 
     return response
@@ -383,7 +399,10 @@ def confirm_payment_received(
     db: Session = Depends(deps.get_db_session),
     current_user: User = Depends(deps.get_current_user),
 ):
-    """Provider confirms they received payment from customer (for cash jobs)."""
+    """
+    Provider confirms they received payment from customer.
+    This moves the job from CLIENT_CONFIRMED to COMPLETED.
+    """
     if current_user.role != UserRole.PROVIDER:
         raise HTTPException(status_code=403, detail="Only providers can confirm payments")
 
@@ -394,20 +413,28 @@ def confirm_payment_received(
     if job.provider_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not your job")
 
-    if job.status != JobStatus.COMPLETED:
-        raise HTTPException(status_code=400, detail="Job must be completed first")
+    # Job must be in CLIENT_CONFIRMED status (client has confirmed work done)
+    if job.status != JobStatus.CLIENT_CONFIRMED:
+        if job.status == JobStatus.COMPLETED:
+            raise HTTPException(status_code=400, detail="Payment already confirmed")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Client must confirm job completion first. Current status: {job.status.value}"
+        )
 
-    if job.platform_fee_status == PaymentStatus.PAID:
-        raise HTTPException(status_code=400, detail="Payment already confirmed")
-
-    # Update payment status
+    # Update payment status and move to COMPLETED
+    old_status = job.status
     job.platform_fee_status = PaymentStatus.PAID
+    job.status = JobStatus.COMPLETED
     db.commit()
     db.refresh(job)
 
+    # Notify customer that job is fully completed
+    notify_job_status_change(db, job, old_status, job.status, current_user)
+
     return ConfirmPaymentResponse(
         success=True,
-        message="Malipo yamethibitishwa. Asante!",
+        message="Malipo yamethibitishwa. Kazi imekamilika!",
         job_id=job.id,
         platform_fee_status=job.platform_fee_status.value
     )
@@ -579,4 +606,70 @@ def mark_job_arrived(
         message="Umefika - anza kazi",
         job_id=job.id,
         new_status=job.status.value
+    )
+
+
+@router.patch("/jobs/{job_id}/items/{item_id}/status", response_model=UpdateJobItemStatusResponse)
+def update_job_item_status(
+    job_id: int,
+    item_id: int,
+    payload: UpdateJobItemStatusRequest,
+    db: Session = Depends(deps.get_db_session),
+    current_user: User = Depends(deps.get_current_user),
+):
+    """Update a job item's status (provider can mark items as in_progress or completed)."""
+    if current_user.role != UserRole.PROVIDER:
+        raise HTTPException(status_code=403, detail="Only providers can update job items")
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.provider_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    # Job must be in progress to update items
+    if job.status not in [JobStatus.IN_PROGRESS, JobStatus.ARRIVED]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot update items for job in {job.status.value} status"
+        )
+
+    # Find the item
+    item = db.query(JobItem).filter(
+        JobItem.id == item_id,
+        JobItem.job_id == job_id
+    ).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Job item not found")
+
+    # Validate new status
+    new_status_str = payload.status.lower()
+    try:
+        new_status = JobItemStatus(new_status_str)
+    except ValueError:
+        raise HTTPException(status_code=400, detail=f"Invalid status: {new_status_str}")
+
+    # Update item status
+    item.status = new_status
+    if new_status == JobItemStatus.COMPLETED:
+        item.completed_at = datetime.utcnow()
+
+    db.commit()
+    db.refresh(item)
+
+    # Notify customer of item progress update
+    notify_job_item_updated(db, job, item.id, item.name, new_status.value)
+
+    status_messages = {
+        JobItemStatus.PENDING: "Huduma imebadilishwa kuwa haijafanywa",
+        JobItemStatus.IN_PROGRESS: "Huduma inaendelea",
+        JobItemStatus.COMPLETED: "Huduma imekamilika",
+    }
+
+    return UpdateJobItemStatusResponse(
+        success=True,
+        message=status_messages.get(new_status, "Status updated"),
+        item_id=item.id,
+        new_status=item.status.value
     )

@@ -299,6 +299,38 @@ class ProviderDashboardRepository(private val context: Context) {
             Result.failure(e)
         }
     }
+
+    /**
+     * Update a job item's status (subservice tracking)
+     * @param jobId The job ID
+     * @param itemId The item ID
+     * @param newStatus "pending", "in_progress", or "completed"
+     */
+    suspend fun updateJobItemStatus(jobId: Int, itemId: Int, newStatus: String): Result<UpdateJobItemStatusResponseDto> {
+        return try {
+            val token = userPreferences.profile.first().authToken
+            if (token.isNullOrBlank()) {
+                return Result.failure(Exception("Not authenticated"))
+            }
+
+            val requestBody = UpdateJobItemStatusRequestDto(status = newStatus)
+            val jsonBody = gson.toJson(requestBody)
+
+            val response = patch(
+                "${BuildConfig.API_URL}/v1/provider/jobs/$jobId/items/$itemId/status",
+                jsonBody,
+                hubiHeaders(mapOf(
+                    "Content-Type" to "application/json",
+                    "Accept" to "application/json",
+                    "Authorization" to "Bearer $token"
+                ))
+            )
+            val result = gson.fromJson(response, UpdateJobItemStatusResponseDto::class.java)
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
 
 // DTOs for new endpoints
@@ -338,5 +370,17 @@ data class ArrivedResponseDto(
     val success: Boolean,
     val message: String,
     val job_id: Int,
+    val new_status: String
+)
+
+// Job item status update DTOs
+data class UpdateJobItemStatusRequestDto(
+    val status: String  // "pending", "in_progress", "completed"
+)
+
+data class UpdateJobItemStatusResponseDto(
+    val success: Boolean,
+    val message: String,
+    val item_id: Int,
     val new_status: String
 )

@@ -53,9 +53,16 @@ fun PaymentsScreen(
     val totalSpent = payments.filter { it.status == "completed" }.sumOf { it.amount }
 
     HubiScaffold(
-        title = "Historia ya Malipo",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Historia ya Malipo")
+            }
+        },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         RefreshableStateContainer(
             isLoading = isLoading,

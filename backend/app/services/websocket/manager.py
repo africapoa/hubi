@@ -47,9 +47,9 @@ def publish_event_sync(user_ids: list[int], event: WebSocketEvent):
             "event": event.model_dump()
         })
         redis.publish(REDIS_CHANNEL, payload)
-        logger.info(f"[WebSocket] Published event {event.type} to users {user_ids}")
+        print(f"[WebSocket] Published event {event.type} to users {user_ids}")
     except Exception as e:
-        logger.warning(f"[WebSocket] Failed to publish event: {e}")
+        print(f"[WebSocket] Failed to publish event: {e}")
 
 
 class ConnectionManager:
@@ -82,15 +82,16 @@ class ConnectionManager:
             redis = await self._get_redis()
             pubsub = redis.pubsub()
             await pubsub.subscribe(REDIS_CHANNEL)
-            logger.info("[WebSocket] Started Redis pub/sub listener")
+            print("[WebSocket] Started Redis pub/sub listener")
 
             try:
                 async for message in pubsub.listen():
                     if message["type"] == "message":
+                        print(f"[WebSocket] Received pub/sub message: {message['data'][:100]}...")
                         await self._handle_pubsub_message(message["data"])
             except asyncio.CancelledError:
                 await pubsub.unsubscribe(REDIS_CHANNEL)
-                logger.info("[WebSocket] Stopped Redis pub/sub listener")
+                print("[WebSocket] Stopped Redis pub/sub listener")
 
         self._pubsub_task = asyncio.create_task(listener())
 
@@ -111,10 +112,11 @@ class ConnectionManager:
             user_ids = payload.get("user_ids", [])
             event_data = payload.get("event")
 
+            print(f"[WebSocket] Routing message to users: {user_ids}, connected: {list(self._connections.keys())}")
             for user_id in user_ids:
                 await self._send_to_user_local(user_id, event_data)
         except Exception as e:
-            logger.error(f"[WebSocket] Error handling pub/sub message: {e}")
+            print(f"[WebSocket] Error handling pub/sub message: {e}")
 
     async def connect(self, websocket: WebSocket, user_id: int):
         """Accept a new WebSocket connection for a user."""
@@ -124,7 +126,7 @@ class ConnectionManager:
             self._connections[user_id] = []
         self._connections[user_id].append(websocket)
 
-        logger.info(f"[WebSocket] User {user_id} connected. Total connections: {len(self._connections[user_id])}")
+        print(f"[WebSocket] User {user_id} connected. Total connections: {len(self._connections[user_id])}")
 
         # Send connected confirmation
         await websocket.send_json({
@@ -139,19 +141,21 @@ class ConnectionManager:
                 self._connections[user_id].remove(websocket)
             if not self._connections[user_id]:
                 del self._connections[user_id]
-        logger.info(f"[WebSocket] User {user_id} disconnected")
+        print(f"[WebSocket] User {user_id} disconnected")
 
     async def _send_to_user_local(self, user_id: int, event: dict):
         """Send event to user's connections on this instance."""
         if user_id not in self._connections:
+            print(f"[WebSocket] User {user_id} NOT connected - skipping send")
             return
 
         dead_connections = []
         for websocket in self._connections[user_id]:
             try:
                 await websocket.send_json(event)
+                print(f"[WebSocket] Sent event to user {user_id}: {event.get('type', 'unknown')}")
             except Exception as e:
-                logger.warning(f"[WebSocket] Failed to send to user {user_id}: {e}")
+                print(f"[WebSocket] Failed to send to user {user_id}: {e}")
                 dead_connections.append(websocket)
 
         # Clean up dead connections

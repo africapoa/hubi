@@ -1,5 +1,20 @@
 from pydantic import BaseModel
 from typing import Optional
+from datetime import datetime
+
+from app.models.job import JobItemStatus
+
+
+class ProviderJobItemResponse(BaseModel):
+    """Job item in provider response."""
+    id: int
+    name: str
+    price: int = 0
+    status: str = "pending"
+    completed_at: Optional[str] = None
+
+    class Config:
+        from_attributes = True
 
 
 class ProviderStats(BaseModel):
@@ -62,6 +77,8 @@ class ProviderJobResponse(BaseModel):
     en_route_at: Optional[str] = None
     arrived_at: Optional[str] = None
     service_model: str = "home_visit"  # 'home_visit' or 'at_location'
+    # Job items (subservices)
+    items: list[ProviderJobItemResponse] = []
 
 
 class UpdateJobStatusRequest(BaseModel):
@@ -126,4 +143,17 @@ class ArrivedResponse(BaseModel):
     success: bool
     message: str
     job_id: int
+    new_status: str
+
+
+class UpdateJobItemStatusRequest(BaseModel):
+    """Request to update a job item status"""
+    status: str  # "pending", "in_progress", "completed"
+
+
+class UpdateJobItemStatusResponse(BaseModel):
+    """Response for job item status update"""
+    success: bool
+    message: str
+    item_id: int
     new_status: str

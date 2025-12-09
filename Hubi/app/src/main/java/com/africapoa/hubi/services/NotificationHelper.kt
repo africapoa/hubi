@@ -34,9 +34,10 @@ object NotificationHelper {
     // ==================== Badge Counts ====================
 
     data class BadgeCounts(
-        val bookings: Int = 0,      // New job status updates (for customers)
-        val dashboard: Int = 0,     // New booking requests (for providers)
-        val profile: Int = 0        // Sum of bookings + dashboard
+        val bookings: Int = 0,      // New job status updates (for customers) - shown on Miadi tab
+        val dashboard: Int = 0      // New booking requests (for providers) - shown on Profile tab
+        // Note: Profile badge only shows dashboard count (for providers to check Dashboard)
+        // Customers see their badge on Miadi tab only, no duplication
     )
 
     private val _badgeCounts = MutableStateFlow(BadgeCounts())
@@ -44,26 +45,22 @@ object NotificationHelper {
 
     /**
      * Increment badge for new booking request (provider side).
+     * Shows on Profile tab (where Dashboard is accessed).
      */
     fun incrementDashboardBadge() {
         _badgeCounts.update { current ->
-            current.copy(
-                dashboard = current.dashboard + 1,
-                profile = current.bookings + current.dashboard + 1
-            )
+            current.copy(dashboard = current.dashboard + 1)
         }
         Log.d(TAG, "Dashboard badge incremented: ${_badgeCounts.value}")
     }
 
     /**
      * Increment badge for job status update (customer side).
+     * Shows on Miadi (bookings) tab only.
      */
     fun incrementBookingsBadge() {
         _badgeCounts.update { current ->
-            current.copy(
-                bookings = current.bookings + 1,
-                profile = current.bookings + 1 + current.dashboard
-            )
+            current.copy(bookings = current.bookings + 1)
         }
         Log.d(TAG, "Bookings badge incremented: ${_badgeCounts.value}")
     }
@@ -74,10 +71,7 @@ object NotificationHelper {
      */
     fun setDashboardBadge(count: Int) {
         _badgeCounts.update { current ->
-            current.copy(
-                dashboard = count,
-                profile = current.bookings + count
-            )
+            current.copy(dashboard = count)
         }
         Log.d(TAG, "Dashboard badge set to: $count")
     }
@@ -88,10 +82,7 @@ object NotificationHelper {
      */
     fun setBookingsBadge(count: Int) {
         _badgeCounts.update { current ->
-            current.copy(
-                bookings = count,
-                profile = count + current.dashboard
-            )
+            current.copy(bookings = count)
         }
         Log.d(TAG, "Bookings badge set to: $count")
     }
@@ -101,10 +92,7 @@ object NotificationHelper {
      */
     fun clearDashboardBadge() {
         _badgeCounts.update { current ->
-            current.copy(
-                dashboard = 0,
-                profile = current.bookings
-            )
+            current.copy(dashboard = 0)
         }
         Log.d(TAG, "Dashboard badge cleared")
     }
@@ -114,10 +102,7 @@ object NotificationHelper {
      */
     fun clearBookingsBadge() {
         _badgeCounts.update { current ->
-            current.copy(
-                bookings = 0,
-                profile = current.dashboard
-            )
+            current.copy(bookings = 0)
         }
         Log.d(TAG, "Bookings badge cleared")
     }

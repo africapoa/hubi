@@ -28,10 +28,12 @@ import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.BookingConfirmation
 import com.africapoa.hubi.data.booking.BookingRepository
 import com.africapoa.hubi.data.booking.CreateBookingRequest
+import com.africapoa.hubi.data.booking.SelectedServiceItem
 import com.africapoa.hubi.data.booking.buildScheduledAt
 import com.africapoa.hubi.data.booking.calculatePlatformFee
 import com.africapoa.hubi.ui.theme.bookingGradient
 import com.africapoa.hubi.ui.theme.HubiTheme
+import com.africapoa.hubi.utils.Lang
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,6 +74,17 @@ fun BookProviderScreen(
         mutableStateOf(provider.subServices.mapIndexed { index, _ -> index to false }.toMap())
     }
     var paymentMethod by rememberSaveable { mutableStateOf("cash") }  // "cash" or "mobile_money"
+    // Service model: home_visit (provider comes to customer) or at_location (customer goes to provider)
+    // Default based on what provider supports
+    var serviceModel by rememberSaveable {
+        mutableStateOf(
+            when {
+                provider.acceptsHomeVisits -> "home_visit"
+                provider.acceptsAtLocation -> "at_location"
+                else -> "home_visit"  // fallback
+            }
+        )
+    }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<BookingConfirmation?>(null) }
@@ -470,6 +483,97 @@ fun BookProviderScreen(
                 shape = RoundedCornerShape(12.dp)
             )
 
+            // Service Model Selection (only show if provider supports both)
+            if (provider.acceptsHomeVisits && provider.acceptsAtLocation) {
+                Text(
+                    Lang.str("booking.serviceModel.title"),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        // Home Visit option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = confirmation == null) { serviceModel = "home_visit" }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = serviceModel == "home_visit",
+                                onClick = { serviceModel = "home_visit" },
+                                enabled = confirmation == null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.Default.Home,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = if (serviceModel == "home_visit") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    Lang.str("booking.serviceModel.homeVisit.title"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    Lang.str("booking.serviceModel.homeVisit.description"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                        // At Location option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = confirmation == null) { serviceModel = "at_location" }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = serviceModel == "at_location",
+                                onClick = { serviceModel = "at_location" },
+                                enabled = confirmation == null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.Default.Place,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                tint = if (serviceModel == "at_location") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    Lang.str("booking.serviceModel.atLocation.title"),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    Lang.str("booking.serviceModel.atLocation.description"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Payment Method Selection
             Text(
                 "Njia ya malipo",
@@ -665,9 +769,14 @@ fun BookProviderScreen(
                             return@Button
                         }
                         val scheduledAt = buildScheduledAt(dateInput.trim(), timeInput.trim())
-                        val selectedServiceNames = provider.subServices
+                        // Send items with both name and price
+                        val selectedServiceItems = provider.subServices
                             .filterIndexed { index, _ -> selectedServices[index] == true }
-                            .map { it.name }
+                            .map { svc ->
+                                // Extract price from string (e.g., "TSh 50,000" -> 50000)
+                                val priceInt = svc.price.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+                                SelectedServiceItem(name = svc.name, price = priceInt)
+                            }
                             .takeIf { it.isNotEmpty() }
                         val request = CreateBookingRequest(
                             providerId = provider.id,
@@ -678,8 +787,9 @@ fun BookProviderScreen(
                             scheduledAt = scheduledAt,
                             contactName = contactName.takeIf { it.isNotBlank() },
                             contactPhone = contactPhone.takeIf { it.isNotBlank() },
-                            selectedServices = selectedServiceNames,
-                            paymentMethod = paymentMethod
+                            selectedServices = selectedServiceItems,
+                            paymentMethod = paymentMethod,
+                            serviceModel = serviceModel
                         )
                         coroutineScope.launch {
                             isSubmitting = true

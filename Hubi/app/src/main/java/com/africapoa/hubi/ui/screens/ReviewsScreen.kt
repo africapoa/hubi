@@ -51,9 +51,16 @@ fun ReviewsScreen(
     val averageRating = if (reviews.isNotEmpty()) reviews.map { it.rating }.average() else 0.0
 
     HubiScaffold(
-        title = "Tathmini Zangu",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Tathmini Zangu")
+            }
+        },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         RefreshableStateContainer(
             isLoading = isLoading,

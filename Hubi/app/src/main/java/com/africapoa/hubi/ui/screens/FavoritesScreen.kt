@@ -51,9 +51,16 @@ fun FavoritesScreen(
     }
 
     HubiScaffold(
-        title = "Vipenzi Vyangu",
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text("Vipenzi Vyangu")
+            }
+        },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) { paddingValues ->
         RefreshableStateContainer(
             isLoading = isLoading,

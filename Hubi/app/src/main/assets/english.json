@@ -288,32 +288,45 @@
   "myBookings": {
     "title": "My Bookings",
     "tabs": {
-      "ongoing": "Ongoing",
+      "active": "Active",
       "completed": "Completed",
       "cancelled": "Cancelled"
     },
     "empty": {
-      "ongoing": "No ongoing bookings",
+      "active": "No active bookings",
       "completed": "No completed bookings",
       "cancelled": "No cancelled bookings",
       "general": "No bookings",
       "message": "Request a service to get started"
     },
     "status": {
-      "requested": "Requested",
+      "requested": "Pending",
       "accepted": "Accepted",
+      "enRoute": "On the way",
+      "arrived": "Arrived",
       "inProgress": "In Progress",
-      "providerCompleted": "Awaiting Confirmation",
+      "providerCompleted": "Confirm",
+      "clientConfirmed": "You confirmed",
       "completed": "Completed",
       "cancelled": "Cancelled",
-      "disputed": "Disputed"
+      "disputed": "Issue"
     },
     "requestId": "Request #{id}",
     "actions": {
       "view": "View",
       "contact": "Contact",
-      "confirmAndRate": "Confirm & Rate"
+      "call": "Call",
+      "bookAgain": "Book again",
+      "delete": "Delete",
+      "confirmAndRate": "Confirm & Rate",
+      "menu": "Menu"
     },
+    "relativeTime": {
+      "minutesAgo": "{count} min ago",
+      "hoursAgo": "{count} hr ago",
+      "daysAgo": "{count} days ago"
+    },
+    "deleteSuccess": "Booking deleted",
     "confirmDialog": {
       "title": "Confirm Job",
       "description": "{provider} has completed {service}. Please confirm and provide your rating.",
@@ -650,6 +663,9 @@
     "errors": {
       "loadFailed": "Failed to load jobs",
       "updateFailed": "Failed to update status"
+    },
+    "jobDetail": {
+      "title": "Job Details"
     }
   },
   "bottomNav": {
@@ -721,5 +737,24 @@
   "empty": {
     "noResults": "No results",
     "noProviders": "No service providers"
+  },
+  "booking": {
+    "serviceModel": {
+      "title": "Service location",
+      "homeVisit": {
+        "title": "At my place",
+        "description": "Provider comes to you"
+      },
+      "atLocation": {
+        "title": "Go to them",
+        "description": "You go to the provider's location"
+      }
+    },
+    "customerEnRoute": {
+      "button": "I'm on my way",
+      "buttonLabel": "Tap when you start your journey",
+      "statusTitle": "On your way",
+      "statusDescription": "Provider is waiting for your arrival"
+    }
   }
 }

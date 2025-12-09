@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,11 +24,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.africapoa.hubi.ui.components.Avatar
 import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.data.booking.JobStatus
 import com.africapoa.hubi.services.NotificationHelper
 import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.utils.Lang
+import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,11 +44,13 @@ fun MyBookingsScreen(
     bookings: List<BookingItem> = emptyList(),
     onBookingClick: (BookingItem) -> Unit = {},
     onContactProvider: (BookingItem) -> Unit = {},
+    onBookAgain: (BookingItem) -> Unit = {},
+    onDelete: (BookingItem) -> Unit = {},
     onConfirmJob: (BookingItem, Int, String?) -> Unit = { _, _, _ -> },
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
     var showConfirmDialog by remember { mutableStateOf<BookingItem?>(null) }
 
     // Clear bookings badge when viewing this screen
@@ -47,15 +58,22 @@ fun MyBookingsScreen(
         NotificationHelper.clearBookingsBadge()
     }
 
-    val tabs = listOf("Zinazoendelea", "Timilifu", "Zilofutwa")
+    val tabs = listOf(
+        Lang.str("myBookings.tabs.active"),
+        Lang.str("myBookings.tabs.completed"),
+        Lang.str("myBookings.tabs.cancelled")
+    )
 
     val filteredBookings = remember(bookings, selectedTab) {
         when (selectedTab) {
             0 -> bookings.filter {
                 it.status == JobStatus.REQUESTED ||
                         it.status == JobStatus.ACCEPTED ||
+                        it.status == JobStatus.EN_ROUTE ||
+                        it.status == JobStatus.ARRIVED ||
                         it.status == JobStatus.IN_PROGRESS ||
-                        it.status == JobStatus.PROVIDER_COMPLETED
+                        it.status == JobStatus.PROVIDER_COMPLETED ||
+                        it.status == JobStatus.CLIENT_CONFIRMED
             }
             1 -> bookings.filter { it.status == JobStatus.COMPLETED }
             2 -> bookings.filter {
@@ -80,7 +98,15 @@ fun MyBookingsScreen(
     }
 
     HubiScaffold(
-        title = { Text("Miadi yangu", fontWeight = FontWeight.Bold) },
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(24.dp))
+                Text(Lang.str("myBookings.title"), fontWeight = FontWeight.Bold)
+            }
+        },
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -117,16 +143,17 @@ fun MyBookingsScreen(
                 EmptyBookingsState(selectedTab = selectedTab)
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredBookings, key = { it.id }) { booking ->
-                        BookingCard(
+                        BookingListItem(
                             booking = booking,
                             onClick = { onBookingClick(booking) },
-                            onContact = { onContactProvider(booking) },
-                            onConfirm = { showConfirmDialog = booking }
+                            onCall = { onContactProvider(booking) },
+                            onBookAgain = { onBookAgain(booking) },
+                            onDelete = { onDelete(booking) },
+                            onConfirm = { showConfirmDialog = booking },
+                            showDivider = booking != filteredBookings.last()
                         )
                     }
                 }
@@ -159,16 +186,16 @@ private fun EmptyBookingsState(selectedTab: Int) {
             )
             Text(
                 when (selectedTab) {
-                    0 -> "Hakuna miadi inayoendelea"
-                    1 -> "Hakuna miadi iliyokamilika"
-                    2 -> "Hakuna miadi iliyofutwa"
-                    else -> "Hakuna miadi"
+                    0 -> Lang.str("myBookings.empty.active")
+                    1 -> Lang.str("myBookings.empty.completed")
+                    2 -> Lang.str("myBookings.empty.cancelled")
+                    else -> Lang.str("myBookings.empty.general")
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "Omba huduma ili kuanza",
+                Lang.str("myBookings.empty.message"),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -176,182 +203,280 @@ private fun EmptyBookingsState(selectedTab: Int) {
     }
 }
 
+/**
+ * Format date/time to relative display:
+ * - Today: "saa 3 zilizopita" / "dakika 5 zilizopita"
+ * - Less than a month: "siku 5 zilizopita"
+ * - More than a month (same year): "2 Des"
+ * - More than a year: "23 Des 2023"
+ */
+private fun formatRelativeTime(dateString: String?): String {
+    if (dateString.isNullOrBlank()) return ""
+
+    val now = LocalDateTime.now()
+    val dateTime = runCatching {
+        // Try parsing ISO format with timezone
+        ZonedDateTime.parse(dateString).toLocalDateTime()
+    }.getOrElse {
+        runCatching {
+            // Try ISO local date time
+            LocalDateTime.parse(dateString.substringBefore("+").substringBefore("Z"))
+        }.getOrNull()
+    } ?: return dateString
+
+    val minutesDiff = ChronoUnit.MINUTES.between(dateTime, now)
+    val hoursDiff = ChronoUnit.HOURS.between(dateTime, now)
+    val daysDiff = ChronoUnit.DAYS.between(dateTime, now)
+
+    return when {
+        minutesDiff < 0 -> {
+            // Future date - show as scheduled
+            val formatter = if (dateTime.year == now.year) {
+                DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+            } else {
+                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+            }
+            dateTime.format(formatter)
+        }
+        minutesDiff < 60 -> Lang.str("myBookings.relativeTime.minutesAgo", "count" to minutesDiff)
+        hoursDiff < 24 -> Lang.str("myBookings.relativeTime.hoursAgo", "count" to hoursDiff)
+        daysDiff < 30 -> Lang.str("myBookings.relativeTime.daysAgo", "count" to daysDiff)
+        dateTime.year == now.year -> {
+            // Same year - show day and month
+            val formatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+            dateTime.format(formatter)
+        }
+        else -> {
+            // Different year - show full date
+            val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
+            dateTime.format(formatter)
+        }
+    }
+}
+
+/**
+ * Minimal booking list item with status indicator
+ */
 @Composable
-private fun BookingCard(
+private fun BookingListItem(
     booking: BookingItem,
     onClick: () -> Unit,
-    onContact: () -> Unit,
-    onConfirm: () -> Unit
+    onCall: () -> Unit,
+    onBookAgain: () -> Unit,
+    onDelete: () -> Unit,
+    onConfirm: () -> Unit,
+    showDivider: Boolean = true
 ) {
-    val (statusColor, statusText) = when (booking.status) {
-        JobStatus.REQUESTED -> MaterialTheme.colorScheme.secondary to "Imeombwa"
-        JobStatus.ACCEPTED -> MaterialTheme.colorScheme.primary to "Imekubaliwa"
-        JobStatus.EN_ROUTE -> Color(0xFF9C27B0) to "Njiani"
-        JobStatus.ARRIVED -> Color(0xFF00BCD4) to "Amefika"
-        JobStatus.IN_PROGRESS -> MaterialTheme.colorScheme.tertiary to "Inaendelea"
-        JobStatus.PROVIDER_COMPLETED -> Color(0xFFFF9800) to "Inasubiri uthibitisho"
-        JobStatus.COMPLETED -> MaterialTheme.colorScheme.primary to "Imekamilika"
-        JobStatus.CANCELLED -> MaterialTheme.colorScheme.error to "Imefutwa"
-        JobStatus.DISPUTED -> MaterialTheme.colorScheme.error to "Imepingwa"
+    var showMenu by remember { mutableStateOf(false) }
+    val needsConfirmation = booking.status == JobStatus.PROVIDER_COMPLETED
+    val isCompleted = booking.status == JobStatus.COMPLETED
+    val isCancelled = booking.status == JobStatus.CANCELLED || booking.status == JobStatus.DISPUTED
+
+    // Status color and short label
+    val (statusColor, statusLabel) = when (booking.status) {
+        JobStatus.REQUESTED -> Color(0xFF9E9E9E) to Lang.str("myBookings.status.requested")
+        JobStatus.ACCEPTED -> MaterialTheme.colorScheme.primary to Lang.str("myBookings.status.accepted")
+        JobStatus.EN_ROUTE -> Color(0xFF9C27B0) to Lang.str("myBookings.status.enRoute")
+        JobStatus.ARRIVED -> Color(0xFF00BCD4) to Lang.str("myBookings.status.arrived")
+        JobStatus.IN_PROGRESS -> Color(0xFF2196F3) to Lang.str("myBookings.status.inProgress")
+        JobStatus.PROVIDER_COMPLETED -> Color(0xFFFF9800) to Lang.str("myBookings.status.providerCompleted")
+        JobStatus.CLIENT_CONFIRMED -> Color(0xFFFF5722) to Lang.str("myBookings.status.clientConfirmed")
+        JobStatus.COMPLETED -> Color(0xFF4CAF50) to Lang.str("myBookings.status.completed")
+        JobStatus.CANCELLED -> MaterialTheme.colorScheme.error to Lang.str("myBookings.status.cancelled")
+        JobStatus.DISPUTED -> MaterialTheme.colorScheme.error to Lang.str("myBookings.status.disputed")
     }
 
-    val needsConfirmation = booking.status == JobStatus.PROVIDER_COMPLETED
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
+    Column {
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .clickable(onClick = onClick)
+                .padding(vertical = 10.dp)
+                .padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Status badge
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = statusColor.copy(alpha = 0.1f),
-                modifier = Modifier.wrapContentWidth()
-            ) {
+            // Left status indicator strip
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(52.dp)
+                    .background(statusColor)
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            // Small avatar
+            Avatar(
+                imageUrl = booking.providerPhotoUrl,
+                size = 44.dp,
+                shape = AvatarShape.Circle
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            // Name and service info
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    booking.providerName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    booking.category,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
+                )
+                val relativeTime = formatRelativeTime(booking.scheduledDate)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (needsConfirmation) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = statusColor
+                    if (relativeTime.isNotEmpty()) {
+                        Text(
+                            relativeTime,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
-                        Spacer(Modifier.width(4.dp))
                     }
-                    Text(
-                        statusText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold
-                    )
+                    // Show rating for completed jobs
+                    if (booking.status == JobStatus.COMPLETED && booking.rating != null) {
+                        if (relativeTime.isNotEmpty()) {
+                            Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
+                        }
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = Color(0xFFFFC107)
+                        )
+                        Text(
+                            "${booking.rating}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Provider photo
-                Avatar(
-                    imageUrl = booking.providerPhotoUrl,
-                    size = 56.dp,
-                    shape = AvatarShape.Circle
-                )
+            Spacer(Modifier.width(8.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        booking.providerName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "${booking.category} · ${booking.scheduledDate}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "Ombi #${booking.jobId}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        booking.price,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // Action buttons
+            // Status badge or confirm button
             if (needsConfirmation) {
-                // Provider completed - show prominent confirmation button
-                Button(
+                // Confirm button for items needing attention
+                Surface(
                     onClick = onConfirm,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF4CAF50)
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFF4CAF50),
+                    modifier = Modifier.height(28.dp)
                 ) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Thibitisha na Kadiri", fontWeight = FontWeight.Bold)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onClick,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("Tazama")
-                    }
-                    OutlinedButton(
-                        onClick = onContact,
-                        modifier = Modifier.weight(1f)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp)
                     ) {
                         Icon(
-                            Icons.Default.Phone,
+                            Icons.Default.Check,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Wasiliana")
+                        Text(
+                            Lang.str("myBookings.confirmDialog.buttons.confirm"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onClick,
-                        modifier = Modifier.weight(1f),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+                // Status badge
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = statusColor.copy(alpha = 0.12f),
+                    modifier = Modifier.height(24.dp)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
                     ) {
-                        Text("Tazama")
-                    }
-
-                    OutlinedButton(
-                        onClick = onContact,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            Icons.Default.Phone,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
+                        Text(
+                            statusLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = statusColor,
+                            fontWeight = FontWeight.Medium
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Wasiliana")
                     }
                 }
             }
 
-            // Chevron indicator
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
-                )
+            // Three-dot menu
+            Box {
+                IconButton(
+                    onClick = { showMenu = true },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = Lang.str("myBookings.actions.menu"),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false }
+                ) {
+                    // Call option - always available
+                    DropdownMenuItem(
+                        text = { Text(Lang.str("myBookings.actions.call")) },
+                        onClick = {
+                            showMenu = false
+                            onCall()
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    )
+                    // Book again - only for completed or cancelled
+                    if (isCompleted || isCancelled) {
+                        DropdownMenuItem(
+                            text = { Text(Lang.str("myBookings.actions.bookAgain")) },
+                            onClick = {
+                                showMenu = false
+                                onBookAgain()
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
+                            }
+                        )
+                    }
+                    // Delete option
+                    DropdownMenuItem(
+                        text = { Text(Lang.str("myBookings.actions.delete"), color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            showMenu = false
+                            onDelete()
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    )
+                }
             }
+        }
+
+        // Line separator
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(start = 72.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            )
         }
     }
 }
@@ -362,12 +487,14 @@ data class BookingItem(
     val jobId: String,
     val providerName: String,
     val providerPhotoUrl: String?,
+    val providerPublicId: String? = null,  // Provider's public ID for booking again
     val category: String,
     val scheduledDate: String,
     val price: String,
     val status: JobStatus,
     val providerPhone: String? = null,
-    val publicId: String? = null  // For API calls
+    val publicId: String? = null,  // Job's public ID for API calls
+    val rating: Int? = null  // User's rating for completed jobs
 )
 
 /**
@@ -413,14 +540,14 @@ private fun ClientConfirmDialog(
 
                 // Title
                 Text(
-                    "Thibitisha Kazi",
+                    Lang.str("myBookings.confirmDialog.title"),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
 
                 // Description
                 Text(
-                    "$providerName amekamilisha $serviceName. Tafadhali thibitisha na toa ukadiriaji.",
+                    Lang.str("myBookings.confirmDialog.description", "provider" to providerName, "service" to serviceName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -432,7 +559,7 @@ private fun ClientConfirmDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "Ukadiriaji wako",
+                        Lang.str("myBookings.confirmDialog.ratingLabel"),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium
                     )
@@ -442,7 +569,7 @@ private fun ClientConfirmDialog(
                         for (i in 1..5) {
                             Icon(
                                 if (i <= selectedRating) Icons.Default.Star else Icons.Default.StarBorder,
-                                contentDescription = "Nyota $i",
+                                contentDescription = "$i",
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clickable { selectedRating = i },
@@ -451,14 +578,7 @@ private fun ClientConfirmDialog(
                         }
                     }
                     Text(
-                        when (selectedRating) {
-                            1 -> "Mbaya sana"
-                            2 -> "Mbaya"
-                            3 -> "Wastani"
-                            4 -> "Nzuri"
-                            5 -> "Bora sana"
-                            else -> ""
-                        },
+                        Lang.str("myBookings.confirmDialog.ratingDescriptions.$selectedRating"),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -469,8 +589,8 @@ private fun ClientConfirmDialog(
                     value = reviewText,
                     onValueChange = { reviewText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Maoni (si lazima)") },
-                    placeholder = { Text("Andika maoni yako kuhusu huduma...") },
+                    label = { Text(Lang.str("myBookings.confirmDialog.reviewLabel")) },
+                    placeholder = { Text(Lang.str("myBookings.confirmDialog.reviewPlaceholder")) },
                     minLines = 2,
                     maxLines = 4,
                     shape = RoundedCornerShape(12.dp)
@@ -485,7 +605,7 @@ private fun ClientConfirmDialog(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Baadaye")
+                        Text(Lang.str("myBookings.confirmDialog.buttons.later"))
                     }
                     Button(
                         onClick = { onConfirm(selectedRating, reviewText.takeIf { it.isNotBlank() }) },
@@ -500,7 +620,7 @@ private fun ClientConfirmDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Thibitisha")
+                        Text(Lang.str("myBookings.confirmDialog.buttons.confirm"))
                     }
                 }
             }
