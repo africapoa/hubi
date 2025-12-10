@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import com.africapoa.hubi.data.dto.ProviderJobDto
 import com.africapoa.hubi.data.repository.ProviderDashboardRepository
+import com.africapoa.hubi.ui.components.Avatar
+import com.africapoa.hubi.ui.components.AvatarShape
 import com.africapoa.hubi.ui.components.HubiScaffold
 import com.africapoa.hubi.ui.design.HubiSpacing
 import com.africapoa.hubi.ui.jobs.components.JobStatusColors
@@ -193,9 +195,8 @@ fun ProviderJobsScreen(
     val filteredJobs = remember(allJobs, selectedFilter, searchQuery) {
         allJobs.filter { job ->
             when (selectedFilter) {
-                1 -> job.status in listOf("requested", "accepted", "en_route", "arrived", "in_progress", "provider_completed", "client_confirmed")
-                2 -> job.status == "completed"
-                else -> true
+                0 -> job.status in listOf("requested", "accepted", "en_route", "arrived", "in_progress", "provider_completed", "client_confirmed")
+                else -> true // "Zote" shows all
             }
         }.filter { job ->
             searchQuery.isBlank() || job.customerName.contains(searchQuery, ignoreCase = true) || job.service.contains(searchQuery, ignoreCase = true)
@@ -203,7 +204,6 @@ fun ProviderJobsScreen(
     }
 
     val activeCount = requestedJobs.size + activeJobs.size
-    val completedCount = completedJobs.size
 
     HubiScaffold(
         title = {
@@ -233,12 +233,10 @@ fun ProviderJobsScreen(
 
             // Filter chips
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = HubiSpacing.lg, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(HubiSpacing.sm)) {
-                FilterChip(selected = selectedFilter == 0, onClick = { selectedFilter = 0 }, label = { Text("Zote (${allJobs.size})") },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
-                FilterChip(selected = selectedFilter == 1, onClick = { selectedFilter = 1 }, label = { Text("Zinazoendelea ($activeCount)") },
+                FilterChip(selected = selectedFilter == 0, onClick = { selectedFilter = 0 }, label = { Text("Zinazoendelea ($activeCount)") },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFFF9800), selectedLabelColor = Color.White))
-                FilterChip(selected = selectedFilter == 2, onClick = { selectedFilter = 2 }, label = { Text("Zilizokamilika ($completedCount)") },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF4CAF50), selectedLabelColor = Color.White))
+                FilterChip(selected = selectedFilter == 1, onClick = { selectedFilter = 1 }, label = { Text("Zote (${allJobs.size})") },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White))
             }
 
             // Job list
@@ -307,8 +305,14 @@ private fun ProviderJobItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(HubiSpacing.md)
     ) {
-        // Progress icon
-        if (job.status == "completed") {
+        // Customer photo or progress icon
+        if (!job.customerPhoto.isNullOrBlank()) {
+            Avatar(
+                imageUrl = job.customerPhoto,
+                size = 44.dp,
+                shape = AvatarShape.Circle
+            )
+        } else if (job.status == "completed") {
             Box(modifier = Modifier.size(44.dp).background(Color(0xFFE8F5E9), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Person, null, modifier = Modifier.size(28.dp), tint = Color(0xFF4CAF50))
             }

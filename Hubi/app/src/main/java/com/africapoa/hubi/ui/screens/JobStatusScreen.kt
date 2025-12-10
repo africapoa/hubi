@@ -109,6 +109,7 @@ fun JobStatusScreen(
 
             if (isMatch) {
                 Log.d("JobStatusScreen", "Auto-refreshing due to WebSocket event")
+                // Silent background refresh - no loading indicator
                 refreshJobStatus(
                     coroutineScope = coroutineScope,
                     jobId = initialConfirmation.jobId,
@@ -119,27 +120,30 @@ fun JobStatusScreen(
                             lastError = null
                         }
                     },
-                    onLoading = { isRefreshing = it }
+                    onLoading = { /* Silent refresh - no loading indicator */ }
                 )
             }
         }
     }
 
-    // Action callbacks
+    // Optimistic UI updates - update status immediately, API call in background
     fun onCustomerEnRoute() {
+        val previousStatus = currentStatus
+        isMarkingEnRoute = true
+        currentStatus = currentStatus.copy(status = JobStatus.EN_ROUTE)  // Optimistic update
+
         coroutineScope.launch {
-            isMarkingEnRoute = true
             try {
                 val result = BookingRepository.updateJobStatus(
-                    jobId = currentStatus.jobId,
+                    jobId = previousStatus.jobId,
                     newStatus = JobStatus.EN_ROUTE
                 )
-                if (result.success) {
-                    currentStatus = currentStatus.copy(status = JobStatus.EN_ROUTE)
-                } else {
+                if (!result.success) {
+                    currentStatus = previousStatus  // Revert on failure
                     lastError = result.message
                 }
             } catch (e: Exception) {
+                currentStatus = previousStatus  // Revert on failure
                 lastError = e.message ?: "Imeshindikana kusasisha hali"
             } finally {
                 isMarkingEnRoute = false
@@ -148,19 +152,22 @@ fun JobStatusScreen(
     }
 
     fun onCustomerArrived() {
+        val previousStatus = currentStatus
+        isMarkingArrived = true
+        currentStatus = currentStatus.copy(status = JobStatus.ARRIVED)  // Optimistic update
+
         coroutineScope.launch {
-            isMarkingArrived = true
             try {
                 val result = BookingRepository.updateJobStatus(
-                    jobId = currentStatus.jobId,
+                    jobId = previousStatus.jobId,
                     newStatus = JobStatus.ARRIVED
                 )
-                if (result.success) {
-                    currentStatus = currentStatus.copy(status = JobStatus.ARRIVED)
-                } else {
+                if (!result.success) {
+                    currentStatus = previousStatus  // Revert on failure
                     lastError = result.message
                 }
             } catch (e: Exception) {
+                currentStatus = previousStatus  // Revert on failure
                 lastError = e.message ?: "Imeshindikana kusasisha hali"
             } finally {
                 isMarkingArrived = false
@@ -169,20 +176,23 @@ fun JobStatusScreen(
     }
 
     fun onConfirmJobCompletion(confirmRating: Int, confirmReview: String?) {
+        val previousStatus = currentStatus
+        isSubmittingConfirm = true
+        currentStatus = currentStatus.copy(status = JobStatus.CLIENT_CONFIRMED)  // Optimistic update
+
         coroutineScope.launch {
-            isSubmittingConfirm = true
             try {
                 val result = BookingRepository.clientConfirmJob(
-                    jobId = currentStatus.jobId,
+                    jobId = previousStatus.jobId,
                     rating = confirmRating,
                     review = confirmReview
                 )
-                if (result.success) {
-                    currentStatus = currentStatus.copy(status = JobStatus.CLIENT_CONFIRMED)
-                } else {
+                if (!result.success) {
+                    currentStatus = previousStatus  // Revert on failure
                     lastError = result.message
                 }
             } catch (e: Exception) {
+                currentStatus = previousStatus  // Revert on failure
                 lastError = e.message ?: "Imeshindikana kuthibitisha"
             } finally {
                 isSubmittingConfirm = false
@@ -237,6 +247,9 @@ fun JobStatusScreen(
             { onViewOnMap() }
         } else null,
         onViewLivePath = { onViewOnMap() },
+        onPhotoClick = if (!provider.imageUrl.isNullOrBlank()) {
+            { showPhotoViewer = true }
+        } else null,
         onCustomerEnRoute = if (currentStatus.serviceModel == "at_location") {
             { onCustomerEnRoute() }
         } else null,
@@ -273,13 +286,13 @@ fun JobStatusScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Ombi #${initialConfirmation.jobId}",
+                            "Mwenendo wa Ombi",
                             style = MaterialTheme.typography.titleMedium,
                             color = Color.White,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            provider.name,
+                            "Ombi #${initialConfirmation.jobId}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.8f)
                         )

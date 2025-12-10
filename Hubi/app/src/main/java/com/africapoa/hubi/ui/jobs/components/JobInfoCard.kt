@@ -27,6 +27,7 @@ import com.africapoa.hubi.ui.jobs.*
 fun JobInfoCard(
     job: UnifiedJobState,
     onCall: (() -> Unit)? = null,
+    onPhotoClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -45,7 +46,8 @@ fun JobInfoCard(
                 party = job.otherParty,
                 role = job.role,
                 category = job.category,
-                onCall = onCall
+                onCall = onCall,
+                onPhotoClick = onPhotoClick
             )
 
             // Service items
@@ -67,7 +69,8 @@ private fun PartyInfoRow(
     party: PartyInfo,
     role: JobRole,
     category: String?,
-    onCall: (() -> Unit)?
+    onCall: (() -> Unit)?,
+    onPhotoClick: (() -> Unit)?
 ) {
     val partyLabel = when (role) {
         is JobRole.Customer -> category ?: "Mtoa Huduma"
@@ -86,7 +89,8 @@ private fun PartyInfoRow(
         Avatar(
             imageUrl = party.photoUrl,
             size = 56.dp,
-            shape = AvatarShape.Circle
+            shape = AvatarShape.Circle,
+            onClick = onPhotoClick
         )
 
         Column(modifier = Modifier.weight(1f)) {

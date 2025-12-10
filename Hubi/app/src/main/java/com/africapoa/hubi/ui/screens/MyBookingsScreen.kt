@@ -48,23 +48,18 @@ fun MyBookingsScreen(
     onBottomNavigation: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var selectedFilter by rememberSaveable { mutableStateOf(0) }
     var showConfirmDialog by remember { mutableStateOf<BookingItem?>(null) }
 
     LaunchedEffect(Unit) { NotificationHelper.clearBookingsBadge() }
 
-    val tabs = listOf(
-        Lang.str("myBookings.tabs.active"),
-        Lang.str("myBookings.tabs.completed"),
-        Lang.str("myBookings.tabs.cancelled")
-    )
+    val activeStatuses = listOf(JobStatus.REQUESTED, JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED, JobStatus.CLIENT_CONFIRMED)
+    val activeCount = bookings.count { it.status in activeStatuses }
 
-    val filteredBookings = remember(bookings, selectedTab) {
-        when (selectedTab) {
-            0 -> bookings.filter { it.status in listOf(JobStatus.REQUESTED, JobStatus.ACCEPTED, JobStatus.EN_ROUTE, JobStatus.ARRIVED, JobStatus.IN_PROGRESS, JobStatus.PROVIDER_COMPLETED, JobStatus.CLIENT_CONFIRMED) }
-            1 -> bookings.filter { it.status == JobStatus.COMPLETED }
-            2 -> bookings.filter { it.status in listOf(JobStatus.CANCELLED, JobStatus.DISPUTED) }
-            else -> bookings
+    val filteredBookings = remember(bookings, selectedFilter) {
+        when (selectedFilter) {
+            0 -> bookings.filter { it.status in activeStatuses }
+            else -> bookings // "Zote" shows all
         }
     }
 
@@ -93,35 +88,35 @@ fun MyBookingsScreen(
         bottomBar = { BottomNavigationBar(selectedTab = 2, onTabSelected = onBottomNavigation) }
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary
+            // Filter chips
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = HubiSpacing.lg, vertical = HubiSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(HubiSpacing.sm)
             ) {
-                tabs.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = {
-                            Text(title, style = MaterialTheme.typography.titleSmall,
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal)
-                        }
+                FilterChip(
+                    selected = selectedFilter == 0,
+                    onClick = { selectedFilter = 0 },
+                    label = { Text("Zinazoendelea ($activeCount)") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFFFF9800),
+                        selectedLabelColor = Color.White
                     )
-                }
+                )
+                FilterChip(
+                    selected = selectedFilter == 1,
+                    onClick = { selectedFilter = 1 },
+                    label = { Text("Zote (${bookings.size})") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = Color.White
+                    )
+                )
             }
 
             if (filteredBookings.isEmpty()) {
                 JobListEmptyState(
-                    icon = when (selectedTab) {
-                        0 -> Icons.AutoMirrored.Filled.Assignment
-                        1 -> Icons.Default.CheckCircle
-                        else -> Icons.Default.Cancel
-                    },
-                    title = when (selectedTab) {
-                        0 -> Lang.str("myBookings.empty.active")
-                        1 -> Lang.str("myBookings.empty.completed")
-                        else -> Lang.str("myBookings.empty.cancelled")
-                    },
+                    icon = Icons.AutoMirrored.Filled.Assignment,
+                    title = Lang.str("myBookings.empty.active"),
                     message = Lang.str("myBookings.empty.message")
                 )
             } else {

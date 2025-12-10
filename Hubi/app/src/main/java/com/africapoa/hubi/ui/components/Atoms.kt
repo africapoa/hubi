@@ -182,14 +182,17 @@ fun Avatar(
     size: Dp = 48.dp,
     shape: AvatarShape = AvatarShape.Circle,
     borderWidth: Dp = 0.dp,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    onClick: (() -> Unit)? = null
 ) {
     val clipShape = when (shape) {
         AvatarShape.Circle -> CircleShape
         AvatarShape.Rounded -> RoundedCornerShape(12.dp)
     }
 
-    val surfaceModifier = modifier.size(size)
+    val surfaceModifier = modifier
+        .size(size)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
 
     if (borderWidth > 0.dp) {
         Surface(

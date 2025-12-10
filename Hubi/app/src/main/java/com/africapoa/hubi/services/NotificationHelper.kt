@@ -2,12 +2,21 @@ package com.africapoa.hubi.services
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.math.abs
+
+/**
+ * Data class for pending job navigation from notifications.
+ */
+data class PendingJobNavigation(
+    val jobId: String,
+    val isProvider: Boolean  // true = provider job detail, false = customer job status
+)
 
 /**
  * Centralized notification management for Hubi.
@@ -17,9 +26,46 @@ import kotlin.math.abs
  * - Dismissing notifications when viewed in-app
  * - Tracking foreground state to suppress notifications
  * - Badge counts for bottom navigation
+ * - Pending job navigation from notification clicks
  */
 object NotificationHelper {
     private const val TAG = "NotificationHelper"
+
+    // ==================== Pending Navigation ====================
+
+    private val _pendingJobNavigation = MutableStateFlow<PendingJobNavigation?>(null)
+    val pendingJobNavigation: StateFlow<PendingJobNavigation?> = _pendingJobNavigation.asStateFlow()
+
+    /**
+     * Set pending job navigation (called when notification is clicked).
+     */
+    fun setPendingJobNavigation(jobId: String, isProvider: Boolean) {
+        _pendingJobNavigation.value = PendingJobNavigation(jobId, isProvider)
+        Log.d(TAG, "Pending navigation set: job=$jobId, isProvider=$isProvider")
+    }
+
+    /**
+     * Clear pending navigation after it's been handled.
+     */
+    fun clearPendingJobNavigation() {
+        _pendingJobNavigation.value = null
+        Log.d(TAG, "Pending navigation cleared")
+    }
+
+    /**
+     * Handle intent from notification click.
+     * Call this in Activity.onCreate() and onNewIntent().
+     */
+    fun handleNotificationIntent(intent: Intent?) {
+        val jobId = intent?.getStringExtra("jobId")
+        val isProvider = intent?.getBooleanExtra("isProvider", false) ?: false
+        if (jobId != null) {
+            setPendingJobNavigation(jobId, isProvider)
+            // Clear the extras to prevent re-navigation
+            intent.removeExtra("jobId")
+            intent.removeExtra("isProvider")
+        }
+    }
 
     // ==================== Foreground State ====================
 

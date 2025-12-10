@@ -179,8 +179,9 @@ private fun ProviderStepActions(
             }
         }
         JobStatus.EN_ROUTE -> {
-            // Provider marks arrived
-            if (actions.onProviderArrived != null) {
+            // Provider marks arrived - only for home_visit (provider is traveling)
+            // For at_location, the customer is traveling so provider waits
+            if (!job.isAtLocation && actions.onProviderArrived != null) {
                 TimelineActionButton(
                     text = "Nimefika",
                     onClick = actions.onProviderArrived,

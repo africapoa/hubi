@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoMode
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -90,15 +91,16 @@ fun JobItemsChecklist(
                     imageVector = when {
                         item.isCompleted -> Icons.Default.CheckCircle
                         item.isInProgress -> Icons.Default.AutoMode
-                        else -> Icons.Default.RadioButtonUnchecked
+                        onToggleItem != null -> Icons.Default.RadioButtonUnchecked  // Interactive mode
+                        else -> Icons.Default.Circle  // Read-only mode: simple bullet
                     },
                     contentDescription = null,
                     tint = when {
                         item.isCompleted -> TimelineColors.green
                         item.isInProgress -> color
-                        else -> Color.Gray
+                        else -> if (onToggleItem != null) Color.Gray else color.copy(alpha = 0.5f)
                     },
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(if (onToggleItem != null) 20.dp else 8.dp)
                 )
                 Text(
                     text = item.name,

@@ -5,6 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import deps
+from app.config import to_full_url
 from app.models.job import Job, JobStatus, PaymentStatus, Review, JobItem, JobItemStatus
 from app.models.user import User, UserRole
 from app.schemas.provider import (
@@ -304,6 +305,7 @@ def get_provider_jobs(
             customer_id=job.customer_id,
             customer_name=customer_name,
             customer_phone=customer_phone,
+            customer_photo=to_full_url(job.customer.avatar_url) if job.customer else None,
             service=job.title,
             description=job.description,
             scheduled_date=job.scheduled_at.date().isoformat() if job.scheduled_at else None,

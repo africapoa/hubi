@@ -61,6 +61,7 @@ class ProviderJobResponse(BaseModel):
     customer_id: int
     customer_name: str
     customer_phone: Optional[str] = None
+    customer_photo: Optional[str] = None  # Full URL to customer avatar
     service: str
     description: Optional[str] = None
     scheduled_date: Optional[str] = None

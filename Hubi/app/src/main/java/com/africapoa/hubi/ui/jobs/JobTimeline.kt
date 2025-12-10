@@ -32,13 +32,20 @@ fun JobTimeline(
     review: String = "",
     onReviewChange: ((String) -> Unit)? = null
 ) {
-    var expandedStepIndex by remember { mutableStateOf<Int?>(null) }
-
     // Get applicable steps for this role
     val steps = TimelineStepDefinitions.getStepsForRole(job.role)
-    val currentStepIndex = steps.indexOfFirst { it.status == job.status }
+    // For customer: CLIENT_CONFIRMED maps to PROVIDER_COMPLETED (customer is waiting)
+    val effectiveStatus = if (job.role is JobRole.Customer && job.status == JobStatus.CLIENT_CONFIRMED) {
+        JobStatus.PROVIDER_COMPLETED
+    } else {
+        job.status
+    }
+    val currentStepIndex = steps.indexOfFirst { it.status == effectiveStatus }
 
-    // Auto-expand current step when status changes
+    // Start with current step expanded
+    var expandedStepIndex by remember { mutableStateOf(currentStepIndex.takeIf { it >= 0 }) }
+
+    // Update expanded step when status changes
     LaunchedEffect(job.status) {
         expandedStepIndex = currentStepIndex.takeIf { it >= 0 }
     }
@@ -50,7 +57,8 @@ fun JobTimeline(
         // Job info card at top: party info + service items + pricing
         JobInfoCard(
             job = job,
-            onCall = actions.onCall
+            onCall = actions.onCall,
+            onPhotoClick = actions.onPhotoClick
         )
 
         // Job description if available
@@ -75,14 +83,6 @@ fun JobTimeline(
                 }
             }
         }
-
-        // Timeline section header
-        Text(
-            text = "Mwenendo wa ombi",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
 
         // Timeline steps
         steps.forEachIndexed { index, stepDef ->
@@ -120,6 +120,7 @@ fun JobTimeline(
 
 /**
  * Content shown when a step is expanded.
+ * Only shows action buttons for current step.
  */
 @Composable
 private fun StepExpandedContent(
@@ -132,14 +133,10 @@ private fun StepExpandedContent(
     review: String,
     onReviewChange: ((String) -> Unit)?
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Step detail title
-        Text(
-            text = stepDef.getDetailTitle(job.role, job.serviceModel),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
-        )
+    // Only show content for current step
+    if (!isCurrent) return
 
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Step-specific content
         when (stepDef.status) {
             JobStatus.IN_PROGRESS -> {
@@ -155,39 +152,90 @@ private fun StepExpandedContent(
                 }
             }
             JobStatus.PROVIDER_COMPLETED -> {
-                // Customer rating/review input
-                if (job.role is JobRole.Customer && onRatingChange != null) {
-                    CustomerConfirmationContent(
-                        rating = rating,
-                        onRatingChange = onRatingChange,
-                        review = review,
-                        onReviewChange = onReviewChange,
-                        onConfirm = if (rating > 0) {
-                            { actions.onConfirmJob?.invoke(rating, review.takeIf { it.isNotBlank() }) }
-                        } else null,
-                        isConfirming = actions.isConfirming
-                    )
+                // Customer view - show payment info and rating
+                if (job.role is JobRole.Customer) {
+                    val totalAmount = job.pricing.serviceTotal + job.pricing.platformFee
+                    val providerName = job.otherParty.name
+                    val isCash = job.pricing.paymentMethod == "cash"
+
+                    // Check if customer already confirmed (CLIENT_CONFIRMED status)
+                    if (job.status == JobStatus.CLIENT_CONFIRMED) {
+                        // Waiting for provider to confirm payment
+                        PaymentWaitingContent(
+                            providerName = providerName,
+                            amount = totalAmount
+                        )
+                    } else if (onRatingChange != null) {
+                        // Customer needs to confirm - show payment info + rating
+                        CustomerConfirmationContent(
+                            providerName = providerName,
+                            amount = totalAmount,
+                            isCash = isCash,
+                            rating = rating,
+                            onRatingChange = onRatingChange,
+                            review = review,
+                            onReviewChange = onReviewChange,
+                            onConfirm = if (rating > 0) {
+                                { actions.onConfirmJob?.invoke(rating, review.takeIf { it.isNotBlank() }) }
+                            } else null,
+                            isConfirming = actions.isConfirming
+                        )
+                    }
                 }
             }
             else -> {}
         }
 
         // Action buttons for current step
-        if (isCurrent) {
-            StepActionButtons(
-                job = job,
-                actions = actions,
-                currentStep = stepDef.status
+        StepActionButtons(
+            job = job,
+            actions = actions,
+            currentStep = stepDef.status
+        )
+    }
+}
+
+/**
+ * Content shown when customer is waiting for provider to confirm payment.
+ */
+@Composable
+private fun PaymentWaitingContent(
+    providerName: String,
+    amount: Int
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = TimelineColors.blue.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "Inasubiri uthibitisho",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = TimelineColors.blue
+            )
+            Text(
+                text = "$providerName athibitishe umempatia malipo ya TZS ${"%,d".format(amount)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
 
 /**
- * Customer confirmation content with rating and optional review.
+ * Customer confirmation content with payment info, rating and optional review.
  */
 @Composable
 private fun CustomerConfirmationContent(
+    providerName: String,
+    amount: Int,
+    isCash: Boolean,
     rating: Int,
     onRatingChange: (Int) -> Unit,
     review: String,
@@ -196,6 +244,32 @@ private fun CustomerConfirmationContent(
     isConfirming: Boolean
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Payment instructions
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            )
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = "Malipo",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (isCash) {
+                        "Mlipe $providerName kiasi cha TZS ${"%,d".format(amount)} kwa taslimu"
+                    } else {
+                        "Bonyeza kitufe hapa chini kutuma malipo ya TZS ${"%,d".format(amount)} kwa $providerName"
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
+        // Rating section
         Text(
             text = "Tathimini huduma",
             style = MaterialTheme.typography.labelMedium,

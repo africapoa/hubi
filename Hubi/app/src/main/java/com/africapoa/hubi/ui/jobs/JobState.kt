@@ -102,6 +102,7 @@ fun ProviderJobDto.toUnifiedJobState(): UnifiedJobState {
         otherParty = PartyInfo(
             name = customerName,
             phone = customerPhone,
+            photoUrl = customerPhoto,
             latitude = locationLat,
             longitude = locationLng
         ),

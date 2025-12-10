@@ -2,8 +2,11 @@ package com.africapoa.hubi.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,8 +15,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 import com.africapoa.hubi.data.dto.ProviderJobDto
 import com.africapoa.hubi.data.repository.ProviderDashboardRepository
 import com.africapoa.hubi.ui.components.HubiScaffold
@@ -48,25 +55,39 @@ fun ProviderJobDetailScreen(
     var isCompletingJob by remember { mutableStateOf(false) }
     var isConfirmingPayment by remember { mutableStateOf(false) }
     var updatingItemId by remember { mutableStateOf<Int?>(null) }
+    var showPhotoViewer by remember { mutableStateOf(false) }
 
+    // Fetch job from API
+    suspend fun fetchJobFromApi(): ProviderJobDto? {
+        var result: ProviderJobDto? = null
+        repository.getProviderJobs("all").fold(
+            onSuccess = { allJobs ->
+                result = allJobs.find { it.publicId == jobId || it.jobId.toString() == jobId }
+            },
+            onFailure = { /* ignore */ }
+        )
+        return result
+    }
+
+    // Initial load with loading indicator
     fun loadJob() {
         scope.launch {
             isLoading = true
             error = null
-
-            repository.getProviderJobs("all").fold(
-                onSuccess = { allJobs ->
-                    // Find job by public_id or jobId
-                    job = allJobs.find {
-                        it.publicId == jobId || it.jobId.toString() == jobId
-                    }
-                    if (job == null) {
-                        error = "Kazi haipatikani"
-                    }
-                },
-                onFailure = { error = it.message }
-            )
+            val result = fetchJobFromApi()
+            if (result != null) {
+                job = result
+            } else if (job == null) {
+                error = "Kazi haipatikani"
+            }
             isLoading = false
+        }
+    }
+
+    // Silent background refresh (no loading indicator)
+    fun refreshJob() {
+        scope.launch {
+            fetchJobFromApi()?.let { job = it }
         }
     }
 
@@ -185,7 +206,7 @@ fun ProviderJobDetailScreen(
         loadJob()
     }
 
-    // Listen for WebSocket updates
+    // Listen for WebSocket updates - silent background refresh
     LaunchedEffect(Unit) {
         com.africapoa.hubi.services.WebSocketService.events.collect { event ->
             if (event.type == com.africapoa.hubi.services.WebSocketEventType.JOB_STATUS_CHANGED) {
@@ -199,7 +220,43 @@ fun ProviderJobDetailScreen(
                     job?.jobId.toString() == eventNumericId ||
                     eventFormattedId == "HB${String.format("%06d", job?.jobId ?: 0)}"
                 ) {
-                    loadJob() // Refresh to get updated status
+                    refreshJob() // Silent background refresh
+                }
+            }
+        }
+    }
+
+    // Photo viewer dialog
+    if (showPhotoViewer && !job?.customerPhoto.isNullOrBlank()) {
+        Dialog(
+            onDismissRequest = { showPhotoViewer = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+                    .clickable { showPhotoViewer = false },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = job?.customerPhoto,
+                    contentDescription = "Picha ya ${job?.customerName}",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.Fit
+                )
+                IconButton(
+                    onClick = { showPhotoViewer = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(16.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Close, "Funga", tint = Color.White)
                 }
             }
         }
@@ -262,6 +319,9 @@ fun ProviderJobDetailScreen(
                     onCall = { callCustomer() },
                     onNavigate = if (currentJob.locationLat != null && currentJob.locationLng != null) {
                         { navigateToCustomer() }
+                    } else null,
+                    onPhotoClick = if (!currentJob.customerPhoto.isNullOrBlank()) {
+                        { showPhotoViewer = true }
                     } else null,
                     onProviderEnRoute = { markEnRoute() },
                     onProviderArrived = { markArrived() },

@@ -1,6 +1,7 @@
 package com.africapoa.hubi
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -109,6 +110,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         MapLibre.getInstance(applicationContext)
+
+        // Handle notification deep link if launched from notification
+        com.africapoa.hubi.services.NotificationHelper.handleNotificationIntent(intent)
 
         // Request notification permission for Android 13+
         requestNotificationPermission()
@@ -305,6 +309,22 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // Handle pending job navigation from notification clicks
+                val pendingJobNav by com.africapoa.hubi.services.NotificationHelper.pendingJobNavigation.collectAsState()
+                LaunchedEffect(pendingJobNav, safeUserProfile.isLoggedIn) {
+                    val pending = pendingJobNav ?: return@LaunchedEffect
+                    if (!safeUserProfile.isLoggedIn) return@LaunchedEffect // Wait for login
+
+                    Log.d("MainActivity", "Navigating to job: ${pending.jobId}, isProvider: ${pending.isProvider}")
+                    val route = if (pending.isProvider) {
+                        HubiRoutes.providerJobDetail(pending.jobId)
+                    } else {
+                        HubiRoutes.jobStatus(pending.jobId)
+                    }
+                    navController.navigate(route)
+                    com.africapoa.hubi.services.NotificationHelper.clearPendingJobNavigation()
+                }
+
                 // ==================== Service Image State ====================
                 val selectedServiceImages by _selectedServiceImages
                 val serviceImageUploadingCount by _serviceImageUploadingCount
@@ -381,6 +401,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Handle notification deep link when activity already exists
+        com.africapoa.hubi.services.NotificationHelper.handleNotificationIntent(intent)
     }
 }
 

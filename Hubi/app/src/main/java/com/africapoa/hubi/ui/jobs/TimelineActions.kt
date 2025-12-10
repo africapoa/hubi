@@ -13,6 +13,8 @@ data class TimelineActions(
     val onNavigate: (() -> Unit)? = null,
     /** View live path on map (during EN_ROUTE/ARRIVED) */
     val onViewLivePath: (() -> Unit)? = null,
+    /** View photo full screen */
+    val onPhotoClick: (() -> Unit)? = null,
 
     // === Provider Status Transitions ===
     /** Provider accepts job request */

@@ -28,6 +28,7 @@ import com.africapoa.hubi.ui.jobs.JobRole
 
 /**
  * Visual timeline step component with expandable details.
+ * Only current and completed steps can show expanded actions.
  */
 @Composable
 fun TimelineStepItem(
@@ -41,16 +42,24 @@ fun TimelineStepItem(
     onToggleExpand: () -> Unit,
     expandedContent: @Composable () -> Unit
 ) {
-    val statusColor = if (isCurrent) stepDef.activeColor else TimelineColors.green
+    val statusColor = when {
+        isCurrent -> stepDef.activeColor
+        isCompleted -> TimelineColors.green
+        else -> Color.LightGray
+    }
     val title = stepDef.getTitle(role, serviceModel)
     val description = stepDef.getDescription(role, serviceModel)
+
+    // Only allow expanding current or completed steps
+    val canExpand = isCurrent || isCompleted
+    val showExpanded = isExpanded && canExpand
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggleExpand)
-                .padding(vertical = 4.dp)
+                .then(if (canExpand) Modifier.clickable(onClick = onToggleExpand) else Modifier)
+                .padding(vertical = 8.dp)
         ) {
             // Timeline indicator column
             TimelineIndicatorColumn(
@@ -58,7 +67,7 @@ fun TimelineStepItem(
                 isActive = isCurrent,
                 statusColor = statusColor,
                 showLine = !isLast,
-                isExpanded = isExpanded
+                isExpanded = showExpanded
             )
 
             Spacer(Modifier.width(12.dp))
@@ -67,7 +76,7 @@ fun TimelineStepItem(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(bottom = if (!isLast && !isExpanded) 24.dp else 0.dp)
+                    .padding(bottom = if (!isLast && !showExpanded) 16.dp else 0.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -75,29 +84,36 @@ fun TimelineStepItem(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
-                        color = if (isCompleted || isCurrent)
-                            MaterialTheme.colorScheme.onSurface
-                        else
-                            Color.LightGray
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                        color = when {
+                            isCurrent -> MaterialTheme.colorScheme.onSurface
+                            isCompleted -> MaterialTheme.colorScheme.onSurface
+                            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                        }
                     )
-                    Icon(
-                        if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = statusColor
-                    )
+                    if (canExpand) {
+                        Icon(
+                            if (showExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = statusColor
+                        )
+                    }
                 }
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        isCurrent || isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                    }
                 )
-                if (isCurrent && !isExpanded) {
+                if (isCurrent) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = "● Sasa hivi",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = statusColor,
                         fontWeight = FontWeight.Bold
                     )
@@ -105,41 +121,24 @@ fun TimelineStepItem(
             }
         }
 
-        // Expandable detail section
+        // Expandable detail section - only for current/completed steps
         AnimatedVisibility(
-            visible = isExpanded,
+            visible = showExpanded,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()
         ) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                // Left column with connecting line
+                // Left spacing to align with content
+                Spacer(Modifier.width(52.dp))
+
+                // Detail content - no card, flows naturally
                 Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(40.dp)
-                ) {
-                    if (!isLast) {
-                        Box(
-                            modifier = Modifier
-                                .width(2.dp)
-                                .fillMaxHeight()
-                                .background(if (isCompleted) TimelineColors.green else Color.LightGray)
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(12.dp))
-
-                // Detail content with colored background
-                Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(bottom = if (!isLast) 24.dp else 8.dp),
-                    color = statusColor.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(12.dp)
+                        .padding(bottom = if (!isLast) 16.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(modifier = Modifier.padding(16.dp)) {
-                        expandedContent()
-                    }
+                    expandedContent()
                 }
             }
         }

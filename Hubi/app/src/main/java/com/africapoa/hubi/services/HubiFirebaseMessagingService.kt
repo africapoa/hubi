@@ -57,13 +57,14 @@ class HubiFirebaseMessagingService : FirebaseMessagingService() {
         val notificationId = message.data["notification_id"]
         Log.d(TAG, "Notification ID: $notificationId")
 
-        // Get job ID for consistent notification tracking
+        // Get job ID and type for consistent notification tracking
         val jobId = message.data["job_id"]
+        val type = message.data["type"]
 
         // Handle notification payload (shown automatically when app is in background)
         message.notification?.let { notification ->
             Log.d(TAG, "Notification: ${notification.title} - ${notification.body}")
-            showNotification(notification.title ?: "Hubi", notification.body ?: "", jobId)
+            showNotification(notification.title ?: "Hubi", notification.body ?: "", jobId, type)
         }
 
         // Handle data payload (always delivered to app)
@@ -101,7 +102,7 @@ class HubiFirebaseMessagingService : FirebaseMessagingService() {
         }
     }
 
-    private fun showNotification(title: String, body: String, jobId: String? = null) {
+    private fun showNotification(title: String, body: String, jobId: String? = null, type: String? = null) {
         // Don't show notification if app is in foreground (WebSocket handles it)
         if (NotificationHelper.isAppInForeground.value) {
             Log.d(TAG, "App in foreground, skipping notification display")
@@ -126,8 +127,11 @@ class HubiFirebaseMessagingService : FirebaseMessagingService() {
         // Create intent to open app when notification is tapped
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            // Add job ID for deep linking
-            jobId?.let { putExtra("jobId", it) }
+            // Add job ID and type for deep linking
+            jobId?.let {
+                putExtra("jobId", it)
+                putExtra("isProvider", type == "new_booking_request")  // Provider notification types
+            }
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,

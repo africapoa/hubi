@@ -45,6 +45,7 @@ data class ProviderJobDto(
     @SerializedName("customer_id") val customerId: Int,
     @SerializedName("customer_name") val customerName: String,
     @SerializedName("customer_phone") val customerPhone: String?,
+    @SerializedName("customer_photo") val customerPhoto: String? = null,
     @SerializedName("service") val service: String,
     @SerializedName("category") val category: String? = null,
     @SerializedName("description") val description: String?,
