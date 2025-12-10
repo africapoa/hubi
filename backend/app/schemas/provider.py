@@ -57,6 +57,7 @@ class AcceptRejectBookingResponse(BaseModel):
 class ProviderJobResponse(BaseModel):
     """Response model for a provider's job (accepted, in_progress, completed)"""
     job_id: int
+    public_id: Optional[str] = None  # URL-safe ID for deep links
     customer_id: int
     customer_name: str
     customer_phone: Optional[str] = None

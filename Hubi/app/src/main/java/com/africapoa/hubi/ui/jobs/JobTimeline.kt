@@ -47,12 +47,10 @@ fun JobTimeline(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Party info card (who you're dealing with)
-        PartyInfoCard(
-            party = job.otherParty,
-            role = job.role,
-            onCall = actions.onCall,
-            onNavigate = actions.onNavigate
+        // Job info card at top: party info + service items + pricing
+        JobInfoCard(
+            job = job,
+            onCall = actions.onCall
         )
 
         // Job description if available
@@ -77,6 +75,14 @@ fun JobTimeline(
                 }
             }
         }
+
+        // Timeline section header
+        Text(
+            text = "Mwenendo wa ombi",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
 
         // Timeline steps
         steps.forEachIndexed { index, stepDef ->
@@ -107,14 +113,6 @@ fun JobTimeline(
                         onReviewChange = onReviewChange
                     )
                 }
-            )
-        }
-
-        // Cost breakdown (always visible at bottom)
-        if (job.pricing.serviceTotal > 0) {
-            CostBreakdown(
-                pricing = job.pricing,
-                role = job.role
             )
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.africapoa.hubi.ui.jobs.JobItemState
 import com.africapoa.hubi.ui.jobs.JobRole
 import com.africapoa.hubi.ui.jobs.PricingInfo
 import com.africapoa.hubi.ui.jobs.TimelineColors
@@ -20,6 +21,7 @@ import com.africapoa.hubi.ui.jobs.TimelineColors
 fun CostBreakdown(
     pricing: PricingInfo,
     role: JobRole,
+    items: List<JobItemState> = emptyList(),
     showPaymentBadge: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -34,26 +36,38 @@ fun CostBreakdown(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "Muhtasari wa malipo",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-
-            // Service total
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Huduma",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = "TSh ${"%,d".format(pricing.serviceTotal)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold
-                )
+            // Show individual service items if available
+            if (items.isNotEmpty()) {
+                items.forEach { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "TZS ${"%,d".format(item.price)}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            } else {
+                // Fallback: show service total if no items
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Huduma",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "TZS ${"%,d".format(pricing.serviceTotal)}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
 
             // Platform fee

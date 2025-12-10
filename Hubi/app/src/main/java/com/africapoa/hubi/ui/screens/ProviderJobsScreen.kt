@@ -266,7 +266,7 @@ fun ProviderJobsScreen(
                                     job = job,
                                     isRequest = job.status == "requested",
                                     onAcceptRequest = { acceptRequest(job.jobId) },
-                                    onClick = { job.publicId?.let { onJobClick(it) } }
+                                    onClick = { onJobClick(job.publicId ?: job.jobId.toString()) }
                                 )
                             }
                         }

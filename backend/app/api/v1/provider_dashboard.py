@@ -300,6 +300,7 @@ def get_provider_jobs(
 
         response.append(ProviderJobResponse(
             job_id=job.id,
+            public_id=job.public_id,
             customer_id=job.customer_id,
             customer_name=customer_name,
             customer_phone=customer_phone,
