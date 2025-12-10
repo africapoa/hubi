@@ -38,6 +38,8 @@ import com.africapoa.hubi.ui.theme.bookingGradient
 import com.africapoa.hubi.ui.design.CardStyle
 import com.africapoa.hubi.ui.design.HubiCard
 import com.africapoa.hubi.ui.design.HubiSpacing
+import com.africapoa.hubi.ui.forms.DateField
+import com.africapoa.hubi.ui.forms.TimeField
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,11 +94,6 @@ fun BookProviderScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<BookingConfirmation?>(null) }
-
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
-    val timePickerState = rememberTimePickerState()
 
     val coroutineScope = rememberCoroutineScope()
 
@@ -307,53 +304,19 @@ fun BookProviderScreen(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
+                DateField(
                     value = dateInput,
-                    onValueChange = {},
-                    label = { Text("Tarehe") },
-                    placeholder = { Text("Chagua tarehe") },
-                    leadingIcon = {
-                        Icon(Icons.Default.CalendarToday, contentDescription = null)
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(enabled = confirmation == null) {
-                            showDatePicker = true
-                        },
-                    enabled = false,
-                    readOnly = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                        disabledBorderColor = MaterialTheme.colorScheme.outline,
-                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    onValueChange = { dateInput = it },
+                    label = "Tarehe",
+                    enabled = confirmation == null,
+                    modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
+                TimeField(
                     value = timeInput,
-                    onValueChange = {},
-                    label = { Text("Muda") },
-                    placeholder = { Text("Chagua muda") },
-                    leadingIcon = {
-                        Icon(Icons.Default.AccessTime, contentDescription = null)
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(enabled = confirmation == null) {
-                            showTimePicker = true
-                        },
-                    enabled = false,
-                    readOnly = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                        disabledBorderColor = MaterialTheme.colorScheme.outline,
-                        disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    onValueChange = { timeInput = it },
+                    label = "Muda",
+                    enabled = confirmation == null,
+                    modifier = Modifier.weight(1f)
                 )
             }
 
@@ -522,59 +485,6 @@ fun BookProviderScreen(
             onDismiss = {
                 confirmation = null
                 onBookingComplete(provider, state)
-            }
-        )
-    }
-
-    // Date Picker Dialog
-    if (showDatePicker) {
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    val selectedMillis = datePickerState.selectedDateMillis
-                    if (selectedMillis != null) {
-                        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
-                            .format(java.util.Date(selectedMillis))
-                        dateInput = date
-                    }
-                    showDatePicker = false
-                }) {
-                    Text("Sawa")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text("Futa")
-                }
-            }
-        ) {
-            DatePicker(state = datePickerState)
-        }
-    }
-
-    // Time Picker Dialog
-    if (showTimePicker) {
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
-            title = { Text("Chagua muda") },
-            text = {
-                TimePicker(state = timePickerState)
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val hour = timePickerState.hour
-                    val minute = timePickerState.minute
-                    timeInput = String.format("%02d:%02d", hour, minute)
-                    showTimePicker = false
-                }) {
-                    Text("Sawa")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text("Futa")
-                }
             }
         )
     }
