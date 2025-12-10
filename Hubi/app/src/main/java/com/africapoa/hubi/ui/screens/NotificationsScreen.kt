@@ -2,7 +2,6 @@ package com.africapoa.hubi.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -19,6 +18,8 @@ import com.africapoa.hubi.data.notifications.NotificationSettingsDto
 import com.africapoa.hubi.data.notifications.NotificationsRepository
 import com.africapoa.hubi.data.notifications.UpdateNotificationSettingsRequest
 import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 import kotlinx.coroutines.launch
 
 @Composable
@@ -125,12 +126,7 @@ fun NotificationsScreen(
                     Spacer(Modifier.height(8.dp))
 
                     // Notification Channels Card
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
+                    HubiCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Njia za Arifa",
@@ -175,12 +171,7 @@ fun NotificationsScreen(
                     Spacer(Modifier.height(16.dp))
 
                     // Notification Types Card
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                    ) {
+                    HubiCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Aina za Arifa",
@@ -236,9 +227,9 @@ fun NotificationsScreen(
                     Spacer(Modifier.height(16.dp))
 
                     // Info Card
-                    Card(
+                    HubiCard(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
+                        tintColor = Color(0xFFE3F2FD)
                     ) {
                         Row(
                             modifier = Modifier.padding(16.dp),

@@ -35,6 +35,9 @@ import com.africapoa.hubi.data.booking.SelectedServiceItem
 import com.africapoa.hubi.data.booking.buildScheduledAt
 import com.africapoa.hubi.data.booking.calculatePlatformFee
 import com.africapoa.hubi.ui.theme.bookingGradient
+import com.africapoa.hubi.ui.design.CardStyle
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -202,13 +205,11 @@ fun BookProviderScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
 
-                Card(
+                HubiCard(
                     modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    style = CardStyle.Elevated
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(HubiSpacing.lg)) {
                         provider.subServices.forEachIndexed { index, subService ->
                             // Build value text with price, duration, and availability
                             val valueText = buildString {
@@ -431,15 +432,13 @@ fun BookProviderScreen(
             )
 
             errorMessage?.let {
-                Card(
+                HubiCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
+                    tintColor = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Text(
                         text = it,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(HubiSpacing.md),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )

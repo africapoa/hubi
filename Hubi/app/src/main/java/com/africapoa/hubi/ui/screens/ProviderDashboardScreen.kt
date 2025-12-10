@@ -29,6 +29,8 @@ import com.africapoa.hubi.services.WebSocketService
 import com.africapoa.hubi.services.WebSocketEventType
 import com.africapoa.hubi.services.NotificationHelper
 import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -305,14 +307,8 @@ private fun StatsCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+    HubiCard(modifier = modifier) {
+        Column(modifier = Modifier.padding(HubiSpacing.lg)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -355,11 +351,10 @@ private fun QuickActionButton(
     modifier: Modifier = Modifier,
     badgeCount: Int = 0
 ) {
-    Card(
+    HubiCard(
         modifier = modifier,
         onClick = onClick,
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
+        tintColor = Color(0xFFE3F2FD)
     ) {
         Box {
             Column(

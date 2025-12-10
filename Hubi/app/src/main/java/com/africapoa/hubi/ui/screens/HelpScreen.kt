@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.design.CardStyle
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 
 data class FAQItem(
     val question: String,
@@ -103,17 +106,12 @@ fun HelpScreen(
         ) {
             // Contact Support Card
             item {
-                Card(
+                HubiCard(
                     modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF2196F3)
-                    )
+                    style = CardStyle.Elevated,
+                    tintColor = Color(0xFF2196F3)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp)
-                    ) {
+                    Column(modifier = Modifier.padding(HubiSpacing.xl)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -191,16 +189,12 @@ fun HelpScreen(
             // Additional Help
             item {
                 Spacer(Modifier.height(8.dp))
-                Card(
+                HubiCard(
                     modifier = Modifier.fillMaxWidth(),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFE3F2FD)
-                    )
+                    tintColor = Color(0xFFE3F2FD)
                 ) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(HubiSpacing.lg),
                         verticalAlignment = Alignment.Top
                     ) {
                         Text(
@@ -234,13 +228,10 @@ fun HelpScreen(
 private fun FAQCard(faqItem: FAQItem) {
     var expanded by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { expanded = !expanded },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    HubiCard(
+        modifier = Modifier.fillMaxWidth(),
+        style = CardStyle.Elevated,
+        onClick = { expanded = !expanded }
     ) {
         Column(
             modifier = Modifier.padding(16.dp)

@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.africapoa.hubi.ui.design.CardStyle
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 import com.africapoa.hubi.ui.screens.LoadingState
 import com.africapoa.hubi.utils.Lang
 
@@ -26,17 +29,14 @@ fun ErrorStateCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    HubiCard(
+        modifier = modifier.fillMaxWidth().padding(HubiSpacing.lg),
+        style = CardStyle.Elevated
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(HubiSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -110,17 +110,14 @@ fun EmptyStateCard(
     icon: ImageVector = Icons.Default.SearchOff,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    HubiCard(
+        modifier = modifier.fillMaxWidth().padding(HubiSpacing.lg),
+        style = CardStyle.Elevated
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(32.dp),
+                .padding(HubiSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {

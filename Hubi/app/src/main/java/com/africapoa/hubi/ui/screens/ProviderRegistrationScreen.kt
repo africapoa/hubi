@@ -25,6 +25,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import com.africapoa.hubi.data.auth.AuthRepository
 import com.africapoa.hubi.ui.components.BusinessAddressField
 import com.africapoa.hubi.ui.components.HubiScaffold
+import com.africapoa.hubi.ui.design.CardStyle
+import com.africapoa.hubi.ui.design.HubiCard
+import com.africapoa.hubi.ui.design.HubiSpacing
 import kotlinx.coroutines.launch
 
 data class ServiceCategory(
@@ -112,33 +115,20 @@ fun ProviderRegistrationScreen(
         ) {
             // Error message
             errorMessage?.let { error ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
+                HubiCard(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = HubiSpacing.lg),
+                    tintColor = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(HubiSpacing.md),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            error,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(HubiSpacing.sm))
+                        Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(HubiSpacing.lg))
             }
 
             // Single scrollable content
@@ -171,14 +161,10 @@ fun ProviderRegistrationScreen(
                 }
 
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
+                    HubiCard(modifier = Modifier.fillMaxWidth(), style = CardStyle.Elevated) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            modifier = Modifier.padding(HubiSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(HubiSpacing.lg)
                         ) {
                             // Business Name
                             val businessNameFocusRequester = remember { FocusRequester() }
@@ -273,14 +259,10 @@ fun ProviderRegistrationScreen(
                 }
 
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
+                    HubiCard(modifier = Modifier.fillMaxWidth(), style = CardStyle.Elevated) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(HubiSpacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(HubiSpacing.md)
                         ) {
                             Text(
                                 "Wapi utatoa huduma?",
